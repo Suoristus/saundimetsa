@@ -384,12 +384,29 @@ function meDoNew(){
 const meDom={};
 function meEl(tag,id,cls,parent,before){const e=document.createElement(tag);if(id)e.id=id;if(cls)e.className=cls;
  try{if(parent){if(before)parent.insertBefore(e,before);else parent.appendChild(e)}}catch(x){}return e}
-function meToast(html,cls){
+// Toastit: valikkokerroksen (body.me-open) ollessa auki pelin toastit jonotetaan eivätkä peitä valikkoa; näytetään sulkemisen jälkeen.
+// opt.now = valikon omaan toimintoon liittyvä palaute (näytetään heti). Jono: max 4, ei kaksoiskappaleita, yli 30 s vanhat pudotetaan.
+const meTQ=[];
+function meMenuOpen(){try{return document.body.classList.contains('me-open')}catch(e){return false}}
+function meToast(html,cls,opt){
  if(!meDom.toasts)return;
+ const now=!!(opt&&opt.now);
+ if(!now&&meMenuOpen()){meToastQ(html,cls);return}
+ meToastShow(html,cls,now)}
+function meToastQ(html,cls,t){
+ cls=cls||'';for(let i=0;i<meTQ.length;i++)if(meTQ[i].h===html&&meTQ[i].c===cls)return;
+ meTQ.push({h:html,c:cls,t:t||Date.now()});while(meTQ.length>4)meTQ.shift()}
+function meToastShow(html,cls,now){
  try{const ch=meDom.toasts.children;for(let i=0;i<8&&ch&&ch.length>=4&&ch[0]&&ch[0].remove;i++)ch[0].remove()}catch(x){} // enintään neljä toastia kerrallaan
- const e=meEl('div',null,'me-toast '+(cls||''),meDom.toasts);e.innerHTML=html;try{e.setAttribute('role','status')}catch(x){}
+ const e=meEl('div',null,'me-toast '+(cls||'')+(now?' me-now':''),meDom.toasts);e.innerHTML=html;e._h=html;e._c=cls||'';try{e.setAttribute('role','status')}catch(x){}
  if(cls!=='ach')sfx('pop',.7);
  setTimeout(()=>{try{e.classList.add('me-out')}catch(x){}},4200);setTimeout(()=>{try{e.remove()}catch(x){}},4800)}
+function meToastHold(){ // valikko aukeaa: jo näkyvät pelitoastit takaisin jonoon (ei peitä valikkoa)
+ try{if(!meDom.toasts)return;const ch=Array.prototype.slice.call(meDom.toasts.children);const keep=meTQ.splice(0);
+  ch.forEach(e=>{if(e._h&&!e.classList.contains('me-now')&&!e.classList.contains('me-out'))meToastQ(e._h,e._c);e.remove()});
+  keep.forEach(q=>meToastQ(q.h,q.c,q.t))}catch(x){}}
+function meToastFlush(){
+ try{const nowT=Date.now();const q=meTQ.splice(0).filter(x=>nowT-x.t<30000);q.forEach((x,i)=>setTimeout(()=>{if(!meMenuOpen())meToastShow(x.h,x.c,false);else meToastQ(x.h,x.c,x.t)},i*350))}catch(x){}}
 function meChime(){try{
  if(typeof sfx==='function'&&SETTINGS.sfx!==false){uiSnd('confirm',.45,0);sfx('ach',.85);return}
  if(typeof ac==='undefined'||!ac||ac.state!=='running'||!master||!SETTINGS.vol)return;
@@ -803,11 +820,12 @@ function meShow(v){
  meDom.ov.innerHTML='<div class="me-box me-v-'+v+'">'+h+(meMsg?'<div class="me-msg">'+esc(meMsg)+'</div>':'')+'</div>';meMsg='';
  meDom.ov.style.display='block';
  try{if(v!=='create'&&!(typeof MB!=='undefined'&&MB))meDom.ov.querySelectorAll('.me-box button').forEach((b,i)=>{if(i<(v==='journal'?4:9))b.setAttribute('data-n',i+1)})}catch(e){} // numeronäppäinvihjeet (pöytä)
- try{document.body.classList.add('me-open');if(was!==v){meDom.ov.scrollTop=restore&&meScr[v]?meScr[v]:0;const b=meDom.ov.querySelector('button:not(:disabled)');if(b&&b.focus)b.focus({preventScroll:true})}}catch(e){}
+ try{const wasOpen=document.body.classList.contains('me-open');document.body.classList.add('me-open');if(!wasOpen)meToastHold();if(was!==v){meDom.ov.scrollTop=restore&&meScr[v]?meScr[v]:0;const b=meDom.ov.querySelector('button:not(:disabled)');if(b&&b.focus)b.focus({preventScroll:true})}}catch(e){}
  if(v==='stats')meDrawGraph();if(v==='wrapped')meWrapDraw();if(v==='create')crAfterShow();meBgSync();meSync()}
 function meClose(){
  meView=null;meBack=null;meJNewSet=null;meRestore=false;for(const k in meScr)delete meScr[k];if(meDom.ov)meDom.ov.style.display='none';
  try{document.body.classList.remove('me-open')}catch(e){}
+ meToastFlush();
  if(dlg===ME_HOLD){dlg=null;renderDlg()}
  try{for(const k in KEYS)KEYS[k]=0}catch(e){}
  meBgSync();meSync();
@@ -850,7 +868,7 @@ function meAct(a,v){
   case'jpin':{const ok=meJPin(String(v||''));if(!ok)uiSnd('error',.5);meGoalTxt=null;meShow('journal');meSync();
    try{const b=meDom.ov.querySelector('[data-a="jpin"][data-v="'+String(v).replace(/"/g,'')+'"]');if(b&&b.focus)b.focus()}catch(e){}break}
   case'wrap':{const h=(S&&S.cr&&S.cr.hist)||[],r=h[+v];if(r){meBack=meView?{show:meView,then:meBack}:null;meWrapR=r;const st=meSt();if(st){st.cards=meN(st.cards)+1;meCheck('s')}meShow('wrapped')}break}
-  case'wrapSave':{const ok=meWrapSave();meToast('<span class="me-te">'+(ok?'💾':'⚠️')+'</span><div><b>'+(ok?LL('Kuva tallennettu','Image saved'):LL('Tallennus ei onnistunut','Saving failed'))+'</b></div>');break}
+  case'wrapSave':{const ok=meWrapSave();meToast('<span class="me-te">'+(ok?'💾':'⚠️')+'</span><div><b>'+(ok?LL('Kuva tallennettu','Image saved'):LL('Tallennus ei onnistunut','Saving failed'))+'</b></div>',null,{now:true});break}
   case'achcat':meAchF=String(v||'all');meShow('ach');try{const b=meDom.ov.querySelector('[data-v="'+meAchF+'"]');if(b&&b.focus)b.focus()}catch(e){}break;
   case'title':case'pause':case'settings':case'ach':case'stats':case'diary':case'saves':case'credits':case'authors':meWake();if((a==='diary'&&(meView==='journal'||meView==='wrapped'))||(a==='authors'&&meView==='credits'))meBack={show:meView,then:meBack};meShow(a);break;
   case'save':try{save()}catch(e){}meMsg=LL('Tallennettu.','Saved.');meShow(meView||'pause');break;

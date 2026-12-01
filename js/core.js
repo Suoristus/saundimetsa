@@ -10,6 +10,8 @@ const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 // joten myös latausvaiheessa rakennetut taulukot (tapahtumat, tuotteet…) tulevat oikealla kielellä. Nimet pysyvät suomeksi.
 const LANG=(()=>{try{const l=localStorage.getItem('sm_lang');return l==='en'?'en':'fi'}catch(e){return'fi'}})();
 const EN=LANG==='en';
+/** Kaksikielinen teksti: suomi aina, englanti kun EN-kieli on valittu.
+ * @param {any} fi @param {any} [en] @returns {any} (yleensä merkkijono; joskus luku tai funktio) */
 function LL(fi,en){return EN&&en!=null?en:fi}
 function setLang(l){try{localStorage.setItem('sm_lang',l==='en'?'en':'fi')}catch(e){}try{if(typeof save==='function')save()}catch(e){}try{location.reload()}catch(e){}}
 // K20: kaikki font-size:Npx kerrotaan tekstikokokertoimella --fk (1 / 1.15 / 1.3, body.me-f1/-f2 asettaa); kerroin 1 = ennallaan
@@ -20,7 +22,10 @@ function addCss(css){const s=document.createElement('style');s.textContent=Strin
 // Tapahtumat: 'load'(S) uusi/ladattu peli – varmista omat kenttäsi; 'week'(S) viikko vaihtui; 'release'(track);
 // 'partyEnd'(info) bileet/keikka päättyi; 'screen'(nimi); 'hud'() HUD piirretty; 'frame'(dt); 'ready'() kaikki ladattu.
 const BUS={};
+/** Tilaa pelitapahtuma (esim. 'week', 'release', 'partyEnd', 'frame', 'load').
+ * @param {string} ev @param {(...a:any[])=>void} fn */
 function on(ev,fn){(BUS[ev]=BUS[ev]||[]).push(fn)}
+/** Lähetä pelitapahtuma; kuuntelijan virhe ei kaada muita. @param {string} ev @param {...any} a */
 function emit(ev,...a){(BUS[ev]||[]).forEach(f=>{try{f(...a)}catch(e){console.error('emit '+ev,e)}})}
 
 // ---------- Tila ----------
@@ -138,6 +143,7 @@ function fixSave(d){const f=fresh(),num=(v,def,lo,hi)=>{v=v==null||v===''||typeo
  for(const k in f.gear)d.gear[k]=num(d.gear[k],0,0,9);return d}
 function loadGame(){S=fresh();try{const d=JSON.parse(localStorage.getItem(KEY));if(d&&typeof d==='object'&&d.week)S=fixSave(d)}catch(e){}emit('load',S)}
 function newGame(){S=fresh();emit('load',S);save();renderHud()}
+/** Lisää lokirivi (uusin ensin, enintään 40). @param {''|'good'|'bad'|'ev'|string} c luokka @param {string} t HTML-teksti */
 function log(c,t){S.log.unshift([c,t]);if(S.log.length>40)S.log.pop()}
 
 // ---------- Pelaajan oma hahmo (K12): S.pc ----------
@@ -168,6 +174,7 @@ function pcSet(p){if(!S)return false;p=p&&typeof p==='object'?p:{};const old=S.p
  if(JSON.stringify(n.look)!==JSON.stringify(pcNorm({}).look))n.lk=1;if(JSON.stringify(n.logo)!==JSON.stringify(pcNorm({}).logo))n.lg=1;
  S.pc=n;try{pcApplyLook()}catch(e){}try{save()}catch(e){}emit('pc',S.pc);return true}
 on('load',s=>{if(!s)return;s.pc=pcNorm(s.pc);try{pcApplyLook()}catch(e){}});
+/** @type {string} */
 let screen='world',dlg=null,P=null,time=0;
 
 // ---------- Näkymärekisterit ----------
@@ -186,6 +193,9 @@ function setScreen(s){screen=s;const st=!!PANELS[s];
 
 // ---------- Dialogit ----------
 // openDlg({title,text?,opts:[{t,sub?,dis?,fn?}]}) – title/text ovat HTML:ää (käytä esc() käyttäjän tekstille). Valinta sulkee dialogin ja ajaa fn:n.
+/** @typedef {{t:any,sub?:any,dis?:any,fn?:any,[k:string]:any}} DlgOpt  Dialogin valinta: t = teksti, sub = pieni selite, dis = pois käytöstä, fn = toiminto */
+/** @typedef {{title:any,text?:any,por?:any,opts?:DlgOpt[],[k:string]:any}} Dlg  Dialogi: por = muotokuvan avain (kasvot.js) */
+/** Avaa dialogin (korvaa edellisen). @param {Dlg} d */
 function openDlg(d){dlg=d;renderDlg()}
 let dlgShown=null,dlgT=0;
 // K16: #dlg on #stagen lapsi, ja HTML-paneelinäkymissä (studio) #stage on piilossa -> dialogi siirretään silloin body:n lapseksi,

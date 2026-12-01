@@ -250,9 +250,9 @@ function kvImg(d,small){
  const u=kvPortrait(k,d.mood);return u?'<img class="kv'+(small?' kvs':'')+'" src="'+u+'" width="'+KV_SZ+'" height="'+KV_SZ+'" alt="">':''}
 
 addCss('#dlg .kvb{display:flow-root;margin:0 0 4px}'+
- '#dlg img.kv{float:left;width:76px;height:76px;margin:0 12px 4px 0;border-radius:14px;border:2px solid rgba(125,255,106,.55);background:#120d24;box-shadow:0 0 14px rgba(91,255,176,.2),0 2px 8px #0008}'+
+ '#dlg img.kv{float:left;width:calc(76px*var(--fk,1));height:calc(76px*var(--fk,1));margin:0 12px 4px 0;border-radius:14px;border:2px solid rgba(125,255,106,.55);background:#120d24;box-shadow:0 0 14px rgba(91,255,176,.2),0 2px 8px #0008}'+
  '#dlg img.kvs{float:none;display:inline-block;vertical-align:middle;width:34px;height:34px;margin:-4px 8px -4px 0;border-radius:9px;border-width:1px}'+
  '#dlg .kvb p{margin:0 0 6px}'+
  '#dlg img.kv{animation:kv-in .28s ease-out;image-rendering:auto;outline:1px solid rgba(255,255,255,.06);outline-offset:-3px}'+
  '@keyframes kv-in{from{opacity:0;transform:translateY(5px) scale(.94)}to{opacity:1;transform:none}}'+
- '@media (max-width:700px),(max-height:520px){#dlg img.kv{width:56px;height:56px;margin-right:10px;border-radius:10px}}');
+ '@media (max-width:700px),(max-height:520px){#dlg img.kv{width:calc(56px*var(--fk,1));height:calc(56px*var(--fk,1));margin-right:10px;border-radius:10px}}');

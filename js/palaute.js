@@ -4,7 +4,7 @@
 //   Vain osallistujaksi (Contributor) kutsuttu katsoja voi kirjoittaa; muille (linkillä katsovat, verkkoversio, testit) palaute näytetään valmiina tekstinä kopioitavaksi.
 // Pelin tiedot (versio, viikko, ruutu, asetukset, näytön koko, 6 lokiriviä, viimeiset virheet) liitetään vain, kun "Liitä pelin tiedot" on päällä; esikatselu näyttää sisällön.
 // Ei sähköpostiosoitteita, ei selaimen tunnistetta, ei tallennusta S:ään. Luonnos muistetaan selaimessa (sm_pf_draft).
-const PF_VER='v34';
+const PF_VER='v35';
 const PF_ERR=[];
 function pfErr(m){try{const s=String(m==null?'':m).replace(/\s+/g,' ').trim().slice(0,220);if(!s)return;
  let w='';try{w=typeof S!=='undefined'&&S&&S.week?'vk '+S.week+': ':''}catch(e){}PF_ERR.push(w+s);while(PF_ERR.length>6)PF_ERR.shift()}catch(e){}}

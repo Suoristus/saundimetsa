@@ -179,6 +179,16 @@ function caSales(){const sf=caSf();return Math.round(caSoft(S.rels.reduce((a,r)=
 const caRent=()=>Math.round(S.rent*CA_HOMES[S.homeLv].r*(1+Math.min(.6,S.fans/120000)));
 const caWages=()=>(S.staff.mgr?80+Math.round(Math.sqrt(S.fans)*.7):0)+(S.staff.booker?45+Math.round(Math.sqrt(S.fans)*.3):0);
 const caLife=()=>Math.round(Math.sqrt(S.fans)*1+(S.rep||0)*3+CA_ITEMS.reduce((a,i)=>a+(S.own[i.id]?i.p:0),0)*.03+(S.fl.stud||0)*40+(S.fl.lab||0)*60);
+// K25: iso nimi vaatii oman tuotantotiimin (roudarit, valo- ja äänimies, kuski, kirjanpitäjä). Tiimille maksetaan keikoista: kulu per keikka alkaa vasta
+// CA_CREW0 fanista ja kasvaa fanien mukana (ei kosketa varhaista eikä keskipeliä), eikä lepäävä pelaaja velkaannu. Näkyy kuukausitilityksessä ja Tilanne-ruudussa.
+const CA_CREW0=45000,CA_CREW1=85000,CA_CREWK=.03,CA_CREWMAX=2200; // 85 000 fanin yli kulu kasvaa kaksinkertaisella vauhdilla, katto 2200 €/keikka
+const caCrewG=()=>{const f=S.fans||0;return Math.min(CA_CREWMAX,Math.round((Math.max(0,f-CA_CREW0)+Math.max(0,f-CA_CREW1))*CA_CREWK))};
+const caCrew=n=>caCrewG()*Math.max(0,Math.min(6,n||0));
+// Agentti ja promoottorit ottavat osansa isoista keikkapalkkioista: kerroin 1 alle 55 000 fanin, sen jälkeen hiljalleen pienenee (100 000 fania ≈ 0,65; 150 000 ≈ 0,47)
+const CA_CUT0=55000,CA_CUTD=85000;
+const caCut=()=>1/(1+Math.max(0,(S.fans||0)-CA_CUT0)/CA_CUTD);
+// Nettimerkkarimyynti: alle 16 paidan/vk ennallaan (alku- ja keskipeli koskematon), sen yli pehmeä kyllästyminen
+const caMerchW=()=>{const r=Math.pow(S.fans,.6)/45*(1+.1*caLvl('soc'));return Math.floor(r<=16?r:16+caSoft(r-16,6))};
 const caTax=m=>{const b=S.taxB||0,g=Math.max(0,m-b-500);return Math.round(Math.min(g,2000)*.18+Math.max(0,Math.min(g,8000)-2000)*.32+Math.max(0,g-8000)*.5)};
 const caScn=()=>Math.min(10,Math.floor((S.scn||0)/4));
 const caTourCost=t=>Math.round(t.pay*.15+60);
@@ -190,9 +200,11 @@ function caSeize(){const g=GEAR.map(x=>x.id).sort((a,b)=>S.gear[b]-S.gear[a])[0]
   if(it){delete S.own[it.id];const v=Math.round(it.p*.5);S.money+=v;t=LL('Ulosottomies Kaarlo vei mukanaan: '+it.n+'. Hyvitys '+v+' €.','Bailiff Kaarlo took this with him: '+it.n+'. Compensation '+v+' €.')}
   else{S.money=0;caStress(12);t=LL('Rahat loppuivat kokonaan. Vietit viikon mummolassa perunoita kuorien; mummo maksoi pahimmat laskut. Hävettää, mutta lämmittää.','You ran out of money completely. You spent a week at Grandma\'s peeling potatoes; she paid the worst of the bills. Embarrassing, but heartwarming.')}}
  caRep(-2);log('bad',t);caQ(LL('💸 Ulosotto','💸 Repossession'),t)}
-function caMonth(){const A=S.acc,r=caRent(),lf=caLife();let t=LL('Kuukauden tilitys: vuokra ja sähköt −'+r+' €','Monthly settlement: rent and electricity −'+r+' €');S.money-=r;
+function caMonth(){const A=S.acc,r=caRent(),lf=caLife(),gn=S.fl.crewG==null?0:Math.min(6,Math.max(0,(S.cnt.gigs||0)-S.fl.crewG))/* vanha tallennus: ensimmäinen tilitys ei peri aiempia keikkoja */,cw=caCrew(gn);S.fl.crewG=S.cnt.gigs||0;let t=LL('Kuukauden tilitys: vuokra ja sähköt −'+r+' €','Monthly settlement: rent and electricity −'+r+' €');S.money-=r;
  if(A.st)t+=LL(', striimit +'+A.st+' €',', streams +'+A.st+' €');if(A.sa)t+=LL(', levymyynti +'+A.sa+' €',', record sales +'+A.sa+' €');if(A.me)t+=LL(', nettimerkkarit +'+A.me+' €',', online merch +'+A.me+' €');if(A.wa)t+=LL(', palkkiot väelle −'+A.wa+' €',', wages for the crew −'+A.wa+' €');
  if(lf>0){S.money-=lf;t+=LL(', elämäntyyli ja kaluston huolto −'+lf+' €',', lifestyle and gear maintenance −'+lf+' €')}
+ if(cw>0){S.money-=cw;t+=LL(', tuotantotiimi ('+gn+' keikkaa × '+caCrewG()+' €) −'+cw+' €',', production crew ('+gn+' gig'+(gn>1?'s':'')+' × '+caCrewG()+' €) −'+cw+' €');
+  if(!S.fl.crew){S.fl.crew=S.week;log('',LL('Fanikuntasi on kasvanut niin isoksi, että tarvitset oman tuotantotiimin: roudarit, valomiehen, kuskin ja kirjanpitäjän. Heille maksetaan jatkossa joka keikalta kuukausitilityksessä, ja maksu kasvaa fanien mukana. Isoilla keikoilla myös agentti ja promoottorit ottavat osansa palkkiosta. Ilman keikkoja ei kuluja.','Your fanbase has grown so big that you need your own production crew: roadies, a lighting tech, a driver and a bookkeeper. From now on they are paid per gig in the monthly settlement, and the fee grows with your fans. On big gigs the agent and promoters also take a cut of the fee. No gigs, no cost.'))}}
  const tx=caTax(S.money);if(tx>0){S.money-=tx;t+=LL(', ennakonpidätys −'+tx+' €',', tax withholding −'+tx+' €')}S.taxB=Math.max(0,S.money);
  if(S.scn>0)S.scn=Math.max(0,S.scn-.5);
  caLegacyMonth();if(caTh('skene'))S.scn=Math.min(60,(S.scn||0)+.25);
@@ -212,7 +224,7 @@ function caBank(back){const max=caLoanMax(),room=max-S.debt,opt=(n)=>({t:LL('Nos
 const caSat=k=>S.gcd[k]?Math.max(.35,Math.min(1,(S.week-S.gcd[k])/(k==='g'+(GIGS.length-1)?24:5))):1;
 function caMul(venue,sat,season){const s=season===false?1:(CA_SMUL[venue]||[1,1,1,1])[caSeason()],b=s*sat*(1+.025*caLvl('perf'))*(S.stress>=70?.85:1);
  const th=caTh('keikka');
- return[b*(S.staff.mgr?1.15:1)*(S.own.decks?1.1:1)*(1+.015*caScn())*(th?1.08:1),b*(S.own.phones?1.05:1)*(S.fl.hirvi===2?1.05:1)*(th?1.04:1)*caFSat()]}
+ return[b*caCut()*(S.staff.mgr?1.15:1)*(S.own.decks?1.1:1)*(1+.015*caScn())*(th?1.08:1),b*(S.own.phones?1.05:1)*(S.fl.hirvi===2?1.05:1)*(th?1.04:1)*caFSat()]}
 function caGig(g,i){const[a,b]=caMul(g.venue,caSat('g'+i));return{...g,pay:Math.round(g.pay*a),gain:Math.round(g.gain*b)}}
 let caCur=null; // käynnissä olevan keikan muistiinpanot partyEnd-kuuntelijalle
 function caGo(mode,g,lvl,meta){caCur={m:S.money,f:S.fans,...(meta||{})};caAct('gig');startParty(mode,g,lvl)}
@@ -539,7 +551,7 @@ function nextWeek(){
  S.offers=S.offers.filter(o=>{if(o.acc&&o.w<=S.week){caRep(-5);const l=-caFans(-S.fans*.03);log('bad',LL('Sovittu keikka jäi väliin ('+o.n+'). Järjestäjä on raivona: −5 mainetta'+(l?', −'+l+' fania':'')+'.','The agreed gig fell through ('+o.n+'). The promoter is furious: −5 reputation'+(l?', −'+l+' fans':'')+'.'));return false}return true});
  S.week++;
  // tulot ja menot
- const A=S.acc,st=caStream(),sa=caSales(),me=Math.min(S.merch,Math.floor(Math.pow(S.fans,.6)/45*(1+.1*caLvl('soc')))),wa=caWages();
+ const A=S.acc,st=caStream(),sa=caSales(),me=Math.min(S.merch,caMerchW()),wa=caWages();
  const mp=caMerchP();S.merch-=me;caMerchSold(me);S.money+=st+sa+me*mp-wa;A.st=(A.st||0)+st;A.sa=(A.sa||0)+sa;A.me=(A.me||0)+me*mp;A.wa=(A.wa||0)+wa;
  if(S.week%4===0)caMonth();
  if(S.week%24===0){S.rent+=20;log('bad',LL('Vuokranantaja Pirkko korottaa vuokraa "yleisen hintatason" vuoksi. Perusvuokra nyt '+S.rent+' €.','Landlord Pirkko raises the rent because of the "general price level". Base rent is now '+S.rent+' €.'))}
@@ -903,7 +915,7 @@ function caStatus(back){const re=()=>caStatus(back),sk=Object.keys(CA_SKILLS).ma
   LL('Maine <b>'+Math.round(S.rep)+'</b> ('+caRepT()+') · uupumus <b>'+S.stress+'</b>'+(S.stress>=70?' ⚠':'')+' · listasijoitus '+(S.chartPos?'<b>'+S.chartPos+'.</b>':'–'),'Reputation <b>'+Math.round(S.rep)+'</b> ('+caRepT()+') · exhaustion <b>'+S.stress+'</b>'+(S.stress>=70?' ⚠':'')+' · chart position '+(S.chartPos?'<b>'+S.chartPos+'.</b>':'–'))+
   caRichTxt()+LL('<br>Taidot: ','<br>Skills: ')+sk+
   LL('<br>Koti: '+CA_HOMES[S.homeLv].n+', vuokra '+caRent()+' € / 4 vk · päivätyön palkka '+caSalary()+' € / vk','<br>Home: '+CA_HOMES[S.homeLv].n+', rent '+caRent()+' € / 4 wk · day job pay '+caSalary()+' € / wk')+
-  LL('<br>Kuukausikulut: vuokra '+caRent()+' €, elämäntyyli '+caLife()+' € · skenetuki '+caScn()+'/10','<br>Monthly costs: rent '+caRent()+' €, lifestyle '+caLife()+' € · scene support '+caScn()+'/10')+
+  LL('<br>Kuukausikulut: vuokra '+caRent()+' €, elämäntyyli '+caLife()+' €'+(caCrewG()?', tuotantotiimi '+caCrewG()+' € / keikka':'')+(caCut()<.99?', keikkapalkasta jää agentin ja promoottorien jälkeen '+Math.round(caCut()*100)+' %':'')+' · skenetuki '+caScn()+'/10','<br>Monthly costs: rent '+caRent()+' €, lifestyle '+caLife()+' €'+(caCrewG()?', production crew '+caCrewG()+' € / gig':'')+(caCut()<.99?', after the agent and promoters you keep '+Math.round(caCut()*100)+' % of a gig fee':'')+' · scene support '+caScn()+'/10')+
   LL('<br>Viikkotulot: striimit n. '+caStream()+' €, levymyynti n. '+caSales()+' €'+(caWages()?' · väen palkkiot −'+caWages()+' €':''),'<br>Weekly income: streams approx. '+caStream()+' €, record sales approx. '+caSales()+' €'+(caWages()?' · crew pay −'+caWages()+' €':''))+
   LL('<br>Velat: pankki '+S.debt+' €'+(S.shark?', Laina-Late '+S.shark.amt+' € (vk '+S.shark.due+')':'')+' · paitoja varastossa '+S.merch,'<br>Debts: bank '+S.debt+' €'+(S.shark?', Laina-Late '+S.shark.amt+' € (wk '+S.shark.due+')':'')+' · shirts in stock '+S.merch)+
   '<br>'+LL((S.deal?'Levytyssopimus: '+caLab(S.deal.id).n+', '+S.deal.left+' julkaisua vielä tekemättä, seuraava viikkoon '+S.deal.due+' mennessä':'Ei levytyssopimusta')+' · julkaisuja '+S.rels.length,(S.deal?'Record deal: '+caLab(S.deal.id).n+', '+S.deal.left+' release'+(S.deal.left>1?'s':'')+' still to do, the next one by week '+S.deal.due:'No record deal')+' · releases '+S.rels.length)+

@@ -206,8 +206,8 @@ body.mob.mb-dlg:not(.me-open) #me-toasts{z-index:100}
 body.mob #dlg h3{font-size:15px}body.mob #dlg p{font-size:14px}
 body.mob #dlg button{padding:8px 10px 8px 44px;margin-top:5px;min-height:44px}
 body.mob #dlg button small{font-size:12.5px}
-body.mob #dlg img.kv{width:56px;height:56px;margin:0 9px 3px 0}body.mob #dlg img.kvs{width:30px;height:30px;margin:-3px 7px -3px 0}
-@media (max-height:430px){body.mob #dlg img.kv{width:46px;height:46px}body.mob #dlg p{font-size:13px;margin-bottom:6px}body.mob #dlg h3{font-size:14px}body.mob #dlg button{margin-top:4px;padding:6px 10px 6px 44px}}
+body.mob #dlg img.kv{width:calc(56px*var(--fk,1));height:calc(56px*var(--fk,1));margin:0 9px 3px 0}body.mob #dlg img.kvs{width:30px;height:30px;margin:-3px 7px -3px 0}
+@media (max-height:430px){body.mob #dlg img.kv{width:calc(46px*var(--fk,1));height:calc(46px*var(--fk,1))}body.mob #dlg p{font-size:13px;margin-bottom:6px}body.mob #dlg h3{font-size:14px}body.mob #dlg button{margin-top:4px;padding:6px 10px 6px 44px}}
 /* loki: liukuva paneeli */
 body:not(.mob) #mb-logb{display:none}
 body.mob #mb-logbox{display:block;position:fixed;left:0;right:0;bottom:0;z-index:40;margin:0;border-radius:12px 12px 0 0;max-height:45dvh;overflow:auto;transform:translateY(105%);transition:transform .2s;padding-bottom:max(12px,env(safe-area-inset-bottom))}
