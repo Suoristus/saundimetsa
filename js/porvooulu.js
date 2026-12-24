@@ -1,0 +1,155 @@
+// ================= porvooulu.js: Porvoo ja Oulu omina karttoinaan (K84) =================
+// Samat kentät ja sama metrimitoitus kuin Helsingissä (helsinki.js: hsMk). Ladataan helsinki.js:n jälkeen ja ennen kaupunki.js:ää.
+// Lisäkentät: cob = montako ensimmäistä katua on mukulakivikujia · lampw = kapein katu, jolle tulee lamppuja (px) · front = talorivien linjat ilman katua
+//  baana = pyörätiet (kuuluvat myös polkuihin) · puro = kapeat uomat, jotka syvenevät jyrkästi · portal = radan tunnelin suu [x0,x1,y] · perron = laiturit [y0,y1]
+//  jyrk = kuinka paljon maa saa nousta talon alla (m) · kevyt = alle 5 m leveät sillat ovat puukantisia
+// Porvoo on peilikuva: vanhakaupunki on joen länsirannalla, jotta kamera näkee punaisten rantamakasiinien jokijulkisivut.
+Object.assign(HS_T,{
+ po_talo:[3.6,2.3,'porvoo_puutalo'],po_paaty:[2.3,3.1,'porvoo_puutalo'],po_kauppa:[3.4,2.5,'porvoo_puutalo'],po_kaksi:[2.9,2.6,'pispala_puutalo_2'],po_aitta:[1.9,1.5,'porvoo_puutalo'],po_empire:[5.2,2.8,'porvoo_puutalo'],po_ranta:[2.7,3.2,'porvoo_puutalo'],
+ ou_liike:[4.4,3.2,'rotuaari_talo'],ou_kerros:[3.4,3.4,'kaupunkitalo_punatiili'],ou_puu:[3.3,2.4,'pispala_puutalo_2'],ou_mokki:[1.9,1.6,'porvoo_puutalo']});
+Object.assign(HS_MAX,{po_aitta:9,po_kaksi:12,ou_mokki:7,ou_kerros:7});
+
+const PU_PORVOO={n:'Porvoo',w:220,h:170,start:'porvoo_bussi',seed:54,fix:1,cobble:1,cob:7,lampw:34,jyrk:1.9,kevyt:1,
+ quay:[[126,38,132,38,132,102,126,102]],
+ soft:[[126,0,124,20,126,38,132,38,132,102,126,102,127,112,129,124,131,140,127,155,125,170,188,170,181,154,171,140,164,126,158,108,154,90,155,66,158,44,154,22,152,0]],
+ coast:[[126,0,124,20,126,38],[126,102,127,112,129,124,131,140,127,155,125,170],[188,170,181,154,171,140,164,126,158,108,154,90,155,66,158,44,154,22,152,0]],
+ sand:[],
+ // Kirkkomäki, Linnanmäki ja Näsinmäki
+ hills:[{x0:66,y0:42,x1:90,y1:61,w:23,h:6.6},{x:30,y:19,rx:25,ry:20,h:6.2,top:.25,roc:7},{x:197,y:25,rx:21,ry:23,h:6.4,top:.22,roc:9},{x:20,y:150,rx:18,ry:14,h:2.4,roc:4}],
+ mass:[],via:[],
+ // Laiturit makasiinien väleissä, jokilaivan ja rantapuiston laituri
+ decks:[{x0:125,y0:54.2,x1:130.6,y1:56,h0:.28,h1:.28,ax:'x',pier:1},{x0:125,y0:75.4,x1:130.6,y1:77.2,h0:.28,h1:.28,ax:'x',pier:1},{x0:125,y0:114,x1:129.6,y1:115.8,h0:.28,h1:.28,ax:'x',pier:1},{x0:125.4,y0:147,x1:134,y1:148.8,h0:.28,h1:.28,ax:'x',pier:1},{x0:150.6,y0:75,x1:158,y1:76.8,h0:.28,h1:.28,ax:'x',pier:1}],
+ block:[],steps:[[80,62,80,75,2.4]],gates:[],
+ parks:[[62,37,94,37,94,54.4,62,54.4],[4,2,60,2,60,27,48,40,20,41,4,38],[177,3,218,3,218,51,184,51,176,40,178,24],[111,129.6,125.4,129.6,127,140,124,154,122,167,111,167],[4,133,37,133,37,167,4,167],[173.6,80.6,196.4,80.6,196.4,93.6,173.6,93.6]],
+ parkt:{0:[52,['kallio_puistopuu_1','kallio_puistopuu_2']],1:[13,['stadi_manty','stadi_kuusi','stadi_manty']],2:[13,['stadi_manty','stadi_manty','stadi_kuusi']],3:[34,['kallio_puistopuu_2']],4:[17,['stadi_manty','stadi_kuusi','kallio_puistopuu_1']],5:[90,['kallio_puistopuu_1']]},
+ plaza:[[62.6,54.4,94,54.4,94,61.4,62.6,61.4],[82,96.4,101,96.4,101,110,82,110],[63.4,129.7,84.6,129.7,84.6,145,63.4,145]],
+ rails:[],
+ bridges:[[121,21.2,158,21.2,158,26.8,121,26.8],[121.4,104.2,162,104.2,162,107.8,121.4,107.8],[125.4,122.4,168,122.4,168,129.6,125.4,129.6]],
+ roads:[
+  // mukulakivikujat: jokikatu, välikatu, kirkkokatu, ylälenkki, raatihuoneenkuja, länsikuja ja vanhan sillan tie
+  [36,104,20,110,34,114,48,115,70,113,90,109,106,108,126],[34,98,29,102,44,102,66,99,84,98,97],[34,114.4,59,102,58,94,58],[34,104,20,90,25,76,29,62,33,54,45,53,60,60,73,74,79,88,83,99,84,113.4,89],[34,74,79,76,92,78,104,82,104],[34,54,45,42,48,30,58],[36,104,20,118,24,160,24,171,30],
+  // uusi kaupunki
+  [56,4,126,216,126],[44,30,58,30,126],[48,58,126,58,166],[44,4,150,122,150],[44,90,126,90,150],[44,30,84,52,84,60,73],[44,78,104,78,126],[40,30,106,78,106],
+  // itäranta
+  [44,171,30,170,60,172,96,176,126,181,150,190,166],[44,170,62,216,62],[44,172,96,216,96],[44,198,62,198,126],[44,181,150,216,150]],
+ paths:[[80,61,80,76,74,79],[108,106,123,106,160,106,171,106],[78,54,78,50],[118,132,119,148,117,166],[119,148,133,148],[190,60,190,46,196,36,198,24],[198,24,208,16],[62,33,48,28,34,22,24,14],[120,115,128,115],[14,138,22,150,34,160],[186,82,172,82],[186,112,176.6,112]],
+ b:[hsB('po_kirkko','kallion_kirkko',78,48.6,8.8,5,LL('Porvoon tuomiokirkko','Porvoo Cathedral'),'paikka',-.6,5.9),
+  hsB('po_tapuli','kallion_kirkko',66.6,57.6,2.3,2.3),
+  hsB('po_raatihuone','porvoo_puutalo',91,92.2,4.2,2.6,LL('Vanha raatihuone','Old Town Hall'),'paikka',0,3.4),
+  hsB('mak1','porvoo_rantamakasiini',122,60.2,3.8,2.2,LL('Rantamakasiinit','Riverside warehouses'),'makasiini',-4.7,0),
+  hsB('mak2','porvoo_rantamakasiini',122,65.9,3.8,2.2),hsB('mak3','porvoo_rantamakasiini',122,71.6,3.8,2.2),hsB('mak4','porvoo_rantamakasiini',122,81.2,3.8,2.2),
+  hsB('mak5','porvoo_rantamakasiini',122,86.9,3.8,2.2),hsB('mak6','porvoo_rantamakasiini',121.4,92.6,3.6,2.2),hsB('mak7','porvoo_rantamakasiini',122,49.6,3.8,2.2),hsB('mak8','porvoo_rantamakasiini',121.8,43.9,3.7,2.2),
+  hsB('po_kahvila','porvoo_puutalo',108,71.6,3.3,2.6,LL('Puutalokahvila','Wooden house café'),'pokahvila',-.4,3.4),
+  hsB('po_suukko','porvoo_puutalo',106.6,95.6,2.7,2.3,LL('Suukkopuoti','The kiss sweet shop'),'paikka',0,3.1),
+  hsB('po_runoilija','porvoo_puutalo',46,117.6,5.4,3,LL('Runoilijan koti','The poet\'s home'),'paikka',0,3.8),
+  hsB('po_taide','tampere_tehdas',186,107.2,7.6,4,LL('Taidetehdas','The Art Factory'),'paikka',-1.6,4.8),
+  hsB('po_asema','porvoo_puutalo',186,77.4,5,2.6,LL('Vanha asema','The old station'),'paikka',-1,3.5),
+  hsB('po_laiva','stadi_kioski',131.6,114.9,1.9,6.6,LL('Jokilaiva','The river steamer'),'paikka',-3.2,0),
+  hsB('po_nasi','stadi_kioski',198,22.6,1.7,1.4,LL('Näsinmäen näköalapaikka','Näsinmäki viewpoint'),'paikka',0,2.4),
+  hsB('po_linnanmaki','stadi_kioski',24,12,1.5,.7,LL('Linnanmäki','Castle Hill'),'paikka',0,1.8)],
+ pr:[{im:'kauppatori_koju',x:68,y:134,sc:.85},{im:'kauppatori_koju',x:74,y:134,sc:.85},{im:'kauppatori_koju',x:70.6,y:139.4,sc:.85},{im:'kauppatori_koju',x:77,y:139.4,sc:.85},{im:'kallio_penkki_istutus',x:86,y:107,sc:.9},{im:'kallio_penkki_istutus',x:97.4,y:107,sc:.9},{im:'po_kaivo',x:92,y:101.6,sc:1,hw:.8,hd:.8,blk:1},
+  {im:'kallio_penkki_istutus',x:89,y:59.6,sc:.9},{im:'stadi_pubiterassi',x:115.6,y:28.4,sc:.85},{im:'stadi_bussi',x:103.6,y:141.8,sc:1},{im:'hs_leikki',x:117,y:158,sc:1},{im:'hs_leikki',x:206,y:104,sc:.9},{im:'hs_nuotio',x:203,y:30,sc:1},{im:'hs_nuotio',x:36,y:15,sc:1},{im:'hs_mattolaituri',x:157.6,y:92,sc:1},
+  {im:'po_kiskobussi',x:187,y:84.6,sc:1,hw:9.4,hd:1.3},{im:'stadi_kioski',x:80.6,y:133,sc:.8},{im:'po_pyykki',x:97,y:73,sc:1},{im:'po_veneet',x:155.8,y:114,sc:1}],
+ st:[Object.assign(hsSt('porvoo_bussi','bussi',98.4,137.4,5.2,2.2,LL('Porvoon linja-autoasema','Porvoo bus station'),'masala_bussipysakki',-1,3.1),{go:[{to:'stadi',at:'rautatieasema',p:12,t:LL('Bussi Helsinkiin','Bus to Helsinki')}]})],
+ zones:[{x0:56,y0:20,x1:117,y1:98,l:['po_talo','po_paaty','po_kauppa','po_talo','po_aitta','po_kaksi','po_paaty'],g:[2.4,3.6],s:[.2,.7],d:1},{x0:30,y0:40,x1:56,y1:98,l:['po_talo','hs_huvila','po_kaksi','po_talo','hs_puutalo'],g:[4,7],s:[1,2.4],d:.95,fence:1},
+  {x0:2,y0:44,x1:30,y1:124,l:['hs_huvila','hs_puutalo','po_talo','hs_huvila'],g:[6,10],s:[2,4],d:.9,fence:1},{x0:30,y0:98,x1:112,y1:125,l:['po_empire','po_kaksi','po_empire','po_talo','po_kauppa'],g:[3.6,5.6],s:[.6,1.6],d:1},
+  {x0:38,y0:127,x1:111,y1:168,l:['po_empire','kaupunkitalo_funkis','po_kaksi','hs_liuska','po_kauppa','hs_lamelli','po_empire'],g:[4.5,7],s:[1,2.4],d:.95},
+  {x0:155,y0:30,x1:171,y1:122,l:['po_ranta'],g:[2.6,3.6],s:[.9,1.4],d:1},{x0:171,y0:52,x1:220,y1:126,l:['po_ranta','hs_puutalo','hs_rivitalo','po_kaksi','hs_huvila'],g:[4,7],s:[1.2,2.6],d:.95,fence:1},
+  {x0:168,y0:128,x1:220,y1:170,l:['hs_lamelli','hs_piste','hs_rivitalo','hs_koulu','hs_lamelli_p'],g:[6,9],s:[1.6,3],d:.9}],
+ woods:[[60,0,122,19,17],[2,40,30,60,22],[178,48,220,60,30],[36,150,58,170,20],[186,150,220,170,26]],
+ areas:[['Vanhakaupunki',52,18,117,98],['Rantamakasiinit',117,30,134,103],['Linnanmäki'/*nimi*/,0,0,60,44],['Näsinmäki'/*nimi*/,172,0,220,54],['Taidetehtaanranta',152,28,220,126],['Raatihuoneentori',60,95,117,112],['Empirekaupunki',30,98,134,127],['Keskusta',38,127,134,170],['Länsilaita'/*nimi*/,0,44,56,127],['Kokonniemi',0,127,38,170],['Tarmola',160,126,220,170]].map(([n,x0,y0,x1,y1])=>({n/*nimi*/,x0,y0,x1,y1})),
+ veh:[{im:'stadi_bussi',w:56,r:[6,126,214,126],sp:80,n:2},{im:'po_jokivene',w:0,r:[143,98,143,32],sp:26,n:1,vesi:1},{im:'',bike:1,w:0,r:[108,106,171,106],sp:70,n:2}]};
+
+const PU_OULU={n:'Oulu',w:330,h:224,start:'oulu_asema',seed:55,fix:1,kevyt:1,
+ // Torinrannan laiturit: aukion länsi- ja pohjoisreuna
+ quay:[[78,96,112,96,112,102,84,102,84,132,78,132]],
+ // Meri ja joki; saaret ovat reikiä, joihin mennään samaa linjaa pitkin kuin tullaan pois
+ soft:[[0,0,18,0,14,12,13,28,18,42,30,52,48,56.4,66,53,82,48.8,92,43.4,95,34,94,16,96,0,104,0,103,16,104,34,108,46,120,54,140,57,164,55,190,52,214,50,240,48,268,50,296,54,330,56,330,84,298,80,276,78,262,81,256,84,250,86.5,246,88,226,90,217.6,89.2,212,88.7,204,88,184,90,164,93,
+   154,83,142,85,128,81,122,72,128,66,142,64,154,66,161,74,154,83,164,93,146,94,128,93,118,95,112,96, 98,86,82,88,68,84,61,75,64,66,76,62,92,63,104,69,106,78,98,86,112,96, 78,96,78,132,84,132,87,140,83,150,75,158,70,172,73,190,66,206,64,224,0,224,0,126,
+   39,128,44,110,56,104,70,105,75,112,76,128,72,140,60,146,46,142,39,128,0,126]],
+ puro:[[212,88.7,212,98,220,106,236,107,250,101,256,92,256,84,250,86.5,250,90,245,96.5,235,101.2,222,100.4,217.6,95.6,217.6,89.2]],
+ coast:[[18,0,14,12,13,28,18,42,30,52,48,56.4,66,53,82,48.8,92,43.4,95,34,94,16,96,0],[104,0,103,16,104,34,108,46,120,54,140,57,164,55,190,52,214,50,240,48,268,50,296,54,330,56],[330,84,298,80,276,78,262,81,256,84],[250,86.5,246,88,226,90,217.6,89.2],[212,88.7,204,88,184,90,164,93,146,94,128,93,118,95,112,96],
+  [84,132,87,140,83,150,75,158,70,172,73,190,66,206,64,224],[154,83,142,85,128,81,122,72,128,66,142,64,154,66,161,74,154,83],[98,86,82,88,68,84,61,75,64,66,76,62,92,63,104,69,106,78,98,86],[39,128,44,110,56,104,70,105,75,112,76,128,72,140,60,146,46,142,39,128],
+  [212,88.7,212,98,220,106,236,107,250,101,256,92,256,84],[217.6,89.2,217.6,95.6,222,100.4,235,101.2,245,96.5,250,90,250,86.5]],
+ sand:[[11,2,29,46]],
+ hills:[{x:133,y:73,rx:10.5,ry:9,h:2.2,top:.45,roc:4},{x:36,y:12,rx:9,ry:12,h:1.8,top:.2},{x:40,y:36,rx:10,ry:8,h:1.5,top:.2},{x:232,y:95,rx:9,ry:5.5,h:1.1,top:.3},{x:100,y:204,rx:14,ry:12,h:1.8,roc:4}],
+ mass:[],via:[],
+ decks:[{x0:3,y0:33.6,x1:17,y1:35.6,h0:.28,h1:.28,ax:'x',pier:1},{x0:80,y0:109,x1:85,y1:111,h0:.28,h1:.28,ax:'x',pier:1},{x0:80,y0:124,x1:85,y1:126,h0:.28,h1:.28,ax:'x',pier:1},{x0:33,y0:131,x1:40.6,y1:133,h0:.28,h1:.28,ax:'x',pier:1},{x0:66,y0:176,x1:75,y1:178,h0:.28,h1:.28,ax:'x',pier:1},{x0:70,y0:84,x1:72,y1:93,h0:.28,h1:.28,ax:'y',pier:1}],
+ block:[],steps:[],gates:[],
+ parks:[[201,92,211,93,211,98.6,219,107,201,107],[219,90,249,88,244,96,235,100,222.4,99.4,219,95.4],[237,108,251,102,257,93,258,84,270,80.4,270,107],[201.6,108.6,227.6,108.6,227.6,125.4,201.6,125.4],[124,70,130,66.4,141.6,65,141.6,84,129,80,124,75],[151,67,159,74,152,82.4,150.4,82.4,150.4,67],[86,190,114,190,114,220,68,220,75,192],[30,2,92,2,91,24,30,24],[32,33,58,33,58,52,46,52,32,48],[232,111.6,254,110.8,271.4,109,271.4,124.4,232,124.4],[149,100,170,98.4,188,96.6,197,95,197,103,149,103],[118,97.6,141.6,100.2,141.6,103,118,103]],
+ parkt:{0:[30,['kallio_puistopuu_1','kallio_puistopuu_2']],1:[26,['kallio_puistopuu_2','kallio_puistopuu_1']],2:[24,['kallio_puistopuu_1','stadi_kuusi','kallio_puistopuu_2']],3:[48,['kallio_puistopuu_2']],4:[60,['kallio_puistopuu_1']],5:[40,['kallio_puistopuu_1']],6:[26,['stadi_manty','kallio_puistopuu_1']],7:[17,['stadi_manty','stadi_manty','stadi_kuusi']],8:[20,['stadi_manty','stadi_kuusi']],9:[24,['kallio_puistopuu_1','kallio_puistopuu_2']],10:[30,['kallio_puistopuu_1']],11:[30,['kallio_puistopuu_1']]},
+ // Kauppatori, Rotuaari kahdessa osassa, asema-aukio, saaren piha
+ plaza:[[84,102,115.4,102,115.4,129.4,84,129.4],[166.8,108.6,175.2,108.6,175.2,125,166.8,125],[166.8,131,175.2,131,175.2,152.8,166.8,152.8],[256.4,135,261.6,135,261.6,149,256.4,149],[66.4,115,73.6,115,73.6,124.6,46,124.6,46,120.6,66.4,120.6]],
+ rails:[[274,108,288,108,288,224,274,224]],portal:[[274,288,108]],perron:[[131.8,152]],
+ bridges:[[71,115.4,87,115.4,87,120.6,71,120.6],[95.4,82.6,100.6,82.6,100.6,104,95.4,104],[77.4,46.8,82.6,46.8,82.6,65.6,77.4,65.6],[142.6,54.4,149.4,54.4,149.4,69,142.6,69],[142.6,80,149.4,80,149.4,97,142.6,97],[92,25.4,106.4,25.4,106.4,30.6,92,30.6],[183.6,49.6,188.4,49.6,188.4,92.4,183.6,92.4],
+  [272,152.6,290,152.6,290,159.4,272,159.4],[272,128.2,290,128.2,290,131.8,272,131.8],[227.6,99.4,230.4,99.4,230.4,108.4,227.6,108.4],[248.2,89,258,89,258,91.6,248.2,91.6],[210.4,93,219.2,93,219.2,95.6,210.4,95.6]],
+ roads:[
+  // keskusta
+  [56,146,4,146,212],[52,118,128,262,128],[48,118,106,196,106],[56,92,156,326,156],[48,90,184,262,184],[48,118,106,118,206],[48,198,106,198,206],[48,230,128,230,206],[48,254,128,254,206],
+  // pohjoispuoli, Hietasaari ja Pikisaari
+  [48,40,28,326,28],[44,192,6,192,44],[44,246,6,246,44],[44,292,6,292,48],[36,80,28,80,66,89,75,98,82,98,104],
+  // Raksila
+  [44,306,104,306,212],[44,306,184,326,184],[40,294,118,326,118]],
+ front:[[44,167,108,167,152],[44,175,108,175,152]],
+ baana:[[98,103,112.8,103,117,101,122,98.6,152,98.4,170,96.6,186,95,201,92.4],[89,131,93,141,89,153,82,163,78,175,80,190,74,206,72,222],[262,130,290,130,306,130],[106,38,116,48,140,51.6,168,50.2,183,49.8,190,47.2,214,45.6,240,43.4,268,45.4,296,49,328,51],[263,87,290,89,328,92],[146,98.4,146,106]],
+ paths:[[79,118,66,121,54,122.4,46,126,45,136,54,139,62,138],[171,106,171,154],[201,92.4,204,100,212,107,229,109.4,229,97,222,92],[215,94.3,205,94.3],[229,98,240,92,253,90.3,264,90,266,104,254,108,229,109.4],[143,73,137,73.6],[24,28,40,28],[16,34.6,26,33,40,28],[22,14,28,24],[40,28,50,42,64,48,80,48],[70,86,70.6,92],[75,177,79,177],[41,132,45,131.4],[96,186,100,200,92,216],[213,126,213,124],[172,40,186,46],[178,53,178,49],[20,44,30,36],[261,142,255,142]],
+ b:[hsB('toripolliisi','oulu_toripolliisi',109.6,125.6,1,1,'Toripolliisi','polliisi',0,1.8),
+  hsB('oulu_mak','oulu_makasiini',89.8,106.4,4.4,2.1,LL('Torinrannan makasiinit','Market shore warehouses'),'paikka',0,2.9),hsB('oulu_mak2','oulu_makasiini',107.4,106,4.4,2.1),
+  hsB('ou_halli','hakaniemen_halli',101.4,135.2,7.4,3.6,LL('Oulun kauppahalli','Oulu Market Hall'),'paikka',0,4.4),
+  hsB('hotelli','oulu_rantahotelli',101.4,147.2,7,3.2,LL('Rantahotelli','Shore hotel'),'paikka',0,4),
+  hsB('teatteri','oulu_teatteri',58.4,113,7.2,4.2,LL('Teatteri','Theatre'),'teatteri',1.4,5),
+  hsB('kirjasto','oulu_kirjasto',58.6,131.4,7,4,LL('Kirjasto','Library'),'kirjasto',.4,4.8),
+  hsB('oulu_kirkko','oulu_tuomiokirkko',214,116.4,9,4.6,LL('Oulun tuomiokirkko','Oulu Cathedral'),'paikka',0,5.6),
+  hsB('ou_kaupungintalo','kaupunkitalo_jugend',156.8,116.4,5.8,4.4,LL('Kaupungintalo','City Hall'),'paikka',0,5.2),
+  hsB('ou_pallo','karitori_patsas',171,121.6,1.3,1.3,LL('Rotuaarin pallo','The Rotuaari ball'),'paikka',0,2.1),
+  hsB('ou_lava','hs_lava',171,133.6,2.6,1.4,LL('Ilmakitaralava','The air guitar stage'),'paikka',0,2.3),
+  hsB('ou_linna','stadi_kioski',133,73,3.2,3.2,LL('Linnanraunion kahvila','Castle ruin café'),'paikka',0,4),
+  hsB('ou_majakka','stadi_kioski',26.6,44.6,1.4,1.4,LL('Nallikarin majakka','Nallikari lighthouse'),'paikka',0,2.2),
+  hsB('ou_sauna','stadi_kioski',22.4,30.6,2,1.6,LL('Avantosauna','Ice-hole sauna'),'paikka',0,2.4),
+  hsB('ou_paja','oulu_makasiini',86,82.6,3,2,LL('Pikisaaren paja','Pikisaari smithy'),'paikka',0,2.8),
+  hsB('ou_siilo','tampere_tehdas',124,42,4.4,2.6,LL('Toppilan siilo','Toppila silo')/*nimi*/,'paikka',0,3.4),
+  hsB('ou_tiede','pasila_lasitoimisto',214,37,6.4,4,LL('Tiedetorni','Science tower'),'paikka',-1.4,4.8),
+  hsB('ou_voimala','tampere_tehdas',177,45.4,5,2.6,LL('Koskivoimala','River power plant'),'paikka',0,3.4),
+  hsB('ou_jaahalli','masala_liikekeskus',317,171,7.6,5.4,LL('Raksilan jäähalli','Raksila ice hall'),'paikka',-2,6.2)],
+ pr:[{im:'oulu_torikoju',x:90,y:114.4,sc:1.1},{im:'oulu_torikoju',x:96,y:114.4,sc:1.1},{im:'oulu_torikoju',x:102,y:114.4,sc:1.1},{im:'oulu_torikoju',x:92.6,y:120.6,sc:1.1},{im:'oulu_torikoju',x:98.6,y:120.6,sc:1.1},{im:'oulu_torikoju',x:104.6,y:120.6,sc:1.1},
+  {im:'oulu_torinranta_laituri',x:88,y:126.4,sc:1.2},{im:'oulu_pyoratie',x:112.4,y:111,sc:1.1},{im:'katu_pyorarivi',x:259,y:137.4,sc:1},{im:'katu_pyorarivi',x:259,y:146.6,sc:1},{im:'katu_pyorarivi',x:171,y:148.6,sc:1},{im:'katu_pyorarivi',x:109,y:131.6,sc:1},
+  {im:'kallio_penkki_istutus',x:169.4,y:115,sc:.9},{im:'kallio_penkki_istutus',x:172.8,y:143.4,sc:.9},{im:'stadi_pubiterassi',x:173,y:112,sc:.85},{im:'ou_polttimo',x:52.4,y:123,sc:1},{im:'hs_leikki',x:241,y:103.6,sc:1},{im:'hs_leikki',x:47,y:46,sc:1},{im:'hs_leikki',x:100,y:212,sc:1},{im:'hs_leikki',x:300,y:200,sc:1},
+  {im:'hs_valvomo',x:16.8,y:18,sc:1},{im:'hs_lentopallo',x:22,y:10.6,sc:1},{im:'hs_nuotio',x:27,y:20,sc:1},{im:'ou_avanto',x:4.6,y:36.6,sc:1},{im:'stadi_kioski',x:29.6,y:30.6,sc:.8},{im:'ou_leija',x:15.4,y:41,sc:1},{im:'telttasauna_vihrea',x:18.4,y:38.4,sc:.8},{im:'nakkikoju',x:112,y:117,sc:.8},{im:'kallio_penkki_istutus',x:206,y:123.6,sc:.9},{im:'kallio_penkki_istutus',x:224,y:112,sc:.9}],
+ st:[Object.assign(hsSt('oulu_asema','juna',266.4,142,3.6,6.2,LL('Oulun rautatieasema','Oulu railway station'),'masala_juna_asema',-4.5,0),{go:[{to:'stadi',at:'rautatieasema',p:45,t:LL('Juna Helsinkiin','Train to Helsinki')}]})],
+ zones:[{x0:148,y0:107,x1:166.6,y1:155,l:['ou_liike','rotuaari_talo','kaupunkitalo_jugend','rotuaari_talo'],g:[2.8,4.4],s:[.6,1.2],d:1},{x0:175.4,y0:107,x1:197,y1:155,l:['ou_liike','rotuaari_talo','kaupunkitalo_funkis','ou_liike','ou_kerros'],g:[2.8,4.4],s:[.6,1.2],d:1},
+  {x0:119,y0:97,x1:146,y1:183,l:['ou_kerros','kaupunkitalo_jugend','ou_liike','stadi_rapattu_talo','kaupunkitalo_funkis','rotuaari_talo'],g:[3.8,6],s:[.8,1.8],d:1},{x0:146,y0:155,x1:198,y1:183,l:['ou_kerros','hs_umpi','kaupunkitalo_funkis','hs_kulma','stadi_kulmatalo_baari','rotuaari_talo'],g:[3.8,6],s:[.8,1.8],d:1},
+  {x0:198,y0:126,x1:264,y1:183,l:['ou_kerros','pasila_kerrostalo_1','rotuaari_talo','hs_lamelli','kaupunkitalo_punatiili','hs_toimisto','hs_parkki'],g:[4.4,7],s:[1,2.4],d:.95},{x0:119,y0:183,x1:270,y1:222,l:['hs_lamelli','hs_piste','ou_puu','hs_koulu','ou_kerros','hs_lamelli_p'],g:[5.5,8.5],s:[1.4,3],d:.9},
+  {x0:76,y0:157,x1:119,y1:190,l:['ou_puu','hs_huvila','ou_puu','hs_rivitalo'],g:[5,8],s:[1.4,3],d:.95,fence:1},{x0:290,y0:96,x1:330,y1:155,l:['ou_puu','hs_puutalo','ou_puu','po_talo'],g:[3.8,6],s:[1,2.2],d:1,fence:1},{x0:290,y0:157,x1:330,y1:222,l:['hs_koulu','hs_varasto','hs_parkki','hs_lamelli_p'],g:[6,9],s:[1.4,3],d:.85},
+  {x0:105,y0:0,x1:144,y1:52,l:['hs_varasto','tampere_tehdas','hs_kontit','hs_lamelli'],g:[5,8],s:[1.2,2.6],d:.9},{x0:144,y0:0,x1:330,y1:50,l:['hs_lamelli','hs_piste','hs_lamelli_p','itis_elementtitalo','hs_rivitalo','hs_koulu','masala_liikekeskus'],g:[6,10],s:[1.6,3.4],d:.9},
+  {x0:60,y0:62,x1:108,y1:88,l:['po_talo','po_aitta','ou_mokki','po_talo'],g:[3,5],s:[.8,2],d:1},{x0:56,y0:22,x1:94,y1:50,l:['ou_mokki','hs_huvila','ou_mokki'],g:[5,8],s:[1.6,3.4],d:.9}],
+ woods:[[58,2,94,24,18],[28,24,60,56,24],[104,44,140,56,40],[262,80,274,108,20],[290,84,330,98,26],[256,206,274,224,16],[198,44,330,56,50]],
+ areas:[['Nallikari',0,0,34,60],['Hietasaari',34,0,99,60],['Pikisaari',58,59,109,90],['Torinranta',78,95,118,131],['Vänmanninsaari'/*nimi*/,36,102,78,148],['Linnansaari',120,62,163,87],['Hupisaaret',200,78,272,108],['Rotuaari',162,106,180,155],['Toppila',99,0,144,58],['Tuira',144,0,330,60],['Raksila',288,84,330,224],['Hollihaka',62,157,118,224],['Asema',252,126,290,156],['Keskusta',78,92,290,184],['Karjasilta',118,184,290,224]].map(([n,x0,y0,x1,y1])=>({n/*nimi*/,x0,y0,x1,y1})),
+ veh:[{im:'stadi_bussi',w:56,r:[146,6,146,210],sp:85,n:2},{im:'stadi_bussi',w:56,r:[94,156,324,156],sp:85,n:2},{im:'stadi_bussi',w:48,r:[44,28,324,28],sp:80,n:1},{im:'stadi_lahijuna',w:0,r:[279.8,84,279.8,262],sp:130,n:1},
+  {im:'',bike:1,w:12,r:[98,103,112.8,103,117,101,122,98.6,152,98.4,170,96.6,186,95,201,92.4],sp:88,n:4},{im:'',bike:1,w:12,r:[89,131,93,141,89,153,82,163,78,175,80,190,74,206,72,222],sp:80,n:3},{im:'',bike:1,w:12,r:[106,38,116,48,140,51.6,168,50.2,183,49.8,190,47.2,214,45.6,240,43.4,268,45.4,296,49,328,51],sp:92,n:4},{im:'',bike:1,w:12,r:[171,108,171,113,168.2,118,168.2,126,170,130],sp:50,n:1},{im:'',bike:1,w:12,r:[80,30,80,66,89,75,98,82,98,104],sp:74,n:2},{im:'',bike:1,w:12,r:[263,87,290,89,328,92],sp:86,n:2}]};
+
+// Uusien paikkojen tekstit: [otsikko, teksti, 1 = kahvila]. Toiminto on helsinki.js:n KP_ACT.paikka.
+Object.assign(HS_PLACE,{
+ po_kirkko:()=>['⛪ '+LL('Porvoon tuomiokirkko','Porvoo Cathedral'),LL('Jyrkkä katto kurottaa mäen päältä kuin noidan hattu. Kellotapulin varjossa nukkuu kissa, joka herää vain urkupisteeseen.','The steep roof reaches up from the hill like a witch\'s hat. In the shade of the bell tower sleeps a cat that wakes only for an organ point.')],
+ po_raatihuone:()=>['🕰️ '+LL('Vanha raatihuone','Old Town Hall'),LL('Tornin kello on kaksi minuuttia jäljessä. Kaupunki on päättänyt, että muu maailma on edellä.','The tower clock is two minutes slow. The town has decided that the rest of the world is fast.')],
+ po_suukko:()=>['🍬 '+LL('Suukkopuoti','The kiss sweet shop'),LL('Tiskillä on vaahtosuukkoja tornina. Maistiaisia saa ottaa yhden. Kukaan ei ole koskaan ottanut yhtä.','Chocolate-coated foam kisses stand in a tower on the counter. You may take one sample. Nobody has ever taken one.')],
+ po_runoilija:()=>['🪶 '+LL('Runoilijan koti','The poet\'s home'),LL('Keltaisessa puutalossa kaikki riimaa, myös portaat. Opas kertoo, että keittiössä keksittiin leivos, jonka päällä on sokerirengas.','Everything rhymes in the yellow wooden house, even the stairs. The guide says a cake with a sugar ring on top was invented in the kitchen.')],
+ po_taide:()=>['🎨 '+LL('Taidetehdas','The Art Factory'),LL('Vanhassa tehtaassa on näyttely nimeltä "Traktorin unet". Pannuhuoneen kaiku kestää kahdeksan iskua, ja se on ilmainen.','The old factory shows an exhibition called "Dreams of a Tractor". The echo in the boiler room lasts eight beats, and it is free.')],
+ po_asema:()=>['🚋 '+LL('Vanha asema','The old station'),LL('Punainen kiskobussi seisoo laiturilla eikä ole lähdössä minnekään. Konduktööri leimaa silti lippusi ja toivottaa hyvää matkaa.','The red railbus stands at the platform and is not going anywhere. The conductor stamps your ticket anyway and wishes you a good trip.')],
+ po_laiva:()=>['🚢 '+LL('Jokilaiva','The river steamer'),LL('Laiva köhisee savua ja kahvin tuoksua. Kapteeni sanoo, että konehuoneen mäntä on kaupungin paras bassorumpu.','The ship coughs up smoke and the smell of coffee. The captain says the piston in the engine room is the best kick drum in town.')],
+ po_nasi:()=>['🌄 '+LL('Näsinmäen näköalapaikka','Näsinmäki viewpoint'),LL('Täältä näkee koko vanhankaupungin: joki, punaiset makasiinit ja kirkko mäen päällä. Joku on kaivertanut kaiteeseen pienen sienen.','You can see the whole old town from here: the river, the red warehouses and the church on its hill. Someone has carved a small mushroom into the railing.')],
+ po_linnanmaki:()=>['🏰 '+LL('Linnanmäki','Castle Hill'),LL('Mäellä oli ennen puulinna. Nyt siellä ovat vallihaudat, männyt ja kivi, jonka päältä kuuluu syvä humina, kun panee korvan kiinni.','There used to be a wooden castle on this hill. Now there are moats, pines and a stone that gives off a deep hum if you put your ear to it.')],
+ oulu_mak:()=>['🏚️ '+LL('Torinrannan makasiinit','Market shore warehouses'),LL('Punaisissa aitoissa myydään tervasaippuaa, puukkoja ja kahvia. Kaikki tuoksuu tervalta, myös vaihtorahat.','The red storehouses sell tar soap, knives and coffee. Everything smells of tar, even your change.')],
+ ou_halli:()=>['🧀 '+LL('Oulun kauppahalli','Oulu Market Hall'),LL('Leipäjuusto vinkuu hampaissa täsmälleen samassa vireessä kuin vanha syntikka. Myyjä kaataa kahvin juuston päälle ja nyökkää.','Bread cheese squeaks between your teeth in exactly the same tuning as an old synth. The vendor pours coffee over the cheese and nods.'),1],
+ hotelli:()=>['🏨 '+LL('Rantahotelli','Shore hotel'),LL('Aulassa istuu bussilastillinen kuoroa. Hissi soittaa kvinttiä, ja kuoro vastaa siihen joka kerta.','A busload of choir singers sits in the lobby. The lift plays a fifth, and the choir answers it every time.')],
+ oulu_kirkko:()=>['⛪ '+LL('Oulun tuomiokirkko','Oulu Cathedral'),LL('Keltainen kirkko loistaa pimeimpänäkin päivänä. Tornin kellot soivat niin matalalta, että puiston oravat pysähtyvät kuuntelemaan.','The yellow church shines even on the darkest day. The tower bells ring so low that the squirrels in the park stop to listen.')],
+ ou_kaupungintalo:()=>['🏛️ '+LL('Kaupungintalo','City Hall'),LL('Ovessa on lappu: "Pyöräparkki on täynnä. Se on aina täynnä. Tervetuloa Ouluun."','There is a note on the door: "The bike park is full. It is always full. Welcome to Oulu."')],
+ ou_pallo:()=>['🔮 '+LL('Rotuaarin pallo','The Rotuaari ball'),LL('Monen tonnin kivipallo pyörii veden päällä. Lapsi pysäyttää sen yhdellä sormella. Sinä yrität ja kastut.','A stone ball weighing many tons spins on a film of water. A child stops it with one finger. You try, and get wet.')],
+ ou_lava:()=>['🎸 '+LL('Ilmakitaralava','The air guitar stage'),LL('Lavalla soitetaan ilmakitaraa tosissaan. Tuomari antaa pisteet kielten vireestä. Kieliä ei ole, mutta yksi oli epävireinen.','Air guitar is played here in earnest. The judge gives points for tuning. There are no strings, but one of them was out of tune.')],
+ ou_linna:()=>['☕ '+LL('Linnanraunion kahvila','Castle ruin café'),LL('Linna räjähti aikoinaan salamasta, ja raunion päälle rakennettiin tähtitorni. Nyt siellä keitetään kahvia. Kaikki kolme olivat hyviä ideoita.','Lightning once blew up the castle, and an observatory was built on the ruin. Now it serves coffee. All three were good ideas.'),1],
+ ou_majakka:()=>['🏖️ '+LL('Nallikarin majakka','Nallikari lighthouse'),LL('Hiekkaa riittää horisonttiin asti. Kesällä aurinko ei suostu laskemaan, ja talvella hiihtäjät kulkevat meren yli kuin se olisi pelto.','The sand goes on to the horizon. In summer the sun refuses to set, and in winter skiers cross the sea as if it were a field.')],
+ ou_sauna:()=>['🧖 '+LL('Avantosauna','Ice-hole sauna'),LL('Saunassa istuu kahdeksan oululaista ja yksi termospullo. Kukaan ei puhu, mutta kaikki ovat samaa mieltä.','Eight locals and one thermos flask sit in the sauna. Nobody speaks, but everyone agrees.')],
+ ou_paja:()=>['⚒️ '+LL('Pikisaaren paja','Pikisaari smithy'),LL('Seppä takoo rautaa puutalojen keskellä. Vasaran tahti on tasan 142, ja hän väittää, ettei ole koskaan kuullut trancea.','A smith works iron among the wooden houses. The hammer keeps exactly 142, and he claims never to have heard any trance.')],
+ ou_siilo:()=>['🏭 '+LL('Toppilan siilo','Toppila silo')/*nimi*/,LL('Betonisiilo on korkea ja ontto. Yksi käsien taputus palaa takaisin kuutena, joista viimeinen on parempi kuin alkuperäinen.','The concrete silo is tall and hollow. One handclap comes back as six, and the last one is better than the original.')],
+ ou_tiede:()=>['🔬 '+LL('Tiedetorni','Science tower'),LL('Näyttelyssä saa kokeilla, miltä basso näyttää hiekan päällä. Kuvio muistuttaa sientä. Tutkija sanoo, että niin käy joka kerta.','In the exhibition you can see what bass looks like in sand. The pattern resembles a mushroom. The researcher says it happens every time.')],
+ ou_voimala:()=>['⚡ '+LL('Koskivoimala','River power plant'),LL('Turbiinit hurisevat matalaa G:tä. Lohet uivat kalaportaita ylös tahdissa, tai ainakin melkein.','The turbines hum a low G. The salmon climb the fish ladder in time, or at least nearly.')],
+ ou_jaahalli:()=>['🏒 '+LL('Raksilan jäähalli','Raksila ice hall'),LL('Jääkone ajaa ympyrää, ja kuljettajan radiosta soi humppa. Katsomossa istuu yksi fani, joka on tullut kaksi päivää etuajassa.','The ice machine drives in circles, and humppa plays on the driver\'s radio. One fan sits in the stand, two days early.')]});
