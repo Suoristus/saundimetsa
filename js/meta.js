@@ -277,13 +277,13 @@ function meGoalNext(){
 
 // ---------- Opastus ----------
 let meTutFail=false,meTutHtml=null,meTutArm=0;
-function meTutDone(){const m=S&&S.me;if(!m||m.tut<0)return;m.tut=-1;m.st.tutDone=1;meCheck('s');meTutSync()}
+function meTutDone(){const m=S&&S.me;if(!m||m.tut<0)return;m.tut=-1;m.st.tutDone=1;emit('opastus','valmis');meCheck('s');meTutSync()}
 // ohitus vaatii toisen napautuksen 4 s sisällä, ettei opastus katoa vahingossa (puhelimella helppo osua)
 function meTutSkip(){if(!S||!S.me)return;
  let b=null;try{b=meDom.tut&&meDom.tut.querySelector&&meDom.tut.querySelector('button[data-a="tutSkip"]')}catch(e){}
  if(b&&!(Date.now()-meTutArm<4000)){meTutArm=Date.now();b.textContent=LL('Ohitetaanko? Napauta uudelleen','Skip? Tap again');
   setTimeout(()=>{try{if(b.isConnected&&Date.now()-meTutArm>=3900)b.textContent=LL('Ohita opastus','Skip tutorial')}catch(e){}},4000);return}
- meTutArm=0;S.me.tut=-1;meTutSync();try{save()}catch(e){}}
+ meTutArm=0;S.me.tut=-1;emit('opastus','ohitettu');meTutSync();try{save()}catch(e){}}
 function meTutText(){
  const m=S&&S.me;if(!m||m.tut<0||S.won)return'';const s=m.tut,sc=screen;
  if(sc==='dj')return'';

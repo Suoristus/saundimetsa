@@ -12,6 +12,7 @@ document.getElementById('stage')?.append(note);
 // Ilmoitus, kun selain ei pysty 3D:hen (old) tai lataus katkesi.
 function sorry(old){
  globalThis.SM3D_EI=true; // odotuskuvan tilalle teksti
+ globalThis.mtLaske?.(old?'3d/ei-webgl':'3d/lataus-katkesi',true);
  const box=document.createElement('div');box.id='ei-3d';box.setAttribute('role','alertdialog');box.setAttribute('aria-labelledby','ei-3d-t');
  box.innerHTML='<div><h2 id="ei-3d-t">'+LL('3D-kuva ei käynnisty','The 3D view does not start')+'</h2><p>'+
   (old?LL('Pelin maailma piirretään 3D:nä, ja siihen tarvitaan WebGL 2. Tämä selain ei tarjoa sitä juuri nyt.','The game world is drawn in 3D, which needs WebGL 2. This browser does not offer it right now.')+'</p><p>'+

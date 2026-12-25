@@ -1,7 +1,7 @@
 // Offline-välimuisti: verkko ensin (aina tuorein versio), välimuisti varalla kun verkkoa ei ole.
 importScripts('js/pixel.js');
 const CACHE_PREFIX='saundimetsa-3d-'+self.registration.scope+'-';
-const C=CACHE_PREFIX+'saundimetsa-v52';
+const C=CACHE_PREFIX+'saundimetsa-v53';
 const FILES=['./','saundimetsa.html','manifest.webmanifest','icon.svg','icon-192.png','icon-512.png','audio/indiamix.mp3',
  'assets/icons.json','assets/fonts/kenney-future.ttf','assets/fonts/kenney-future-narrow.ttf','assets/sfx/fx_bell_02.wav','assets/sfx/fx_dishes_02.wav','assets/sfx/fx_door_close_01.wav','assets/sfx/fx_door_open.wav','assets/sfx/fx_glass_01.wav','assets/sfx/fx_glass_02.wav','assets/sfx/fx_glass_03.wav','assets/sfx/fx_gong_01.wav','assets/sfx/fx_machine_02.wav','assets/sfx/fx_paper_02.wav','assets/sfx/fx_plop_01.wav','assets/sfx/fx_pot_01.wav','assets/sfx/fx_splash_01.wav','assets/sfx/fx_switch_01.wav','assets/sfx/fx_weird_03.wav','assets/sfx/fx_wooded_box_open.wav','assets/sfx/fx_wooden_01.wav','assets/sfx/ui_back_002.wav','assets/sfx/ui_bong_001.wav','assets/sfx/ui_click_002.wav','assets/sfx/ui_close_002.wav','assets/sfx/ui_confirmation_002.wav','assets/sfx/ui_drop_002.wav','assets/sfx/ui_error_004.wav','assets/sfx/ui_glitch_002.wav','assets/sfx/ui_glitch_004.wav','assets/sfx/ui_maximize_003.wav','assets/sfx/ui_open_002.wav','assets/sfx/ui_question_002.wav','assets/sfx/ui_scratch_003.wav','assets/sfx/ui_select_003.wav','assets/sfx/ui_toggle_002.wav','assets/ui/divider.png','assets/ui/rpg_panel_beige.png','assets/ui/rpg_panel_brown.png','assets/ui/star.png',
  ...PX_FILES.filter(Boolean),...PX_STADI,...Object.entries(PX_KUVAT).flatMap(([d,a])=>a.map(n=>pxKuva(d,n))),'assets/pixel-proto/10_logo_saundimetsa_alpha.png',
