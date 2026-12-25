@@ -151,7 +151,7 @@ function fixSave(d){d.cal=Math.max(0,Math.min(47,Math.floor(+d.cal)||0)); // van
  if(!Array.isArray(d.log))d.log=f.log;if(!d.gear||typeof d.gear!=='object')d.gear=f.gear;
  for(const k in f.gear)d.gear[k]=num(d.gear[k],0,0,9);return d}
 function loadGame(){S=fresh();try{const d=JSON.parse(localStorage.getItem(KEY));if(d&&typeof d==='object'&&d.week)S=fixSave(d)}catch(e){}emit('load',S)}
-function newGame(){S=fresh();emit('load',S);save();renderHud()}
+function newGame(){S=fresh();emit('load',S);save();renderHud();emit('newGame',S)}
 // ---------- Kaupungit kiinni (K92) ----------
 // Stadi, Porvoo, Tampere, Oulu, Tallinna ja temppeli tulevat omissa päivityksissään. Versiossa 0.5 kaupungeista on auki vain Astra, ja sinne lähtee bussi Käkiahon asemalta.
 // Kehityspalvelimessa kaupungit saa auki osoitteella ?kaupungit=1. tools/build-web.js poistaa valinnan julkaisusta. Testit asettavat KP_AUKI:n (tools/smoke.js).
