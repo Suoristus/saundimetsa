@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="fi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Saundimetsä – Devlog</title>
+<meta name="description" content="Saundimetsän kehityspäiväkirja – Saundimetsä development diary">
+<link rel="icon" href="../icon.svg">
+<style>
+@font-face{font-family:'Kenney Future';src:url(../assets/fonts/kenney-future.ttf)}
+@font-face{font-family:'Kenney Future Narrow';src:url(../assets/fonts/kenney-future-narrow.ttf)}
+:root{--bg:#0d0a1a;--pn:#171230;--ln:rgba(255,255,255,.12);--fg:#e9e4ff;--dim:#a79fcc;--g:#7dff6a;--o:#ffb347;
+ --fd:'Kenney Future Narrow','Kenney Future',system-ui,'Segoe UI',sans-serif;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(1200px 600px at 50% -200px,#21423a 0%,var(--bg) 60%) fixed,var(--bg);color:var(--fg);
+ font:17px/1.65 system-ui,'Segoe UI',Roboto,sans-serif}
+.wrap{max-width:720px;margin:0 auto;padding-block:24px 64px;padding-left:max(18px,env(safe-area-inset-left,0px));padding-right:max(18px,env(safe-area-inset-right,0px))}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:28px}
+header a.logo img{height:54px;display:block}
+.lang{display:flex;gap:6px}
+.lang button{font:inherit;font-family:var(--fd);font-size:14px;min-height:44px;padding:0 14px;border-radius:10px;border:1px solid var(--ln);background:var(--pn);color:var(--dim);cursor:pointer}
+.lang button[aria-pressed=true]{color:#0d0a1a;background:var(--g);border-color:var(--g)}
+h1,h2,h3{font-family:var(--fd);font-weight:400;letter-spacing:.4px;text-wrap:balance;line-height:1.25}
+h1{font-size:30px;margin:0 0 4px;color:#fff}
+.kicker{font-family:var(--fd);color:var(--g);font-size:14px;letter-spacing:1.5px;text-transform:uppercase}
+.meta{color:var(--dim);font-size:14px;margin:0 0 22px}
+article{background:linear-gradient(180deg,rgba(23,18,48,.92),rgba(23,18,48,.75));border:1px solid var(--ln);border-radius:16px;padding:26px 24px;margin-bottom:28px}
+article h3{font-size:20px;color:var(--o);margin:30px 0 8px}
+article ul,article ol{padding-left:22px}
+article li{margin:6px 0}
+b,strong{color:#fff}
+a{color:var(--g)}
+.play{display:inline-block;margin:6px 0 4px;padding:12px 20px;min-height:44px;border-radius:12px;background:var(--g);color:#0d0a1a;font-family:var(--fd);text-decoration:none;font-size:17px}
+.next{margin-top:26px;padding-top:16px;border-top:1px dashed var(--ln);color:var(--dim)}
+footer{color:var(--dim);font-size:14px;text-align:center}
+[hidden]{display:none!important}
+@media (max-width:480px){body{font-size:16px}h1{font-size:24px}article{padding:20px 16px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+ <a class="logo" href="../"><img src="../assets/pixel-proto/10_logo_saundimetsa_alpha.png" alt="Saundimetsä"></a>
+ <div class="lang" role="group" aria-label="Kieli / Language">
+  <button type="button" data-l="fi" aria-pressed="true">Suomeksi</button>
+  <button type="button" data-l="en" aria-pressed="false">English</button>
+ </div>
+</header>
+
+<!-- Uusin julkaisu ylimmäksi. Jokaisella julkaisulla on suomenkielinen ja englanninkielinen versio. -->
+
+<article id="devlog-1" lang="fi" data-l="fi">
+ <div class="kicker">Devlog #1</div>
+ <h1>Läppäristä metsään: miten Saundimetsä syntyi</h1>
+ <p class="meta">25.12.2026 · versio 0.5</p>
+
+ <p>Hyvää joulua, metsäväki! 🎄</p>
+ <p>Saundimetsä on selainpeli, jossa aloitat suomisaundi-artistina pelkän läppärin ja kasan unelmia kanssa ja yrität päätyä festivaalin pääesiintyjäksi.
+ Tänä jouluna peli julkaistiin ensimmäisen kerran versiona <b>0.5</b>. Tämä devlog kertoo, mistä peli tuli ja mihin se on menossa.</p>
+
+ <h3>Mitä pelissä tehdään</h3>
+ <ul>
+  <li><b>Tehdään biisejä.</b> Studiossa on sekvensseri, soundit, rumpukone ja miksausmittari. Valmiin biisin voi viedä WAV-tiedostoksi tai jakaa kaverille biisikoodina.</li>
+  <li><b>Soitetaan keikkoja.</b> Metsäbileissä DJ-setti soitetaan itse, ja yleisö kertoo heti, osuiko drop.</li>
+  <li><b>Eletään kylässä.</b> Käkiahon kylässä on kantabaari, kirkko, järvi ja kyläläisiä, joilla kaikilla on oma tarinansa. Osa heistä on vähän outoja. Osa paljon.</li>
+  <li><b>Lähdetään maailmalle.</b> Goa, Himalaja, Israel ja Turkki odottavat, kun ura on tarpeeksi pitkällä. Jokaisella matkalla on oma tarinansa ja omat pienpelinsä.</li>
+  <li><b>Tähdätään Astraan.</b> Kun kaikki tarinat on pelattu, postiluukusta tippuu kutsu festivaalin Suomisaundi-lavalle.</li>
+ </ul>
+
+ <h3>Miten tähän tultiin</h3>
+ <p>Saundimetsä alkoi pienenä kokeiluna selaimessa: urapeli, jossa oli muutama nappi ja paljon vitsejä.
+ Se kasvoi nopeasti. Marraskuun lopusta lähtien siihen on tehty lähes 300 muutosta 98 kehityskierroksella.</p>
+ <p>Suurimmat käänteet:</p>
+ <ol>
+  <li><b>2D-pikselipeli (joulukuun alku).</b> Kylä, sisätilat ja bilealueet piirrettiin yläviistosta, ja hahmo pystyi kävelemään. Mukaan tuli englanninkielinen versio, saavutettavuusasetukset ja pelin oma palautenappi.</li>
+  <li><b>3D:hen (joulukuun puoliväli).</b> Kylä rakennettiin uudelleen kolmiulotteiseksi, ja pian kävi selväksi, että tämä on oikea suunta. 22.12. tehtiin päätös: 3D on pääpeli. Vanha 2D-näkymä poistettiin kokonaan muutamaa päivää myöhemmin.</li>
+  <li><b>Versio 0.5 (joulu).</b> Ensimmäinen julkaisu alkaa jouluviikosta, toimii puhelimella vaakanäytössä ja keskittyy kylään, matkoihin ja Astraan.</li>
+ </ol>
+
+ <h3>Mikä on vielä piilossa</h3>
+ <p>Pelissä on jo valmiina kokonaisia kaupunkeja, joihin et vielä pääse: Stadi, Porvoo, Tampere, Oulu ja Tallinna.
+ Ne avautuvat tulevissa päivityksissä, kun ne ovat yhtä hiottuja kuin kylä. Junarata on toistaiseksi ”poikki” – ei ihan sattumalta.</p>
+
+ <h3>Yksi tekijä ja tekoälyavustajat</h3>
+ <p>Saundimetsää tekee yksi ihminen. Ideat, hahmot, tarinat ja suunta tulevat minulta, ja suurimman osan (kaiken :D) koodista kirjoittavat tekoälyavustajat.
+ Ilman niitä peli ei olisi kasvanut kuukaudessa tähän kokoon. Kerron työtavasta tarkemmin omassa devlogissaan.</p>
+
+ <h3>Pelaa ja kerro mielipiteesi</h3>
+ <p><a class="play" href="../">▶ Pelaa Saundimetsää</a></p>
+ <p>Peli toimii selaimessa tietokoneella ja puhelimella. Pelin 💬 Palaute-napista voit kertoa, mikä toimii, mikä ei ja mitä haluaisit lisää. Jokainen palaute luetaan.</p>
+
+ <p class="next">Seuraavassa devlogissa: miten metsäbileiden DJ-setti toimii – ja miksi biisisi ovat setin nuotit.</p>
+</article>
+
+<article id="devlog-1-en" lang="en" data-l="en" hidden>
+ <div class="kicker">Devlog #1</div>
+ <h1>From laptop to forest: how Saundimetsä was born</h1>
+ <p class="meta">25 December 2026 · version 0.5</p>
+
+ <p>Merry Christmas, forest folk! 🎄</p>
+ <p>Saundimetsä is a browser game where you start as a <i>suomisaundi</i> artist – Finnish forest psytrance – with nothing but a laptop and a pile of dreams, and try to become a festival headliner.
+ This Christmas the game had its first public release, version <b>0.5</b>. This devlog tells where the game came from and where it's heading.</p>
+
+ <h3>What you do in the game</h3>
+ <ul>
+  <li><b>Make tracks.</b> The studio has a sequencer, sounds, a drum machine and a mix meter. Export your track as WAV or share it with a friend as a song code.</li>
+  <li><b>Play gigs.</b> At forest parties you play the DJ set yourself, and the crowd tells you right away whether the drop landed.</li>
+  <li><b>Live in the village.</b> The village of Käkiaho has a local pub, a church, a lake and villagers who each have their own story. Some of them are a bit odd. Some, very.</li>
+  <li><b>See the world.</b> Goa, the Himalayas, Israel and Turkey open up as your career grows, each with its own story and minigames.</li>
+  <li><b>Aim for Astra.</b> Once every story is played, an invitation to the festival's Suomisaundi stage drops through your letterbox.</li>
+ </ul>
+
+ <h3>How we got here</h3>
+ <p>Saundimetsä started as a small experiment in the browser: a career game with a few buttons and a lot of jokes.
+ It grew fast. Since the end of November it has seen almost 300 changes over 98 development rounds.</p>
+ <p>The biggest turns:</p>
+ <ol>
+  <li><b>2D pixel game (early December).</b> The village, interiors and party areas were drawn top-down, and your character could walk around. An English version, accessibility settings and an in-game feedback button followed.</li>
+  <li><b>Into 3D (mid-December).</b> The village was rebuilt in 3D, and it soon became clear this was the way to go. On 22 December the decision was made: 3D is the main game. The old 2D view was removed entirely a few days later.</li>
+  <li><b>Version 0.5 (Christmas).</b> The first release starts in Christmas week, works on phones in landscape and focuses on the village, the trips and Astra.</li>
+ </ol>
+
+ <h3>What's still hidden</h3>
+ <p>Whole cities are already built into the game but locked for now: Stadi, Porvoo, Tampere, Oulu and Tallinn.
+ They'll open in future updates once they're as polished as the village. The railway is "out of service" for the time being – not entirely by accident.</p>
+
+ <h3>One maker and AI assistants</h3>
+ <p>Saundimetsä is made by one person. The ideas, characters, stories and direction come from me, and AI assistants write most (all :D) of the code.
+ Without them the game would not have grown this big in a month. I'll write a devlog of its own about how that works.</p>
+
+ <h3>Play and tell me what you think</h3>
+ <p><a class="play" href="../">▶ Play Saundimetsä</a></p>
+ <p>The game runs in the browser on computers and phones. Use the in-game 💬 Feedback button to tell what works, what doesn't and what you'd like to see. Every piece of feedback gets read.</p>
+
+ <p class="next">Next devlog: how the forest party DJ set works – and why your tracks are the notes of your set.</p>
+</article>
+
+<footer>Saundimetsä · <a href="../">Pelaa / Play</a></footer>
+</div>
+<script>
+// Kieli: pelin linkki (#fi / #en), sitten viimeksi valittu, muuten selaimen kieli. Napit vaihtavat.
+(function(){
+ var bs=document.querySelectorAll('.lang button'),as=document.querySelectorAll('article[data-l]');
+ function set(l){for(var i=0;i<as.length;i++)as[i].hidden=as[i].getAttribute('data-l')!==l;
+  for(var j=0;j<bs.length;j++)bs[j].setAttribute('aria-pressed',bs[j].getAttribute('data-l')===l?'true':'false');
+  document.documentElement.lang=l;try{localStorage.setItem('saundimetsa-devlog-kieli',l)}catch(e){}}
+ var l=null;try{l=localStorage.getItem('saundimetsa-devlog-kieli')}catch(e){}
+ if(!l)l=/^fi\b/i.test(navigator.language||'fi')?'fi':'en';
+ if(location.hash==='#en')l='en';if(location.hash==='#fi')l='fi';
+ for(var k=0;k<bs.length;k++)bs[k].addEventListener('click',function(){set(this.getAttribute('data-l'))});
+ set(l);
+})();
+</script>
+</body>
+</html>
