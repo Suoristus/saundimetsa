@@ -102,7 +102,7 @@ input[type=text]{font:inherit;background:#120d24;color:var(--txt);border:1px sol
 @keyframes lt-rev{to{transform:translate(9%,5%) scaleY(1.18)}}@keyframes lt-lumi{to{transform:translateY(240px)}}@keyframes lt-nyt{50%{transform:scaleY(1.28)}}
 @media(prefers-reduced-motion:reduce){#lataus *{animation:none!important}}
 #kaanna{z-index:9500;display:none;place-items:center;padding:24px;background:linear-gradient(#0b0a26,#1b1a4a 60%,#214a5c)}
-@media (orientation:portrait) and (pointer:coarse){#kaanna{display:grid}}body.mb-port #kaanna{display:grid}body.mb-land #kaanna,body.mb-ei #kaanna{display:none}
+@media (orientation:portrait) and (pointer:coarse){#kaanna{display:grid}}body.mb-port #kaanna{display:grid}body.mb-land #kaanna,body.mb-ei #kaanna,body.mb-port.mb-s-dj #kaanna{display:none}
 #kaanna .puh{width:74px;height:128px;margin:0 auto 26px;border:5px solid #fff4dc;border-radius:16px;position:relative;animation:kn 2.8s ease-in-out infinite}#kaanna .puh::after{content:'';position:absolute;inset:9px 7px 15px;border-radius:5px;background:linear-gradient(130deg,#38f5b0,#3fb8ff 45%,#ff5fc0)}
 @keyframes kn{0%,18%{transform:none}52%,82%{transform:rotate(-90deg)}100%{transform:rotate(-90deg);opacity:0}}
 #kaanna h2{margin:0 0 8px;font-size:25px;color:#ffe39a}#kaanna p{margin:0 auto 16px;max-width:300px;font-size:16px;line-height:1.45}#kaanna button{min-height:54px;padding:12px 26px;font-size:18px;font-weight:700;text-align:center;border-radius:999px;border:1px solid #8dffc0;background:linear-gradient(#2fa878,#17665f);color:#fff}#kaanna small{display:block;margin:16px auto 0;max-width:290px;color:#cfd6f4;font-size:14px;line-height:1.4}
@@ -120,9 +120,9 @@ var LATAUS=(function(){var en=false;try{en=localStorage.getItem('sm_lang')==='en
  var tm=setInterval(function(){if(n<4)n=Math.max(n,Math.min(4,Math.floor(document.scripts.length/8)));draw()},90);draw();
  var k=document.getElementById('kaanna');k.querySelector('h2').textContent=L('Käännä puhelin vaakaan','Turn your phone sideways');k.querySelector('p').textContent=L('Saundimetsää pelataan vaakanäytöllä. Peli jatkuu heti, kun käännät puhelimen.','Saundimetsä is played in landscape. The game continues as soon as you turn your phone.');
  k.querySelector('button').textContent=L('Käännä näyttö','Rotate the screen');k.querySelector('small').textContent=L('Jos kuva ei käänny, ota puhelimen pystylukitus pois päältä.','If the picture does not turn, switch off your phone\'s portrait lock.');
- // Android: koko näyttö ja lukitus vaakaan yhdellä napautuksella. iPhone ei salli tätä, joten nappi piilotetaan.
- function lukko(){try{var d=document.documentElement,o=window.screen.orientation;if(!document.fullscreenEnabled||!d.requestFullscreen||!o||!o.lock)return;(document.fullscreenElement?Promise.resolve():d.requestFullscreen({navigationUI:'hide'})).then(function(){return o.lock('landscape')}).catch(function(){})}catch(e){}}
- var can=false;try{can=!!(document.fullscreenEnabled&&document.documentElement.requestFullscreen&&window.screen.orientation&&window.screen.orientation.lock)}catch(e){}k.querySelector('button').hidden=!can;if(!can)k.querySelector('button').style.display='none';k.querySelector('button').onclick=lukko;
+ // Android: koko näyttö ja lukitus vaakaan yhdellä napautuksella (keikalla myös pystyyn: js/dj.js, K94). iPhone ei salli tätä, joten nappi piilotetaan.
+ function lukko(s){s=s==='portrait'?s:'landscape';try{var d=document.documentElement,o=window.screen.orientation;if(!document.fullscreenEnabled||!d.requestFullscreen||!o||!o.lock)return;(document.fullscreenElement?Promise.resolve():d.requestFullscreen({navigationUI:'hide'})).then(function(){return o.lock(s)}).catch(function(){})}catch(e){}}
+ var can=false;try{can=!!(document.fullscreenEnabled&&document.documentElement.requestFullscreen&&window.screen.orientation&&window.screen.orientation.lock)}catch(e){}k.querySelector('button').hidden=!can;if(!can)k.querySelector('button').style.display='none';k.querySelector('button').onclick=function(){lukko()};
  return{askel:function(v,t){n=Math.max(n,Math.min(16,v));if(t)p.textContent=t},lukko:lukko,get auki(){return !over},
   valmis:function(){if(over)return;over=true;clearInterval(tm);for(var i=0;i<16;i++)c[i].className='on';p.textContent=T[5][1];setTimeout(function(){box.className='pois';setTimeout(function(){box.remove()},650)},180)}}})();
 </script>

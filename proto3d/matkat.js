@@ -3,6 +3,8 @@
 const VIEWS={ // näkymä → [tilaolio, avain (vaihtuessa näkymä kootaan uudelleen), rakentaja]
  intia:[()=>iaT(),D=>D.map,async()=>{const g=await import('./goa.js'),v=await import('./vuoret.js');return(D,o)=>(D.map==='goa'?g.goaView:D.map==='cove'?g.coveView:v.himalayaView)(D,o)}],
  shaman:[()=>IA_SH,()=>'shaman',async()=>(await import('./vuoret.js')).shamanView],
+ fest:[()=>FE,()=>'fest',async()=>(await import('./festari.js')).festivalView],
+ yoga:[()=>hkY,()=>'yoga',async()=>(await import('./jooga.js')).yogaView],
  lento:[()=>UL_FL,D=>'lento'+D.cc+D.id,async()=>(await import('./lento.js')).flightView],
  matka:[()=>UL_TB,D=>[D.cc,D.id,D.kind,!!D.post].join(),async()=>(await import('./lento.js')).destView],
  jrscene:[()=>UL_JS,D=>D.k,async()=>(await import('./israel.js')).storyView],

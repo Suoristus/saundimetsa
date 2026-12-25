@@ -330,7 +330,7 @@ function hkLaugh(){if(hkYoga()<3||hkW().lc)return;hkW().lc=1;hkW().yg=1;hkBoth()
 // ---------- Jooga: hengitysminipeli ----------
 let hkY=null;const HK_YP=5.2,HK_YN=5;
 function hkYogaStart(){const c=hkYgCost();if(!S||hkW().ygs||S.money<c||S.energy<8)return;
- hkY={t:0,res:[null,null,null,null,null],flash:null,pose:HK_POSE[Math.min(hkYoga(),4)]};for(const k in KEYS)KEYS[k]=0;setScreen('yoga')}
+ hkY={t:0,res:[null,null,null,null,null],flash:null,pi:Math.min(hkYoga(),4),pose:HK_POSE[Math.min(hkYoga(),4)]};for(const k in KEYS)KEYS[k]=0;setScreen('yoga')}
 function hkYPress(){if(!hkY)return;const b=Math.floor(hkY.t/HK_YP);if(b<0||b>=HK_YN||hkY.res[b]!=null)return;
  const d=Math.abs(hkY.t%HK_YP-HK_YP/2),win=hkYoga()>=4?.38:.45;
  hkY.res[b]=d<=.18?2:d<=win?1:0;hkY.flash={t:.9,k:hkY.res[b]}}
@@ -340,14 +340,18 @@ SCREENS.yoga={help:LL('Joogatunti: paina E / välilyönti tai napauta, kun hengi
   if(hkY.t>=HK_YP*HK_YN)hkYogaEnd()},
  key(k){if(k==='Escape'&&hkY){hkY=null;setScreen(typeof SI!=='undefined'&&SI?'inside':'world');return true}return false},
  pointer(x,y){if(mbxHit(x,y)){if(hkY){hkY=null;setScreen(typeof SI!=='undefined'&&SI?'inside':'world')}return}hkYPress()},interact(){hkYPress()}, // mobiili: ✕-nappi keskeyttää tunnin
- draw(){const g=cx;g.fillStyle='#1c2a3a';g.fillRect(0,0,W,H);const gr=g.createRadialGradient(W/2,H/2,20,W/2,H/2,420);gr.addColorStop(0,'rgba(120,200,170,.35)');gr.addColorStop(1,'rgba(20,30,50,0)');g.fillStyle=gr;g.fillRect(0,0,W,H);
-  if(!hkY)return;const T=hkY,c=(T.t%HK_YP)/HK_YP,r=50+70*(.5-.5*Math.cos(c*6.2832)),b=Math.min(HK_YN-1,Math.floor(T.t/HK_YP)),d=Math.abs(T.t%HK_YP-HK_YP/2),near=d<=.45;
-  g.strokeStyle=near?'rgba(180,255,190,.9)':'rgba(255,255,255,.35)';g.lineWidth=near?4:2;g.setLineDash([8,8]);g.beginPath();g.arc(W/2,250,120,0,7);g.stroke();g.setLineDash([]);
-  g.fillStyle='rgba(150,230,200,.5)';g.beginPath();g.arc(W/2,250,r,0,7);g.fill();g.fillStyle='rgba(255,255,255,.35)';g.beginPath();g.arc(W/2,250,r*.6,0,7);g.fill();
-  label(c<.5?LL('Hengitä sisään…','Breathe in…'):LL('Hengitä ulos…','Breathe out…'),W/2,250,22,'#fff');label(LL('Asento: ','Pose: ')+T.pose,W/2,60,20,'#ffe066');label(LL('Paina kun ympyrä koskettaa kehää','Press when the circle touches the ring'),W/2,92,13,'#cfd8e8');
-  for(let i=0;i<HK_YN;i++){const x=W/2-80+i*40,v=T.res[i];g.fillStyle=v==null?(i===b?'rgba(255,255,255,.5)':'rgba(255,255,255,.18)'):v===2?'#ffe066':v===1?'#7dff6a':'#e2504c';g.beginPath();g.arc(x,420,11,0,7);g.fill()}
-  label(LL('Hengitys ','Breath ')+(b+1)+' / '+HK_YN,W/2,452,13,'#fff');
-  if(T.flash){g.globalAlpha=Math.min(1,T.flash.t*2);label([LL('Ohi','Miss'),LL('Hyvä!','Good!'),LL('Täydellinen!','Perfect!')][T.flash.k],W/2,170,24,['#e2504c','#7dff6a','#ffe066'][T.flash.k]);g.globalAlpha=1}mbxDraw(g)}};
+ draw(){window.MK3?hkYogaDraw(cx):b3Ei()}};
+// 3D-sali (proto3d/jooga.js) on taustalla. Hengitysympyrä asettuu salin seinälle Aamun viereen.
+function hkYogaDraw(g){const T=hkY;if(!T)return;const o=window.MK3.ring?.()||[W*.3,190,84],[x,y,R]=o,c=(T.t%HK_YP)/HK_YP,k=.5-.5*Math.cos(c*6.2832),r=R*(.42+.58*k),b=Math.min(HK_YN-1,Math.floor(T.t/HK_YP)),near=Math.abs(T.t%HK_YP-HK_YP/2)<=.45,mb=typeof MB!=='undefined'&&!!MB;
+ const disc=(q,col)=>{g.fillStyle=col;g.beginPath();g.arc(x,y,q,0,7);g.fill()};
+ disc(R*1.16,'rgba(38,24,52,.62)');disc(r,near?'rgba(190,255,170,.80)':'rgba(140,226,206,.66)');disc(r*.62,'rgba(255,255,255,.22)');
+ g.strokeStyle=near?'#d8ffb0':'rgba(255,232,170,.85)';g.lineWidth=near?6:3.5;g.beginPath();g.arc(x,y,R,0,7);g.stroke();
+ if(!T.flash)label(c<.5?LL('Hengitä sisään','Breathe in'):LL('Hengitä ulos','Breathe out'),x,y,mb?20:17,'#fff');
+ label(LL('Asento: ','Pose: ')+T.pose,W/2,mb?34:30,mb?22:20,'#ffe066');label(LL('Paina, kun ympyrä koskettaa kehää','Press when the circle touches the ring'),W/2,mb?62:55,mb?16:14,'#fff');
+ g.fillStyle='rgba(20,12,34,.62)';g.beginPath();g.roundRect(W/2-124,H-66,248,52,26);g.fill();
+ for(let i=0;i<HK_YN;i++){const v=T.res[i],px=W/2-88+i*44,py=H-46,now=v==null&&i===b;g.fillStyle=v==null?(now?'rgba(255,255,255,.62)':'rgba(255,255,255,.22)'):v===2?'#ffe066':v===1?'#7dff6a':'#e2504c';g.beginPath();g.arc(px,py,now?12:10,0,7);g.fill()}
+ label(LL('Hengitys ','Breath ')+(b+1)+' / '+HK_YN,W/2,H-24,13,'#fff');
+ if(T.flash){g.globalAlpha=Math.min(1,T.flash.t*2);disc(R*1.02,'rgba(38,24,52,.72)');label([LL('Ohi','Missed'),LL('Hyvä!','Good!'),LL('Täydellinen!','Perfect!')][T.flash.k],x,y,mb?28:25,['#ff9a8a','#a8ff90','#ffe066'][T.flash.k]);g.globalAlpha=1}mbxDraw(g)}
 function hkYogaEnd(){const T=hkY;hkY=null;setScreen(typeof SI!=='undefined'&&SI?'inside':'world');if(T)hkYogaDone(T.res.filter(v=>v>=1).length,T.res.filter(v=>v===2).length,T.pose)}
 // tunnin tulos: hits 0–5, perf = täydelliset
 function hkYogaDone(hits,perf,pose){const c=hkYgCost();if(S.money<c)return;S.money-=c;const h=hkS(),l0=hkYoga();hkW().ygs=1;hkW().yg=1;hkBoth();
@@ -391,7 +395,7 @@ function hkDream(txt,bad){HK_DREAM={t:hkTm(),txt:String(txt||'').replace(/<[^>]*
 const HK_AC={};const hkSp=(k,w,h,fn)=>HK_AC[k]||(HK_AC[k]=spr(w,h,fn));
 // K15: maailmanäkymässä canvas on isompi kuin W×H (työpöydän leveä asettelu, mobiili): piirretään VW×VH-yksiköissä VZ-skaalalla, jotta aura peittää koko ruudun
 function hkAuraDraw(scr){if(!S||!S.hk||typeof cx==='undefined'||!cx)return;let w=W,h=H,z=1;
- try{if(scr==='world'&&typeof VZ==='number'&&VZ>0&&VW>0&&VH>0){z=VZ;w=VW;h=VH}}catch(e){}
+ try{if((scr==='world'||(scr==='dj'&&MB))&&typeof VZ==='number'&&VZ>0&&VW>0&&VH>0){z=VZ;w=VW;h=VH}}catch(e){}
  const g=cx;g.save();try{g.setTransform(z,0,0,z,0,0);hkAuraDraw0(scr,w,h)}finally{g.restore()}}
 function hkAuraDraw0(scr,W,H){const g=cx,t=hkTm(),syn=+S.hk.syn||0,rf=!!(typeof SETTINGS!=='undefined'&&SETTINGS&&SETTINGS.reduceFx);
  if(syn>=65&&scr!=='studio'){ // korkea omatunto: tummuva, sykkivä reunavarjo; yli 80 hetkittäinen punainen välähdys

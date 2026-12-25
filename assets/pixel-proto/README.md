@@ -1,6 +1,6 @@
 # Saundimetsä – Yläviisto-3D & Suomisaundi-pikseligrafiikka (prototyyppi)
 
-> **Kierros 89 (23.12.2026):** 3D-näkymän korvaamat kuvat on poistettu (kylän talot ja hahmot, sisätilat, keikkataustat, 3D-kaupungit). Peli käyttää enää numeroita 3, 8–10, 34, 44–47 ja 49–55 sekä `PX_STADI`-luettelon kuvia (muotokuvat, Tallinna ja Temppeli). Poistettujen numeroiden paikka on `js/pixel.js`:ssä tyhjä, eikä niitä käytetä uudelleen. Vanhat kuvat löytyvät gitin historiasta (versio v45). Alla oleva kuvaus kertoo osin kuvista, joita ei enää ole.
+> **Kierros 89 (23.12.2026):** 3D-näkymän korvaamat kuvat on poistettu (kylän talot ja hahmot, sisätilat, keikkataustat, 3D-kaupungit). Peli käyttää enää numeroita 8–10 ja 34 (K95: laitekuvat 44–55 ja lava 3 tulevat 3D-malleista) sekä `PX_STADI`-luettelon kuvia (muotokuvat, Tallinna ja Temppeli). Poistettujen numeroiden paikka on `js/pixel.js`:ssä tyhjä, eikä niitä käytetä uudelleen. Vanhat kuvat löytyvät gitin historiasta (versio v45). Alla oleva kuvaus kertoo osin kuvista, joita ei enää ole.
 
 Kansiossa on viisi erää Saundimetsän yläviistosta kuvattua pikseligrafiikkaa (`01`–`55`). Kehityshaara `codex/ylaviisto-3d` käyttää kuvia pelissä. Tiedostojen numerointi vastaa `js/pixel.js`-luetteloa.
 

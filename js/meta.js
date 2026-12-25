@@ -10,7 +10,7 @@ const meFi=n=>{try{return Math.round(meN(n)).toLocaleString(LL('fi','en'))}catch
 const meK=(desk,touch)=>(typeof MB!=='undefined'&&MB)?touch:desk;
 
 // ---------- Asetukset (oma localStorage-avain, ei S:ssä) ----------
-const ME_SDEF={meVol:1,mute:false,reduceFx:false,cvd:false,fontSize:0,touch:'auto',ambience:true,sfx:true,hints:true,zoom:1};
+const ME_SDEF={meVol:1,mute:false,reduceFx:false,cvd:false,fontSize:0,touch:'auto',ambience:true,sfx:true,hints:true,zoom:1,keikka:''};
 function meLoadSettings(){
  const d=meJ(meLS.get(ME_SKEY))||{};let rm=false;
  try{rm=typeof matchMedia==='function'&&!!matchMedia('(prefers-reduced-motion: reduce)').matches}catch(e){}
@@ -20,6 +20,7 @@ function meLoadSettings(){
  SETTINGS.touch=['auto','on','off'].includes(d.touch)?d.touch:'auto';
  SETTINGS.ambience=d.ambience==null?true:!!d.ambience;SETTINGS.sfx=d.sfx==null?true:!!d.sfx;SETTINGS.hints=d.hints==null?true:!!d.hints;
  SETTINGS.zoom=Math.max(.5,Math.min(2,meN(d.zoom,1)||1)); // kartan zoomaus (proto3d/zoomaus.js)
+ SETTINGS.keikka=d.keikka==='p'||d.keikka==='v'?d.keikka:''; // keikan asento puhelimella (js/dj.js, K94)
  meApplySettings()}
 function meSaveSettings(){const o={};for(const k in ME_SDEF)o[k]=SETTINGS[k];meLS.set(ME_SKEY,JSON.stringify(o))}
 function meApplySettings(){
@@ -35,6 +36,7 @@ function meIcoSync(){try{
 function meSet(k,v){
  if(k==='vol'||k==='meVol'){SETTINGS.meVol=Math.max(0,Math.min(1,meN(v,1)));if(SETTINGS.meVol>0)SETTINGS.mute=false}
  else if(k==='fontSize')SETTINGS.fontSize=Math.max(0,Math.min(2,Math.round(meN(v))));
+ else if(k==='keikka')SETTINGS.keikka=v==='p'||v==='v'?v:''; // K94: keikan asento puhelimella
  else if(k==='touch')SETTINGS.touch=['auto','on','off'].includes(v)?v:'auto';
  else if(k in ME_SDEF)SETTINGS[k]=v===true||v==='true'||v===1||v==='1';
  meApplySettings();meSaveSettings();meSync()}
@@ -298,7 +300,7 @@ function meTutSync(){
  if(m.tut===2&&m.st.sets>0){m.tut=3;m.tutW=S.week}
  const h=meTutText();if(h===meTutHtml||!meDom.tut)return;meTutHtml=h;
  meDom.tut.style.display=h?'':'none';
- if(h)meDom.tut.innerHTML='<span class="me-tn">'+LL('Opastus ','Tutorial ')+(m.tut+1)+'/4'+(m.tut<3?LL(' · etenee pelaamalla',' · advances as you play'):'')+'</span><div>'+h+'</div><button data-a="'+(m.tut===3?'tutDone':'tutSkip')+'">'+(m.tut===3?LL('Selvä!','Got it!'):LL('Ohita opastus','Skip tutorial'))+'</button>'}
+ if(h)meDom.tut.innerHTML=pxEmo('<span class="me-tn">'+LL('Opastus ','Tutorial ')+(m.tut+1)+'/4'+(m.tut<3?LL(' · etenee pelaamalla',' · advances as you play'):'')+'</span><div>'+h+'</div><button data-a="'+(m.tut===3?'tutDone':'tutSkip')+'">'+(m.tut===3?LL('Selvä!','Got it!'):LL('Ohita opastus','Skip tutorial'))+'</button>')}
 
 // ---------- K16: ensikertojen vihjeet ----------
 // Kun pelaaja tulee näkymään ensimmäistä kertaa, ruudulle tulee lyhyt ohjauskortti. Puhelimella näkymien
@@ -307,7 +309,7 @@ const ME_HSKIP=['world','dj','lento','jrscene','matka'],ME_ESCOWN=['fish','yoga'
 const ME_HINT={
  studio:()=>({e:'🎛️',t:LL('Studio','The studio'),d:LL('Aloita valmispaketista tai '+meK('klikkaa','napauta')+' ruudukkoon nuotteja. ▶ soittaa luonnoksen, ja vinkit kertovat mitä parantaa. Kun biisi kuulostaa omalta, <b>julkaise</b> se – laatu ratkaisee, paljonko faneja tulee.','Start from a ready-made pack or '+meK('click','tap')+' notes into the grid. ▶ plays the draft, and the tips tell you what to improve. When the track sounds like you, <b>release</b> it – quality decides how many fans you get.')}),
  party:()=>({e:'🎪',t:LL('Bileet','The party'),d:meK(LL('Liiku WASD/nuolilla, <b>E</b> = toiminto ja tanssi iskun tahdissa, Shift = juoksu, Q = ”ei nyt”, 1–6 = repun esineet.','Move with WASD/arrows, <b>E</b> = action and dancing on the beat, Shift = run, Q = “not now”, 1–6 = backpack items.'),LL('Liiku ohjainsauvalla tai napauttamalla. <b>E-nappi</b> = toiminto ja tanssi iskun tahdissa.','Move with the joystick or by tapping. The <b>E button</b> = action and dancing on the beat.'))+LL(' Etsi muistitikku 💾 ja ehdi DJ-koppiin ajoissa.',' Find the USB stick 💾 and make it to the DJ booth on time.')}),
- dj:()=>({e:'🎧',t:LL('DJ-setti','The DJ set'),d:meK(LL('Paina <b>D F J K</b> (tai nuolia), kun nuotti osuu kehykseen; pitkät nuotit pidetään pohjassa. <b>Välilyönti</b>: droppi iskulle ja miksauksen vaihto. <b>E</b>: Metsän henki, kun mittari on yli kolmanneksen.','Press <b>D F J K</b> (or the arrows) when a note hits the frame; hold the long notes. <b>Space</b>: drop on the beat and the mix change. <b>E</b>: Forest Spirit once the meter is over a third.'),LL('Napauta tai pidä <b>neljää pystykaistaa</b>, kun nuotti osuu kehykseen – usea sormi käy. <b>Alareunan iso nappi</b>: droppi ja miksauksen vaihto. <b>Vihreä nappi</b>: Metsän henki, kun mittari on yli kolmanneksen.','Tap or hold the <b>four vertical lanes</b> when a note hits the frame – several fingers work. <b>The big button at the bottom</b>: drop and mix change. <b>The green button</b>: Forest Spirit once the meter is over a third.'))}),
+ dj:()=>({e:'🎧',t:LL('DJ-setti','The DJ set'),d:meK(LL('Paina <b>D F J K</b> (tai nuolia), kun nuotti osuu kehykseen; pitkät nuotit pidetään pohjassa. <b>Välilyönti</b>: droppi iskulle ja miksauksen vaihto. <b>E</b>: Metsän henki, kun mittari on yli kolmanneksen.','Press <b>D F J K</b> (or the arrows) when a note hits the frame; hold the long notes. <b>Space</b>: drop on the beat and the mix change. <b>E</b>: Forest Spirit once the meter is over a third.'),LL('Napauta tai pidä <b>neljää pystykaistaa</b>, kun nuotti osuu kehykseen – usea sormi käy. <b>Keltainen nappi</b>: droppi, suodin ja miksauksen vaihto. <b>Vihreä nappi</b>: Metsän henki, kun mittari on yli kolmanneksen.','Tap or hold the <b>four vertical lanes</b> when a note hits the frame – several fingers work. <b>The yellow button</b>: drop, filter and mix change. <b>The green button</b>: Forest Spirit once the meter is over a third.'))}),
  fest:()=>({e:'🎡',t:LL('Oma festivaali','Your festival'),d:LL('Vaihda lavaa '+meK('numeroilla 1–3 tai nuolilla','napauttamalla välilehteä')+' ja hurraa '+meK('E-näppäimellä','napauttamalla lavaa')+'. Seuraa tunnelmaa: auta lavaa, jonka yleisö alkaa viilentyä.','Switch stages '+meK('with 1–3 or the arrows','by tapping a tab')+' and cheer '+meK('with E','by tapping the stage')+'. Watch the mood: help the stage whose crowd is cooling.')}),
  fish:()=>({e:'🎣',t:LL('Kalastus','Fishing'),d:LL(meK('Paina E','Napauta')+' heittääksesi siiman, ja '+meK('paina uudelleen','napauta uudelleen')+' heti, kun koho vajoaa.',meK('Press E','Tap')+' to cast, then '+meK('press again','tap again')+' right when the float sinks.')+(window.SW_F3?.()?LL(' Kelaa kala ylös napautuksin, mutta pidä tauko, kun siima punertaa.',' Tap to reel the fish in, but pause when the line turns red.'):'')}),
  yoga:()=>({e:'🧘',t:LL('Jooga','Yoga'),d:LL(meK('Paina E','Napauta')+', kun hengityksen ympyrä on suurimmillaan. Viisi hengitystä.',meK('Press E','Tap')+' when the breathing circle is at its largest. Five breaths.')}),
@@ -324,7 +326,7 @@ function meHintSync(){try{
   const h=meHintTxt(screen);if(h)meHint={s:screen,h,shown:0};else m.hs[screen]=1}
  const vis=!!meHint&&!dlg&&!meView;
  if(vis&&!meHint.shown){meHint.shown=Date.now();m.hs[screen]=1;
-  el.innerHTML='<span class="me-hn">'+meHint.h.e+'</span><div><b>'+meHint.h.t+'</b> '+meHint.h.d+'</div><button type="button" data-a="hintOk">'+LL('Selvä','Got it')+'</button>'}
+  el.innerHTML=pxEmo('<span class="me-hn">'+meHint.h.e+'</span><div><b>'+meHint.h.t+'</b> '+meHint.h.d+'</div><button type="button" data-a="hintOk">'+LL('Selvä','Got it')+'</button>')}
  if(vis&&Date.now()-meHint.shown>18000)meHint=null; // häviää itsestään
  const d=meHint&&vis?'flex':'none';if(el.style.display!==d)el.style.display=d}catch(e){}}
 
@@ -409,7 +411,7 @@ function meToastShow(html,cls,now){
  // Puhelimessa pino peittäisi kartan ja toimintapainikkeet.
  if(!now&&typeof MB!=='undefined'&&MB&&meDom.toasts.children?.length){meToastQ(html,cls);return}
  try{const ch=meDom.toasts.children;for(let i=0;i<8&&ch&&ch.length>=4&&ch[0]&&ch[0].remove;i++)ch[0].remove()}catch(x){} // enintään neljä toastia kerrallaan
- const e=meEl('div',null,'me-toast '+(cls||'')+(now?' me-now':''),meDom.toasts);e.innerHTML=html;e._h=html;e._c=cls||'';try{e.setAttribute('role','status')}catch(x){}
+ const e=meEl('div',null,'me-toast '+(cls||'')+(now?' me-now':''),meDom.toasts);e.innerHTML=pxEmo(html);e._h=html;e._c=cls||'';try{e.setAttribute('role','status')}catch(x){}
  if(cls!=='ach')sfx('pop',.7);
  setTimeout(()=>{try{e.classList.add('me-out')}catch(x){}},4200);setTimeout(()=>{try{e.remove();if(meTQ.length&&!meMenuOpen()&&!meDom.toasts.children.length)meToastFlush()}catch(x){}},4800)}
 function meToastHold(){ // valikko aukeaa: jo näkyvät pelitoastit takaisin jonoon (ei peitä valikkoa)
@@ -827,7 +829,7 @@ function meShow(v){
  }}catch(e){}
  const restore=meRestore;meRestore=false;
  let h='';try{h=ME_VIEWS[v]()}catch(e){console.error('meta-näkymä '+v,e);h='<p>'+LL('Jokin meni vinoon.','Something went wonky.')+'</p>'+meBackBtn()}
- meDom.ov.innerHTML='<div class="me-box me-v-'+v+'">'+h+(meMsg?'<div class="me-msg">'+esc(meMsg)+'</div>':'')+'</div>';meMsg='';
+ meDom.ov.innerHTML=pxEmo('<div class="me-box me-v-'+v+'">'+h+(meMsg?'<div class="me-msg">'+esc(meMsg)+'</div>':'')+'</div>');meMsg='';
  meDom.ov.style.display='block';
  try{if(v!=='create'&&v!=='saves'&&!(typeof MB!=='undefined'&&MB))meDom.ov.querySelectorAll('.me-box button').forEach((b,i)=>{if(i<(v==='journal'?4:9))b.setAttribute('data-n',i+1)})}catch(e){} // numeronäppäinvihjeet (pöytä)
  try{const wasOpen=document.body.classList.contains('me-open');document.body.classList.add('me-open');if(!wasOpen)meToastHold();if(was!==v){meDom.ov.scrollTop=restore&&meScr[v]?meScr[v]:0;
@@ -1492,7 +1494,7 @@ let a11yCvT=0;
 addCss(`
 :root{--bg:#0e0a1e;--panel:#1b1530;--line:#51416d;--txt:#fff3dc;--dim:#bfb5d8;--g:#9ff785;--b:#73d8ff;--o:#ffca73}
 body{background-color:#0e0a1e;background-image:linear-gradient(135deg,#15102a 25%,transparent 25%,transparent 75%,#15102a 75%),linear-gradient(135deg,#15102a 25%,#110d22 25%,#110d22 75%,#15102a 75%);background-size:28px 28px;background-position:0 0,14px 14px}
-#cv,#dlg img.kv:not(.kv3),.me-title img{image-rendering:pixelated;border-radius:0}
+#cv,#dlg img.kv,.me-title img{image-rendering:pixelated;border-radius:0}
 #cv{outline:2px solid #473a59;outline-offset:1px}
 #me-bg{border:none}
 #me-ov.me-ttl{background:linear-gradient(#05031d11,#08051e1a 65%,#08031838)}

@@ -52,14 +52,14 @@ vec3 kInk(vec3 a,vec3 b,vec3 c){
  return a;
 }
 `;
-// Yksi materiaali kaikille. Reunavalo erottaa hahmon tummasta metsästä.
+// Yksi materiaali kaikille. Lämmin pohjavalo pehmentää varjot, ja reunavalo erottaa hahmon tummasta metsästä.
 export const flesh=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide});
 flesh.onBeforeCompile=s=>{
  s.uniforms.uvGlow=shared.uv;
  s.vertexShader='attribute float mark;attribute vec4 art,inkB,inkC;varying float vMark;varying vec4 vArt;varying vec3 vInkB,vInkC;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvMark=mark;vArt=art;vInkB=pow(inkB.rgb,vec3(2.2));vInkC=pow(inkC.rgb,vec3(2.2));');
  s.fragmentShader=INKS+s.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\nkGlow=0.;if(vArt.z>.5)diffuseColor.rgb=kInk(vColor.rgb,vInkB,vInkC);').replace('#include <emissivemap_fragment>',`
   float rim=1.-abs(dot(normalize(normal),normalize(vViewPosition)));
-  totalEmissiveRadiance+=diffuseColor.rgb*(.16*rim*rim*rim+(vMark>1.5||kGlow>1.5?.9:max(kGlow,vMark>.5?1.:0.)*uvGlow));`);
+  totalEmissiveRadiance+=diffuseColor.rgb*(vec3(.075,.045,.035)+vec3(.24,.19,.25)*rim*rim*rim+(vMark>1.5||kGlow>1.5?.9:max(kGlow,vMark>.5?1.:0.)*uvGlow));`);
 };
 flesh.customProgramCacheKey=()=>'nukke';
 // Näkymät siivoavat jälkensä. Yhteinen pinta ja mallipohjat säilyvät silti sivun ajan.

@@ -155,10 +155,10 @@ function jooga(s,fx,D){
 }
 
 // ---------- Väki ----------
-const TUIJA={body:'normi',skin:0xe8bfa0,eyes:{lash:1,shadow:0xff5fa8},hair:{type:'bob',color:0x7a2a34,second:0xff5fa8},top:{type:'liivi',pattern:'tasku',colors:[0x2a2a3a,0xff5fa8,0xffd84a],under:0xf4efe0},legs:{color:0x1c1c24},shoes:{type:'maihari',color:0x3a2a4a},earring:0xffd84a};
+const TUIJA=people.tuija();
 const PASTORI={body:'honkkeli',skin:0xe8bfa0,face:'pitkä',eyes:{sleepy:.35},hair:{type:'slicked',color:0x8a8a90},top:{type:'takki',colors:[0x1c1c24,0x2a2a38,0xffffff],under:0xffffff,hem:.45},legs:{color:0x1c1c24},shoes:{type:'maihari',color:0x15101f}};
 const KANTTORI={body:'pallo',skin:0xe0b08a,nose:'peruna',hair:{type:'pystö',color:0x3a2a1a},beard:{type:'lyhyt',color:0x3a2a1a},top:{type:'takki',pattern:'raidat',colors:[0x5a4a6a,0xffd84a,0x8a7aa0],under:0xf4efe0,hem:.3},legs:{color:0x2a2a3a},shoes:{type:'maihari',color:0x2a1a14}};
-const AAMU={body:'normi',skin:0xd9a878,eyes:{lash:1,sleepy:.6},hair:{type:'bun',color:0x2b1d0e},top:{type:'mekko',pattern:'kukka',colors:[0xf4efe0,0xf0b05a,0x9a86d0]},legs:{type:'pussi',color:0x6a8a6a},shoes:{type:'paljas'}};
+export const AAMU={body:'normi',skin:0xd9a878,eyes:{lash:1,sleepy:.6},hair:{type:'bun',color:0x2b1d0e},top:{type:'mekko',pattern:'kukka',colors:[0xf4efe0,0xf0b05a,0x9a86d0]},legs:{type:'pussi',color:0x6a8a6a},shoes:{type:'paljas'}};
 // [resepti, x, y, korkeus, suunta, asento]. Paikat ovat pelin huonekoordinaatteja.
 const CAST={
  siwa:()=>[[people.riekko_siwa(),652,208,0,0,'katselu'],[someone(37),262,345,0,PI,'raapii']],
@@ -172,12 +172,15 @@ const LOOK={ // tausta, taivasvalo, aurinko, lisävalot [x,y,z,väri,teho,kantam
  jooga:{bg:0x3a2a30,hemi:[0xfff6ea,0xe0b890,1.55],sun:[0xffe8c0,1.65],lamps:[[-5,2.4,-2.6,0xffe0a0,12,8],[5.6,2.4,-2.6,0xffe0a0,12,8]],uv:.35}};
 const BUILD={siwa,bar,kirkko,jooga,...village.build,...helsinki.build};Object.assign(CAST,village.cast,helsinki.cast);Object.assign(LOOK,village.look,helsinki.look);const PETS={...village.pets,...helsinki.pets};
 export const rooms=Object.keys(BUILD);
+// Joogatunti (jooga.js) kokoaa saman salin omaan näkymäänsä.
+export const buildRoom=(id,s,fx,D)=>BUILD[id](s,fx,D);
 const spot=()=>{if(typeof document==='undefined')return null;const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d'),q=g.createRadialGradient(32,32,0,32,32,32);q.addColorStop(0,'#fff');q.addColorStop(.35,'#ffffff70');q.addColorStop(1,'#fff0');g.fillStyle=q;g.fillRect(0,0,64,64);return new T.CanvasTexture(c)};
 
-export function roomView(id,D,{npcs=[],high=true,rfx=()=>false}={}){
- const scene=new T.Scene(),camera=new T.OrthographicCamera(-1,1,1,-1,.1,120),L=typeof LOOK[id]==='function'?LOOK[id]():LOOK[id],own=[],anim=[],tex=spot();scene.background=new T.Color(L.bg);if(tex)own.push(tex);
+// Hehkut, savut ja valokeilat. own = vapautettavat, anim = funktiot, joita kutsutaan joka kuvassa ajalla t.
+export function effects(scene,own,anim){
+ const tex=spot();if(tex)own.push(tex);
  const additive=(c,o)=>{const m={map:tex,color:c,transparent:true,opacity:o,blending:T.AdditiveBlending,depthWrite:false};return m};
- const fx={
+ return {
   glow(x,y,z,c,size,o=.5,i=0){const m=new T.SpriteMaterial(additive(c,o)),p=new T.Sprite(m);p.position.set(x,y,z);p.scale.setScalar(size);scene.add(p);own.push(m);anim.push(t=>{m.opacity=o*(1+.12*sin(t*9+i*2)+.08*sin(t*21+i))})},
   smoke(x,y,z,c,k=1){for(let i=0;i<7;i++){const m=new T.SpriteMaterial({map:tex,color:c,transparent:true,opacity:.2,depthWrite:false}),p=new T.Sprite(m);scene.add(p);own.push(m);anim.push(t=>{const q=fr(t*.13+i/7);p.position.set(x+.16*sin(q*7+t*.6)*q*1.6,y+1.7*k*q,z+.1*cos(q*6+t*.5)*q);p.scale.setScalar((.12+.5*q)*k);m.opacity=.22*sin(PI*q)})}},
   // Valokeila ikkunasta lattialle
@@ -185,6 +188,10 @@ export function roomView(id,D,{npcs=[],high=true,rfx=()=>false}={}){
    const pm=new T.MeshBasicMaterial(additive(c,.38)),pg=new T.PlaneGeometry(2.4,2.0).rotateX(-PI/2),pool=new T.Mesh(pg,pm);pool.position.set(fxx+(side?.5:0),.035,fz+(side?0:.8));scene.add(pool);own.push(pm,pg)},
   // Diskopallon täplät lattialla
   spots(x,z){for(let i=0;i<14;i++){const m=new T.MeshBasicMaterial(additive(RAIN[i%7],.5)),g=new T.PlaneGeometry(.5,.5).rotateX(-PI/2),o=new T.Mesh(g,m);scene.add(o);own.push(m,g);anim.push(t=>{const a=t*.35+i*.45,q=1.2+2.6*((i*7%14)/14);o.position.set(max(LEFT+.4,min(RIGHT-.4,x+cos(a)*q)),.04,max(-4.4,min(4.6,z+sin(a)*q*.9)))})}}};
+}
+export function roomView(id,D,{npcs=[],high=true,rfx=()=>false}={}){
+ const scene=new T.Scene(),camera=new T.OrthographicCamera(-1,1,1,-1,.1,120),L=typeof LOOK[id]==='function'?LOOK[id]():LOOK[id],own=[],anim=[];scene.background=new T.Color(L.bg);
+ const fx=effects(scene,own,anim);
  const model=sculpt(s=>BUILD[id](s,fx,D));scene.add(model.root);
  const sun=new T.DirectionalLight(L.sun[0],L.sun[1]);sun.position.set(5,13,8);sun.castShadow=high;Object.assign(sun.shadow.camera,{left:-14,right:14,top:12,bottom:-12,near:1,far:34});sun.shadow.mapSize.set(2048,2048);sun.shadow.bias=-.0004;sun.shadow.normalBias=.03;scene.add(sun,new T.HemisphereLight(...L.hemi));
  for(const [x,y,z,c,p,r] of L.lamps){const l=new T.PointLight(c,p,r,1.6);l.position.set(x,y,z);scene.add(l)}

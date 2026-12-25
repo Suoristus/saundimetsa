@@ -184,9 +184,9 @@ export function gigView(D,models,t,{gig,artist='',logo=null}={}){
    for(const [o,s,a,b] of[['L',1,0,1],['R',-1,2,3]]){const press=D.held[a]||D.held[b]||D.press[a]>0||D.press[b]>0,side=D.held[b]||D.press[b]>0?1:0;g.reach[o]={x:(s*(.27+.05*side*s)+.03*sin(bp*PI/4))/z,y:y-(press?.055:0)+.03*abs(sin(bp*PI+s))*hy,z:(.42+(press?.03:.05*sin(bp*PI/2+s)))/z,w:1-up}}
   }
   table.draw(D,q,time,fx);
-  // Kamera: valikon aikana salin puolelta, soittaessa DJ:n selän takaa.
+  // Kamera: valikon aikana salin puolelta, soittaessa DJ:n selän takaa. Alkulasku pysyy taustakankaan (z −3,45) edessä.
   const mode=play?'soitto':'sali';if(cut!==mode){cut=mode;age=0}const drift=fx?1:0;
-  if(play){const k=1-Math.pow(1-min(1,age/2.2),3),bob=fx?hy*.018*abs(sin(bp*PI)):0;toEye.set(-.12+.16*sin(time*.21)*drift,H+2.5+(home(id)?.4:2.6)*(1-k)+bob,-3.05-(home(id)?0:2.2)*(1-k)+.12*dr*drift);toAim.set(-.05+.2*sin(time*.17)*drift,H+.72+.25*(1-k),3.2)}
+  if(play){const k=1-Math.pow(1-min(1,age/2.2),3),bob=fx?hy*.018*abs(sin(bp*PI)):0;toEye.set(-.12+.16*sin(time*.21)*drift,H+2.5+(home(id)?.4:2.6)*(1-k)+bob,-3.05-(home(id)?0:.3)*(1-k)+.12*dr*drift);toAim.set(-.05+.2*sin(time*.17)*drift,H+.72+.25*(1-k),3.2)}
   else{const z=stage.own?7.6:home(id)?3.9:6;toEye.set((home(id)?-.6:-1.2)+.7*sin(time*.12*drift+.7),H+(home(id)?1.75:2.1),z);toAim.set(home(id)?-.8:-1.7,H+(stage.own?1.9:1.15),-.4)}
   eye.copy(toEye);if(D.shake>0&&fx){eye.x+=.05*D.shake*sin(time*71);eye.y+=.05*D.shake*sin(time*83)}aimAt.copy(toAim);camera.position.copy(eye);camera.up.set(fx?.012*(D.sway||0)*sin(time*.9):0,1,0);camera.lookAt(aimAt);
   renderer.render(scene,camera);return q;

@@ -3,7 +3,7 @@
 // Koko ruutu on pelialuetta: ei sivupalkkia. HUD on päällä kerroksena (#mb-ui): pikkuruudut (viikko, raha, energia, inspiraatio, krapula) + tavoite ylhäällä vasemmalla,
 // muut tilastot ℹ️-laatikossa (vaakatasossa oikealta, pystytasossa alhaalta), mykistys/tauko/loki/koko näyttö ☰-valikossa oikealla ylhäällä.
 // Maailmakartta (world.js) piirretään näytön kuvasuhteessa: canvas muutetaan koko näytön kokoiseksi ja world.js:n VW/VH/VZ kertovat näkymän (yksiköt) ja skaalan.
-// Muissa canvas-näkymissä (bileet, DJ…) canvas on takaisin 800×520 ja sovitetaan ruutuun suhteet säilyttäen.
+// Keikka (dj) täyttää ruudun ja toimii myös pystyssä (K94). Muissa canvas-näkymissä (bileet…) canvas on takaisin 800×520 ja sovitetaan ruutuun suhteet säilyttäen.
 let MB=false,MB_LAND=false;
 (function(){
  const q=(()=>{try{return new URLSearchParams(location.search).get('mobile')}catch(e){return null}})();
@@ -66,7 +66,7 @@ let MB=false,MB_LAND=false;
  try{if(!standalone){fsB=el('button','mb-fs','⛶',btns);fsB.className='me-ib';fsB.title=LL('Koko näyttö','Fullscreen');fsB.setAttribute('data-lbl',LL('Koko näyttö','Fullscreen'));
   const full=()=>{if(document.fullscreenElement){document.exitFullscreen().catch(()=>{});return}
    if(!document.fullscreenEnabled||!document.documentElement.requestFullscreen){fsInfo();return}
-   document.documentElement.requestFullscreen({navigationUI:'hide'}).then(()=>{try{window.screen.orientation.lock('landscape').catch(()=>{})}catch(e){}}).catch(()=>fsInfo())};
+   document.documentElement.requestFullscreen({navigationUI:'hide'}).then(()=>{try{window.screen.orientation.lock(/** @type {any} */(screen)==='dj'&&!MB_LAND?'portrait':'landscape').catch(()=>{})}catch(e){}}).catch(()=>fsInfo())};
   fsB.onclick=()=>{fsB.blur();full()};/** @type {any} */(window).mbFull=full}}catch(e){} // mbFull: sama toiminto alkuvalikossa (meta.js, K93)
  logBox.addEventListener('click',e=>{if(e.target===logBox)body.classList.remove('mb-logopen')});
 
@@ -110,7 +110,7 @@ let MB=false,MB_LAND=false;
    if(ci>=0||HG.test(String(a[0]))){const b=a[2]!=null?Math.max(0,Math.min(100,+a[2]||0)):null;
     ch+='<span class="mb-chip '+cls+'" title="'+esc(String(a[0]).replace(/<[^>]*>/g,''))+'"><em>'+(ci>=0?chipIco(ci):'')+'</em><b>'+(ci>=0?'':a[0]+' ')+a[1]+'</b>'+(b!=null?'<u><i style="width:'+b+'%"></i></u>':'')+'</span>'}
    else{const k=String(a[0]),v=String(a[1]);if(prev[k]!=null&&prev[k]!==v)chg=true;prev[k]=v;if(cls==='lo')bad=true}});
-  if(ch!==lastCh){lastCh=ch;chips.innerHTML=ch}
+  if(ch!==lastCh){lastCh=ch;chips.innerHTML=pxEmo(ch)}
   infoB.classList.toggle('bad',bad);
   if(chg||(bad&&!wasBad)){infoB.classList.remove('pulse');void infoB.offsetWidth;infoB.classList.add('pulse')}
   wasBad=bad}
@@ -156,6 +156,7 @@ let MB=false,MB_LAND=false;
    let cw=Math.round(Math.max(vw*(sw>=sh?1.3:1.15),sw*mbDpr()));const k=cw*cw*sh/sw>MB_PXMAX?Math.sqrt(MB_PXMAX*sw/sh)/cw:1;cw=Math.round(cw*k);
    const z=cw/vw,ch=Math.round(vh*z);
    VZ=z;VW=cw/z;VH=ch/z;rs(cw,ch);cv.style.width=sw+'px';cv.style.height=sh+'px'}
+  else if(/** @type {any} */(screen)==='dj'){const z=Math.min(2,mbDpr());VW=sw;VH=sh;VZ=z;woTopL=woTopR=0;rs(Math.round(sw*z),Math.round(sh*z));cv.style.width=sw+'px';cv.style.height=sh+'px'} // K94: keikka täyttää ruudun, yksikkö = CSS-pikseli (js/dj.js djLayout)
   else{VW=W;VH=H;VZ=1;woTopL=woTopR=0;rs(W,H);const k=Math.min(sw/W,sh/H);cv.style.width=Math.floor(W*k)+'px';cv.style.height=Math.floor(H*k)+'px'}
   layout()}
  // HUD-kerroksen mitat -> world.js:lle (yksikköinä): piirtotekstit ja minikartta alkavat HUD-laatikon alta, ☰ siirtyy minikartan viereen
@@ -177,7 +178,7 @@ let MB=false,MB_LAND=false;
  function apply(){
   const on=want();MB=on;
   MB_LAND=on&&(window.innerWidth||0)>(window.innerHeight||0);
-  body.classList.toggle('mob',on);body.classList.toggle('mb-land',MB_LAND);body.classList.toggle('mb-port',on&&!MB_LAND);body.classList.toggle('mb-ei',!on);window.MB_PYSTY=on&&!MB_LAND; // K91: peli toimii puhelimella vain vaakana (#kaanna, saundimetsa.html), pystyssä peli odottaa (js/main.js)
+  body.classList.toggle('mob',on);body.classList.toggle('mb-land',MB_LAND);body.classList.toggle('mb-port',on&&!MB_LAND);body.classList.toggle('mb-ei',!on);window.MB_PYSTY=on&&!MB_LAND; // K91: peli toimii puhelimella vain vaakana (#kaanna, saundimetsa.html), pystyssä peli odottaa (js/main.js). Keikka toimii myös pystyssä (K94)
   if(window.MB_PYSTY){try{for(const k in KEYS)KEYS[k]=0;const a=/** @type {any} */(document.activeElement);if(a&&a.blur&&!/^(INPUT|TEXTAREA)$/.test(a.tagName))a.blur()}catch(e){}}
   if(typeof huSync==='function'&&!on){unbuild();huSync()}
   if(on){if(typeof huSync==='function')huSync();build();try{if(!mePad.seen&&SETTINGS.touch!=='off'){mePad.seen=true;meSync()}}catch(e){}}else{unbuild();body.classList.remove('mb-logopen')}
@@ -304,6 +305,8 @@ body.mob .me-tn{font-size:10.5px}
 #mb-ctx button{width:48px;height:48px;border-radius:50%;padding:0;text-align:center;font-size:20px;background:rgba(20,14,40,.45);border:2px solid rgba(255,255,255,.35);touch-action:none}
 /* DJ-setissä ohjainsauva ei peitä kaistoja; bileissä sauva repun yläpuolella */
 body.mob.mb-s-dj #me-pad{display:none!important}
+body.mob.mb-s-dj :is(#stage,#trial-gig,#stage canvas){border:0;border-radius:0}
+body.mob.mb-s-dj #me-toasts{left:50%;right:auto;transform:translateX(-50%);align-items:center;opacity:.9}body.mb-land.mb-s-dj #me-toasts{top:4px;max-width:44vw}body.mb-port.mb-s-dj #me-toasts{top:calc(128px + env(safe-area-inset-top));max-width:86vw}
 body.mob.mb-s-party .me-stick{bottom:22%}
 /* vaakataso */
 body.mb-land #mb-ctx{bottom:104px;right:14px}

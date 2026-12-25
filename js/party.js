@@ -1062,7 +1062,6 @@ on('week',()=>{try{const f=feS();if(!f)return;const yr=feYr(),wy=feWy();
 on('screen',s=>{try{if(s!=='world'||dlg||!S)return;const f=feS();if(!f||feStatus()!=='night'||f.nag[S.week])return;f.nag[S.week]=1;
  openDlg({title:LL('🎆 Festivaaliviikko!','🎆 Festival week!'),text:LL('”'+esc(f.plan.name)+'” on pystytetty bileaukiolle. Lavat odottavat, esiintyjät kahvittelevat. Portit voi avata Bileaukion valikosta.','“'+esc(f.plan.name)+'” has been set up at the Party Clearing. The stages are waiting, the acts are having coffee. You can open the gates from the Party Clearing menu.'),opts:[{t:LL('Ok','OK')}]})}catch(e){}});
 // ---------- Festari-ilta: simulaatio ----------
-function feMkCrowd(ns){const lite=paLite(),N=lite?40:62,out=[];for(let s=0;s<ns;s++){const a=[];for(let i=0;i<N;i++)a.push({x:R(40,760),y:R(326,420),ph:R(0,7),skin:rnd(SKIN),hair:rnd(HAIR),shirt:rnd(SHIRT),pants:rnd(PANTS),tee:Math.random()<.2,gl:Math.random()<.3});a.sort((p,q)=>p.y-q.y);out.push(a)}return out}
 function feBegin(){const f=feS(),pl=f&&f.plan;if(!pl||feStatus()!=='night'||S.energy<35)return;const cast=feCast(),ns=Math.max(1,Math.min(3,pl.stages|0||1));
  let acts=feActsOf(pl,cast).map(a=>({id:a.id,n:a.n,e:a.e,L:a.L||FE_LK[a.id]||(FE_LK[a.id]=mkLook()),draw:+a.draw||3,fee:+a.fee||0,q:0,st:0}));
  if(!acts.length)acts=[{id:'g_x',n:'DJ Sammalmatti',e:'💿',L:mkLook(),draw:3,fee:0,q:0,st:0}];
@@ -1072,19 +1071,17 @@ function feBegin(){const f=feS(),pl=f&&f.plan;if(!pl||feStatus()!=='night'||S.en
  const evs=[];if(rain)evs.push({k:'rain'});['power','missing','guest'].sort(()=>Math.random()-.5).slice(0,Math.random()<.5?1:2).forEach(k=>evs.push({k}));
  const used=new Set();evs.forEach(e=>{e.r=Math.floor(R(0,Rn));while(used.has(e.r)&&used.size<Rn)e.r=(e.r+1)%Rn;used.add(e.r);e.at=R(.15,.7)*FE_RD;e.done=0});
  S.money+=gate;S.energy=cl(S.energy-35);pl.on=1;pl.gateP=gate;
- FE={pl,name:pl.name,ns,acts,rounds,R:Rn,round:0,rt:0,ph:'night',cur:0,m:Array(ns).fill(30),boost:Array(ns).fill(0),cr:Array(ns).fill(0),sold,att:sold,gate,rain,rainT:0,rainPen:1,out:0,sur:0,gu:null,mood:30,moodSum:0,moodT:0,evs,evq:[],evMoney:0,t:0,ff:0,cheerCD:0,cheers:0,toast:'',toastT:0,fx:[],perf:null,dj:null,dawn:0,fd:FE_FOOD.find(x=>x.id===pl.food)||FE_FOOD[0],cw:feMkCrowd(ns),guestIds:[]};
+ FE={pl,name:pl.name,ns,acts,rounds,R:Rn,round:0,rt:0,ph:'night',cur:0,m:Array(ns).fill(30),boost:Array(ns).fill(0),cr:Array(ns).fill(0),sold,att:sold,gate,rain,rainT:0,rainPen:1,out:0,sur:0,gu:null,mood:30,moodSum:0,moodT:0,evs,evq:[],evMoney:0,t:0,ff:0,cheerCD:0,cheers:0,toast:'',toastT:0,perf:null,dj:null,dawn:0,fd:FE_FOOD.find(x=>x.id===pl.food)||FE_FOOD[0],guestIds:[]};
  feSfx('gong',.8);setTimeout(()=>feSfx('bellS',.6),700);setScreen('fest');feRound(0);save();renderHud()}
 function feRound(r){const F=FE;if(!F)return;F.round=r;F.rt=0;const acts=F.rounds[r]||[];feSfx('whoosh',.6);
  F.toast=LL('▶ Kierros '+(r+1)+'/'+F.R+': ','▶ Round '+(r+1)+'/'+F.R+': ')+acts.map(a=>a.e+' '+a.n).join(' · ');F.toastT=4.5}
 function feBump(s,v){const F=FE;if(!F)return;if(s<0)F.m=F.m.map(m=>Math.max(0,Math.min(100,m+v)));else if(F.m[s]!=null)F.m[s]=Math.max(0,Math.min(100,F.m[s]+v))}
 function feMon(d){const F=FE;if(!F)return 0;if(d<0){if(F.pl.wx==='ins')d=Math.round(d*.4);d=-Math.min(-d,Math.max(0,Math.round(S.money)))}S.money+=d;F.evMoney+=d;return d}
 function feEvQ(q,msg,bad){const F=FE;if(!F)return;F.evq.push(q);if(msg){F.toast=msg;F.toastT=5}feSfx(bad?'bad':'ok',.7);renderHud()}
-function feBurst(x,y,c,n){const F=FE;if(!F)return;if(paCalm())n=Math.ceil(n/3);for(let i=0;i<n&&F.fx.length<150;i++)F.fx.push({x,y,vx:R(-110,110),vy:R(-190,-40),g:260,t:R(.6,1.3),c,s:R(2,4)})}
-function feCheer(){const F=FE;if(!F||F.ph!=='night'||F.cheerCD>0||dlg)return;F.cheerCD=4;F.cheers++;F.boost[F.cur]=Math.min(14,F.boost[F.cur]+9);feBump(F.cur,3);feBurst(R(250,550),330,rnd(['#7dff6a','#c66bff','#ffb347','#4fc3ff']),16);feSfx('pop',.7);
+function feCheer(){const F=FE;if(!F||F.ph!=='night'||F.cheerCD>0||dlg)return;F.cheerCD=4;F.cheers++;F.boost[F.cur]=Math.min(14,F.boost[F.cur]+9);feBump(F.cur,3);feSfx('pop',.7);
  F.toast=rnd([LL('📣 ”Kädet ilmaan!”','📣 “Hands in the air!”'),LL('📣 ”Metsä, tuntuuko tämä?!”','📣 “Forest, can you feel this?!”'),LL('📣 ”Ääntä!”','📣 “Make some noise!”')]);F.toastT=1.6}
 function feUpd(dt){const F=FE;if(!F){if(screen==='fest')setScreen('world');return}F.t+=dt;F.toastT=Math.max(0,F.toastT-dt);F.cheerCD=Math.max(0,F.cheerCD-dt);
- for(let i=F.fx.length-1;i>=0;i--){const q=F.fx[i];q.t-=dt;q.x+=q.vx*dt;q.y+=q.vy*dt;q.vy+=q.g*dt;if(q.t<=0)F.fx.splice(i,1)}
- if(F.ph==='dawn'){const p0=F.dawn;F.dawn+=dt;if(p0<.1&&F.dawn>=.1){feSfx('fame',.9);feBurst(400,260,'#ffd84a',40)}if(F.dawn>=9){F.ph='end';feFinish()}return}
+ if(F.ph==='dawn'){const p0=F.dawn;F.dawn+=dt;if(p0<.1&&F.dawn>=.1){feSfx('fame',.9);}if(F.dawn>=9){F.ph='end';feFinish()}return}
  if(F.ph!=='night')return;
  const d=dt*(F.ff?3:1);F.rt+=d;F.rainT=Math.max(0,F.rainT-d);F.out=Math.max(0,F.out-d);F.sur=Math.max(0,F.sur-d);if(F.gu){F.gu.t-=d;if(F.gu.t<=0)F.gu=null}
  const acts=F.rounds[F.round]||[];
@@ -1093,7 +1090,6 @@ function feUpd(dt){const F=FE;if(!F){if(screen==='fest')setScreen('world');retur
   tgt=Math.max(0,Math.min(100,tgt));F.m[s]+=(tgt-F.m[s])*Math.min(1,d*.32);F.boost[s]=Math.max(0,F.boost[s]-d*2.2)}
  let ws=0;const w=F.m.map((m,s)=>{const x=FE_STG[s].w*(.35+m/100);ws+=x;return x});F.cr=w.map(x=>Math.round(F.att*x/Math.max(.01,ws)));
  const ct=Math.max(1,F.cr.reduce((a,b)=>a+b,0));F.mood=F.m.reduce((a,m,s)=>a+m*F.cr[s],0)/ct;if(!isFinite(F.mood))F.mood=30;F.moodSum+=F.mood*d;F.moodT+=d;
- if(!paCalm()&&Math.random()<dt*(2+F.mood/20)&&F.fx.length<120)F.fx.push({x:R(60,740),y:R(320,440),vx:R(-10,10),vy:R(-90,-40),g:30,t:R(.8,1.6),c:rnd(['#7dff6a','#c66bff','#ffb347','#4fc3ff']),s:2});
  if(!dlg){const ev=F.evs.find(e=>!e.done&&e.r===F.round&&F.rt>=e.at);if(ev){ev.done=1;feEvent(ev.k);return}}
  if(F.rt>=FE_RD){if(F.round+1>=F.R)feDjIntro();else feRound(F.round+1)}}
 function feEvDlg(title,text,opts){openDlg({title,text,opts,por:false})}
@@ -1111,11 +1107,11 @@ function feEvent(k){const F=FE;if(!F)return;const tn=F.pl.wx==='tents',ins=F.pl.
  if(k==='missing'){const a=acts.length?rnd(acts):null;if(!a)return;
   return feEvDlg(LL('🕵️ Esiintyjä hukassa!','🕵️ Act missing!'),LL(a.e+' <b>'+esc(a.n)+'</b> ei ole saapunut lavalle! Manageri soittaa: ”ihan kohta tulee” – ja linja pätkii. Yleisö on jo kerääntynyt.',a.e+' <b>'+esc(a.n)+'</b> has not turned up on stage! The manager calls: “he\'ll be right there” – and the line cuts out. The crowd has already gathered.'),[
    {t:LL('🔍 Lähetä etsijät (−60 €)','🔍 Send out a search party (−60 €)'),sub:LL('n. 65 % löytyy','about 65 % found'),fn:()=>{feMon(-60);if(Math.random()<.65){a.late=1;feEvQ(80,LL('🔍 ','🔍 ')+a.n+LL(' löytyi saunan takaa ja nousi lavalle vähän myöhässä',' was found behind the sauna and took the stage a little late'))}else{a.gone=1;feBump(a.st,-6);feEvQ(40,LL('🔍 ','🔍 ')+a.n+LL(' ei löytynyt. Lava jäi tyhjäksi','  was not found. The stage stayed empty'),true)}}},
-   {t:LL('💿 Kutsu paikallinen DJ tilalle (−90 €)','💿 Call a local DJ as a replacement (−90 €)'),fn:()=>{feMon(-90);const g=rnd(FE_GEN());Object.assign(a,{n:g.n,e:g.e,L:Object.assign({},g.look),q:Math.max(48,Math.min(a.q,60))});feEvQ(75,LL('💿 ','💿 ')+g.n+LL(' hyppäsi tilalle yhden kahvin voimalla',' jumped in on the strength of a single coffee'))}},
+   {t:LL('💿 Kutsu paikallinen DJ tilalle (−90 €)','💿 Call a local DJ as a replacement (−90 €)'),fn:()=>{feMon(-90);const g=rnd(FE_GEN());Object.assign(a,{id:g.id,n:g.n,e:g.e,L:Object.assign({},g.look),q:Math.max(48,Math.min(a.q,60))});feEvQ(75,LL('💿 ','💿 ')+g.n+LL(' hyppäsi tilalle yhden kahvin voimalla',' jumped in on the strength of a single coffee'))}},
    {t:LL('🎤 Julista tauko ja jatka jutustelulla','🎤 Announce a break and keep chatting'),sub:LL('puolet palkkiosta palaa','half the fee comes back'),fn:()=>{a.gone=1;const r=Math.round(a.fee*.5);S.money+=r;F.evMoney+=r;feBump(a.st,-5);feEvQ(55,LL('🎤 Juontaja improvisoi vartin. Väki otti sen hyvin','🎤 The host improvised for fifteen minutes. The crowd took it well'))}}])}
  if(k==='guest'){const cast=feCast().filter(c=>!F.pl.lineup.includes(c.id)).sort((a,b)=>b.draw-a.draw),g=cast.length?rnd(cast.slice(0,3)):null;if(!g)return;const cost=Math.round(g.fee*.4);
   return feEvDlg(LL('🌟 Yllätysvieras!','🌟 Surprise guest!'),LL(g.e+' <b>'+esc(g.n)+'</b> ilmestyy portille levykassi kainalossa ja kysyy, mahtuisiko lavalle. '+(g.tag?'<br><i>'+esc(g.tag)+'</i>':''),g.e+' <b>'+esc(g.n)+'</b> appears at the gate with a record bag and asks if there is room on stage. '+(g.tag?'<br><i>'+esc(g.tag)+'</i>':'')),[
-   {t:LL('🎉 Anna lavalle (−'+cost+' €)','🎉 Give them the stage (−'+cost+' €)'),dis:S.money<cost,fn:()=>{feMon(-cost);F.gu={a:{n:g.n,e:g.e,L:g.L,q:Math.min(98,70+g.draw*3)},t:FE_RD*.55};F.sur=FE_RD*.5;feBump(0,10);feBurst(400,300,'#ffd84a',36);feSfx('fame',.8);feEvQ(95,LL('🌟 ','🌟 ')+g.n+LL(' vei lavan ihan sekaisin!',' brought the house down!'))}},
+   {t:LL('🎉 Anna lavalle (−'+cost+' €)','🎉 Give them the stage (−'+cost+' €)'),dis:S.money<cost,fn:()=>{feMon(-cost);F.gu={a:{id:g.id,n:g.n,e:g.e,L:g.L,q:Math.min(98,70+g.draw*3)},t:FE_RD*.55};F.sur=FE_RD*.5;feBump(0,10);feSfx('fame',.8);feEvQ(95,LL('🌟 ','🌟 ')+g.n+LL(' vei lavan ihan sekaisin!',' brought the house down!'))}},
    {t:LL('📣 Kuuluttajan tervehdys vain','📣 Just an announcer shout-out'),sub:LL('ilmainen','free'),fn:()=>{feBump(0,4);feEvQ(70,LL('📣 Yleisö hurrasi nimeä, vaikka kukaan ei soittanut','📣 The crowd cheered the name even though nobody played'))}},
    {t:LL('🚪 Kohtelias ei','🚪 A polite no'),fn:()=>{feBump(-1,-1);feEvQ(50,LL('🚪 Vieras kohautti olkiaan ja lähti ostamaan lettua','🚪 The guest shrugged and went off to buy a crepe'))}}])}}
 function feDjIntro(){const F=FE;if(!F||F.ph!=='night')return;F.ph='djwait';F.ff=0;feSfx('bell');const lg=paLogoHtml(46);
@@ -1147,152 +1143,33 @@ window.ME_EXTRA=(window.ME_EXTRA||[]).concat([
  {id:'k13c_fest3',e:'🏕️',n:LL('Festarivakiintuma','Festival Regular'),d:LL('Järjestä kolme festivaalia.','Hold three festivals.'),t:'s',c:()=>(S.fest?.cnt||0)>=3},
  {id:'k13c_festloss',e:'🧾',n:LL('Taiteilijan tulot','Artist\'s Income'),d:LL('Päädy festivaalin jälkeen tappiolle. Se kuuluu asiaan.','End a festival in the red. It comes with the territory.'),t:'s',h:1,c:()=>(S.fest?.hist||[]).some(h=>h&&h.net<0&&h.att>0)}]);
 // ---------- Festari-ilta: piirto ja syöte ----------
-const FE_SP={},FE_SKN=[[0,'#f0884e','#6a3a7a'],[.2,'#3a2a6a','#2a1c54'],[.45,'#0b0a26','#1a2050'],[1,'#080720','#121a40']],FE_SKD=[[0,'#080720','#121a40'],[.45,'#3a2a6a','#d06a7a'],[1,'#5a9ad8','#ffd8a0']],FE_SBY=296;
-const feMix=(a,b,t)=>{const p=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)),A=p(a),B=p(b);return'#'+A.map((v,i)=>('0'+Math.round(v+(B[i]-v)*t).toString(16)).slice(-2)).join('')};
-function feKey(tb,u,i){for(let k=1;k<tb.length;k++)if(u<=tb[k][0]){const a=tb[k-1],b=tb[k];return feMix(a[i],b[i],(u-a[0])/Math.max(.001,b[0]-a[0]))}return tb[tb.length-1][i]}
-function feSkySp(u,dawn){const q=Math.round(Math.max(0,Math.min(1,u))*14),k=(dawn?'d':'n')+q;return FE_SP[k]||(FE_SP[k]=spr(W,310,g=>{const tb=dawn?FE_SKD:FE_SKN,uu=q/14,gr=g.createLinearGradient(0,0,0,310);gr.addColorStop(0,feKey(tb,uu,1));gr.addColorStop(1,feKey(tb,uu,2));g.fillStyle=gr;g.fillRect(0,0,W,310);
- const r=seeded(77),a=dawn?Math.max(0,1-uu*1.6):Math.max(0,Math.min(1,(uu-.1)*3));for(let i=0;i<90;i++){g.fillStyle='rgba(255,255,255,'+((.3+r()*.6)*a).toFixed(2)+')';g.fillRect(r()*W,r()*200,1.5,1.5)}}))}
-function feTrees(){return FE_SP.trees||(FE_SP.trees=spr(W,140,g=>{const r=seeded(31);[['#0b1a14',.8],['#08140f',1]].forEach(([c,sc],L)=>{g.fillStyle=c;for(let x=-10;x<W+20;x+=16+r()*14){const h=(46+r()*50)*sc*(L?1.15:1),w=10+r()*8;poly(g,[x-w,140-L*0,x,140-h,x+w,140]);poly(g,[x-w*.7,140-h*.5,x,140-h*1.05,x+w*.7,140-h*.5])}})}))}
-function feGround(){return FE_SP.gnd||(FE_SP.gnd=spr(W,232,g=>{const gr=g.createLinearGradient(0,0,0,232);gr.addColorStop(0,'#17402a');gr.addColorStop(1,'#08170f');g.fillStyle=gr;g.fillRect(0,0,W,232);const r=seeded(5);
- g.fillStyle='rgba(0,0,0,.18)';for(let i=0;i<30;i++)ell(g,r()*W,r()*232,40+r()*80,10+r()*20);g.strokeStyle='rgba(130,210,110,.22)';g.lineWidth=1;g.beginPath();for(let i=0;i<340;i++){const x=r()*W,y=r()*232;g.moveTo(x,y);g.lineTo(x+(r()-.5)*4,y-3-r()*4)}g.stroke();
- g.fillStyle='rgba(60,40,20,.35)';g.beginPath();g.moveTo(330,0);g.lineTo(470,0);g.lineTo(560,232);g.lineTo(240,232);g.fill()}))}
-function feBeamSp(c){return FE_SP['b'+c]||(FE_SP['b'+c]=spr(48,330,g=>{const gr=g.createLinearGradient(0,0,0,330);gr.addColorStop(0,'rgba(255,255,255,.9)');gr.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=PA_PAL[c];g.beginPath();g.moveTo(21,0);g.lineTo(27,0);g.lineTo(48,330);g.lineTo(0,330);g.closePath();g.fill();g.globalCompositeOperation='destination-in';g.fillStyle=gr;g.fillRect(0,0,48,330)}))}
-// Yhteinen lavan kansi. Kaiuttimien ja kannen syvyys noudattaa lattian 2:1-linjoja.
-function feIsoDeck(k){
- return FE_SP['deck'+k]||(FE_SP['deck'+k]=spr(W,326,g=>{
-  const wood=k===2,edge=wood?'#ba8153':'#79719b',dark=wood?'#472939':'#302846';
-  g.fillStyle='#100f21';g.fillRect(90,278,520,30);
-  g.fillStyle=dark;poly(g,[90,278,190,228,710,228,610,278]);
-  for(let i=0;i<8;i++){
-   const x=94+i*12,y=276-i*6;g.fillStyle=i%2?'#ffffff0d':'#09071b44';
-   poly(g,[x,y,x+10,y-5,x+530,y-5,x+520,y])
-  }
-  g.fillStyle=edge;g.fillRect(90,277,520,4);
-  for(let x=97;x<604;x+=32){g.fillStyle=dark;g.fillRect(x,284,29,18);g.fillStyle=edge;g.fillRect(x+3,286,2,2)}
-  g.fillStyle='#151026';poly(g,[610,278,710,228,710,258,610,308]);
-  g.fillStyle=edge;poly(g,[610,277,710,227,710,231,610,281]);
-  for(const [x,y] of [[120,289],[586,289],[640,262]]){
-   for(let i=0;i<(wood?2:3);i++){
-    const v=y-38*(i+1);
-    g.fillStyle='#09091b';g.fillRect(x,v,49,38);
-    g.fillStyle='#37324d';g.fillRect(x+2,v+2,45,34);
-    g.fillStyle='#211f37';poly(g,[x+49,v,x+65,v-8,x+65,v+30,x+49,v+38]);
-    g.fillStyle='#595574';poly(g,[x,v,x+16,v-8,x+65,v-8,x+49,v]);
-    for(const [u,r] of [[17,13],[37,6]]){
-     g.fillStyle='#090921';ell(g,x+u,v+19,r,r);g.fillStyle='#49415d';ell(g,x+u,v+19,r*.7,r*.7);
-     g.fillStyle='#161125';ell(g,x+u,v+19,r*.45,r*.45)
-    }
-    g.fillStyle=wood?'#ffc061':'#98ebe2';g.fillRect(x+39,v+5,5,2)
-   }
-  }
- }))
-}
-function feStageSp(k){return FE_SP['st'+k]||(FE_SP['st'+k]=spr(W,310,g=>{
- if(k===0){g.fillStyle='#1b1626';g.fillRect(110,268,580,32);g.fillStyle='#2c2440';g.fillRect(110,268,580,5);g.fillStyle='#111018';g.fillRect(120,112,10,160);g.fillRect(670,112,10,160);g.fillRect(120,104,560,12);
-  g.strokeStyle='#4a4660';g.lineWidth=2;for(let x=120;x<680;x+=28){g.beginPath();g.moveTo(x,104);g.lineTo(x+14,116);g.lineTo(x+28,104);g.stroke()}
-  g.fillStyle='#0c0a14';g.fillRect(262,118,276,104);g.strokeStyle='#5a5470';g.lineWidth=3;g.strokeRect(262,118,276,104);
-  }
- else if(k===1){g.fillStyle='#4a2f6a';poly(g,[130,300,400,92,670,300]);g.fillStyle='#6a4a8a';poly(g,[130,300,400,92,330,300]);g.fillStyle='rgba(255,255,255,.08)';for(let i=0;i<7;i++)poly(g,[400,92,130+i*90,300,170+i*90,300]);g.fillStyle='#120a1c';poly(g,[300,300,400,170,500,300]);g.fillStyle='#2a1a3a';g.fillRect(110,296,580,6);
-  for(const[x,y,c]of[[200,262,'#ff7a3d'],[330,240,'#ffd84a'],[470,240,'#ff5fa8'],[600,262,'#7dd8ff']]){g.fillStyle='#ccc';g.fillRect(x,y-30,1,30);g.fillStyle=c;g.fillRect(x-6,y-16,12,16)}}
- else{
-  // Metsälavan reunat ja varjostetut, kerroksittaiset havut.
-  for(const x of [98,666]){
-   g.fillStyle='#271827';g.fillRect(x,73,36,207);g.fillStyle='#543441';g.fillRect(x+4,95,8,145);
-   for(let i=0;i<5;i++){
-    const y=25+i*30,w=45+i*16;
-    g.fillStyle=['#193a39','#1e5046','#163a36','#122d32','#12232a'][i];
-    for(let j=-w;j<w;j+=5){
-     const n=Math.floor((w-Math.abs(j))*.54)+6+((j+w)*7%11);
-     g.fillRect(x+18+j,y+35-n,5,n);
-     g.fillStyle=i%2?'#235443':'#1f463e';g.fillRect(x+18+j,y+35-n,5,4);
-     g.fillStyle=['#193a39','#1e5046','#163a36','#122d32','#12232a'][i]
-    }
-   }
-  }
-  g.fillStyle='#42263b';g.fillRect(130,100,540,10);
-  g.fillStyle='#8c5847';g.fillRect(130,101,540,3);
-  g.fillStyle='#3a2616';g.fillRect(130,268,540,32);g.fillStyle='#2a1a10';g.fillRect(280,110,240,100);g.strokeStyle='#5a3c22';g.lineWidth=4;g.strokeRect(280,110,240,100)}}))}
 const feMb=()=>{try{return typeof MB!=='undefined'&&!!MB}catch(e){return false}};
 function feProg(){const F=FE;if(!F)return 0;const n=F.R+1;return Math.max(0,Math.min(1,(F.ph==='night'?F.round+F.rt/FE_RD:F.R)/n))}
 function feClock(){const F=FE;if(!F)return'';let h=18+feProg()*9;if(F.ph==='dawn')h=Math.min(5.5,3+F.dawn/9*2.5);h%=24;const hh=Math.floor(h),mm=Math.floor((h-hh)*60/10)*10;return(hh<10?'0':'')+hh+':'+(mm<10?'0':'')+mm}
 function feBtns(F,mb){const bh=mb?96:52,y=H-bh+4,h=bh-8,out=[];for(let i=0;i<F.ns;i++)out.push({x:8+i*156,y,w:150,h,k:'tab',i});out.push({x:W-306,y,w:200,h,k:'cheer'},{x:W-98,y,w:90,h,k:'ff'});return out}
-function feDancer(g,x,y,c,s,j,arms,t){g.fillStyle='rgba(0,0,0,.28)';ell(g,x,y,5*s,1.8*s);const by=y-j*s;g.fillStyle=c.pants;g.fillRect(x-2.6*s,by-7*s,2.2*s,7*s);g.fillRect(x+.4*s,by-7*s,2.2*s,7*s);
- g.fillStyle=c.shirt;g.beginPath();g.roundRect(x-4*s,by-15*s,8*s,9*s,2.5*s);g.fill();g.fillStyle=c.skin;g.beginPath();g.arc(x,by-18.5*s,3.4*s,0,7);g.fill();g.fillStyle=c.hair;g.beginPath();g.arc(x,by-19.4*s,3.5*s,Math.PI,0);g.fill();
- if(arms){g.strokeStyle=c.skin;g.lineWidth=1.6*s;g.beginPath();g.moveTo(x-4*s,by-14*s);g.lineTo(x-6*s+Math.sin(t*5+c.ph)*2,by-23*s);g.moveTo(x+4*s,by-14*s);g.lineTo(x+6*s-Math.sin(t*5+c.ph)*2,by-23*s);g.stroke()}}
-function feDraw(){const F=FE;if(!F)return;const g=cx,t=F.t,mb=feMb(),bh=mb?96:52,y0=H-bh,s=Math.min(F.cur,F.ns-1),dawn=F.ph==='dawn',du=dawn?Math.min(1,F.dawn/9):0,u=feProg(),rfx=paCalm(),beat=t*2.4,pulse=1-(beat%1),hy=F.m[s]/100,lit=F.out>0?0:1;
- g.setTransform(1,0,0,1,0,0);g.globalAlpha=1;g.globalCompositeOperation='source-over';g.filter='none';
- g.drawImage(feSkySp(dawn?du:u,dawn),0,0);
- if(dawn){const sy=300-du*du*150;g.fillStyle='rgba(255,226,150,'+(.45+du*.5).toFixed(2)+')';g.beginPath();g.arc(400,sy,26+du*10,0,7);g.fill();g.globalAlpha=.2;g.beginPath();g.arc(400,sy,62,0,7);g.fill();g.globalAlpha=1}
- g.drawImage(feTrees(),0,170);g.drawImage(feGround(),0,300);
- // lava
- const k=s,acts=(F.rounds[F.round]||[]).filter(a=>a.st===s&&!a.gone),dim=dawn?Math.max(.15,1-du):1;
- const venue=typeof pxImg==='function'&&pxImg(3);
- if(venue&&k===1){g.save();g.imageSmoothingEnabled=false;g.drawImage(venue,242,42,316,302);g.restore()}
- else{g.drawImage(feStageSp(k),0,0);if(venue)g.drawImage(feIsoDeck(k),0,0)}
- const rig=k===0?[[160,110],[260,110],[400,110],[540,110],[640,110]]:k===1?[[300,170],[400,120],[500,170]]:[[310,108],[400,100],[490,108]];
- g.globalCompositeOperation='lighter';
- for(let i=0,n=rfx?Math.ceil(rig.length/2):rig.length;i<n;i++){const[x0,y1]=rig[i],a=rfx?(i-1)*.27:Math.sin(t*.9+i*1.7)*.55+(i-2)*.12,c=rfx?i&3:(i+Math.floor(beat/4))&3;g.save();g.translate(x0,y1);g.rotate(a);g.globalAlpha=Math.min(1,(rfx?.12:.1+.4*pulse*pulse)*(.3+.7*hy)*lit*dim);g.drawImage(feBeamSp(c),-24,0);g.restore()}
- if(k===0){g.globalAlpha=(rfx?.16:.1+.22*pulse)*lit*dim;g.fillStyle=PA_PAL[rfx?0:Math.floor(beat/4)&3];g.fillRect(264,120,272,100)}
- g.globalCompositeOperation='source-over';g.globalAlpha=1;
- if(k===0){if(lit){const lg=paLogo(184,40);if(lg)g.drawImage(lg,308,124,184,40);else paT(g,paArt(),400,150,18,'#fff','center');paT(g,paShort(F.name,26),400,180,13,'#ffd84a','center')}
-  const b=paBanSp();[[148,0],[652,1]].forEach(([x,i])=>{g.save();g.translate(x,112);g.rotate(rfx?0:Math.sin(t*1.2+i)*.02);g.globalAlpha=.55+.45*lit;g.drawImage(b,-50,0,100,58);g.restore()})}
- else if(k===1){for(let i=0;i<6;i++){const x=190+i*84,y=210+Math.sin(i*1.9)*14;g.globalCompositeOperation='lighter';g.globalAlpha=(rfx?.35:.35+.25*Math.sin(t*2+i))*lit;g.fillStyle=['#ffb347','#ff7ad1','#7dd8ff'][i%3];g.beginPath();g.arc(x,y,6,0,7);g.fill();g.globalCompositeOperation='source-over';g.globalAlpha=1}}
- else{
-  // Metsälavan valotaulu on rauhallisessa tilassa kiinteä.
-  if(lit)for(let i=0;i<23;i++){
-   const h=2+Math.floor((rfx?3:2+hy*5)*(.5+.5*Math.sin(i*.72+(rfx?0:beat*1.5))));
-   for(let j=0;j<h;j++){g.fillStyle=j>5?'#ffc376':j>3?'#5ea59a':'#357068';g.fillRect(287+i*10,184-j*8,7,5)}
-  }
- for(let i=0;i<24;i++){const x=150+i*21,y=96+Math.sin(i*.6)*10+Math.abs(Math.sin(i*1.3))*20;g.globalCompositeOperation='lighter';g.globalAlpha=(rfx?.4:.5+.4*Math.sin(t*3+i*2))*dim*lit;g.fillStyle=i%3?'#ffe9a8':'#ffb0e0';g.fillRect(x,y,3,3);g.globalCompositeOperation='source-over'}g.globalAlpha=1}
- // esiintyjät
- const act=(a,x)=>{
-  const y=k===1?258:268,j=lit&&!rfx?Math.round(Math.abs(Math.sin(beat*Math.PI))*4*(.4+hy)):0;
-  if(!venue||!pxGuy(g,x,y-j,a.L,x>400?0:1,1.48)){
-   g.save();g.translate(x,y-j);g.scale(1.5,1.5);guy(g,0,0,a.L==='player'?PLOOK:a.L,t,false,0);g.restore()
-  }
-  g.fillStyle='#111126';g.fillRect(x-48,y-28,96,32);
-  g.fillStyle='#474264';poly(g,[x-48,y-28,x-35,y-35,x+61,y-35,x+48,y-28]);
-  g.fillStyle='#26203f';poly(g,[x+48,y-28,x+61,y-35,x+61,y-3,x+48,y+4]);
-  for(let i=0;i<12;i++){
-   g.fillStyle=lit?PA_PAL[i%4]:'#363145';
-   g.fillRect(x-41+i*7,y-4,4,-(lit&&!rfx?4+Math.round(13*Math.abs(Math.sin(beat*2+i))):6))
-  }
-  paT(g,paShort(a.n,21),x,y+15,11,'#fff','center')};
- if(dawn)act({L:'player',n:paArt()},400);
- else if(acts.length){acts.forEach((a,i)=>act(a,acts.length>1?330+i*140:(F.gu&&s===0?310:400)));if(F.gu&&s===0)act(F.gu.a,500)}
- else if(F.gu&&s===0)act(F.gu.a,400);
- else paT(g,LL('☕ Tauko – kuulutetaan seuraavaa','☕ Break – next act soon'),400,FE_SBY-60,13,'#cfc8ee','center');
- // yleisö
- {const arr=F.cw[s]||[],nv=Math.round(arr.length*Math.min(1,.15+(F.cr[s]||0)/FE_STG[s].cap*.95)),lg=(hy>.25&&arr.some(c=>c.tee))?paLogo(14,9):null,span=Math.max(40,y0-14-326);
-  for(let i=0;i<nv;i++){const c=arr[i],y=335+(c.y-326)/94*(span-9),sc=.8+(y-326)/Math.max(1,span)*.7,j=rfx||!lit?0:Math.abs(Math.sin((beat+c.ph)*Math.PI))*(1+hy*8)*(hy>.12?1:.3);if(!venue||!pxGuy(g,c.x,y-j*sc,c,c.x<400?3:2,sc*.5))feDancer(g,c.x,y,c,sc,j,hy>.5&&i%2===0,rfx?0:t);
-   if(lg&&c.tee)g.drawImage(lg,c.x-5*sc,y-j*sc-14*sc,10*sc,6.4*sc)}
-  if(!rfx&&hy>.4){g.globalCompositeOperation='lighter';g.lineWidth=2;g.globalAlpha=.8;for(let i=0;i<nv;i++){const c=arr[i];if(!c.gl)continue;const y=335+(c.y-326)/94*(span-9),sc=.8+(y-326)/Math.max(1,span)*.7;g.strokeStyle=PA_PAL[i&3];g.beginPath();g.moveTo(c.x+6*sc,y-18*sc);g.lineTo(c.x+6*sc+Math.sin(beat*3+c.ph)*6,y-32*sc);g.stroke()}g.globalCompositeOperation='source-over';g.globalAlpha=1}}
- // sade, sähkökatko, aamu
- if(F.rainT>0){g.strokeStyle='rgba(180,205,255,.45)';g.lineWidth=1;g.beginPath();for(let i=0;i<(rfx?30:70);i++){const x=(i*97+t*260)%860-30,y=((i*53+t*620)%(H+40))-20;g.moveTo(x,y);g.lineTo(x-5,y+14)}g.stroke();g.fillStyle='rgba(10,16,40,.22)';g.fillRect(0,0,W,H)}
- if(F.out>0){g.fillStyle='rgba(0,0,6,.55)';g.fillRect(0,0,W,y0);paT(g,LL('⚡ SÄHKÖKATKO','⚡ POWER CUT'),400,150,22,'#ffd84a','center');
-  g.globalCompositeOperation='lighter';for(let i=0;i<14;i++){g.fillStyle='rgba(190,230,255,'+(rfx?.4:.4+.3*Math.sin(t*2+i)).toFixed(2)+')';g.fillRect(70+i*50+Math.sin(i*3)*18,340+(i%4)*24,3,4)}g.globalCompositeOperation='source-over'}
- if(dawn){g.fillStyle='rgba(255,170,120,'+(.1*du).toFixed(2)+')';g.fillRect(0,0,W,y0);g.globalAlpha=Math.min(1,du*3)*(1-Math.max(0,du-.85)*6);paT(g,LL('☀️ Aamunkoitto','☀️ Sunrise'),400,70,26,'#ffe9a8','center');paT(g,LL('Metsä muistaa tämän yön','The forest will remember this night'),400,100,13,'#fff','center');g.globalAlpha=1;
-  if(!rfx)for(let i=0;i<6;i++){const x=(t*40+i*140)%860-30,y=60+Math.sin(t+i)*20+i*8;g.strokeStyle='rgba(20,20,30,.6)';g.lineWidth=1.5;g.beginPath();g.moveTo(x-5,y);g.lineTo(x,y+3+Math.sin(t*8+i)*2);g.lineTo(x+5,y);g.stroke()}}
- // hiukkaset
- g.globalCompositeOperation='lighter';if(!rfx)for(const q of F.fx){g.globalAlpha=Math.min(1,q.t*2);g.fillStyle=q.c;g.fillRect(q.x,q.y,q.s,q.s)}g.globalCompositeOperation='source-over';g.globalAlpha=1;
- // HUD
- paT(g,paShort(F.name,26),14,16,15,'#ffd84a');paT(g,feClock()+' · '+(F.rainT>0?'🌧️':'🌙')+' · '+LL('vieraita ','guests ')+F.att,14,36,12,'#cfc8ee');
- g.fillStyle='rgba(0,0,0,.55)';g.fillRect(590,10,190,12);const mc=F.mood>=66?'#7dff6a':F.mood>=40?'#ffb347':'#ff5f7a';g.fillStyle=mc;g.fillRect(592,12,186*Math.max(0,Math.min(1,F.mood/100)),8);paT(g,LL('TUNNELMA ','MOOD ')+Math.round(F.mood)+' %',685,34,11,mc,'center');
- if(F.ph==='night'){const nm=acts.map(a=>a.n).join(' & ')||(F.gu&&s===0?F.gu.a.n:LL('tauko','break')),nx=(F.rounds[F.round+1]||[]).filter(a=>a.st===s).map(a=>a.n).join(' & ');
-  paT(g,'▶ '+paShort(nm,34)+' · '+FE_STG[s].n,400,58,12,'#fff','center');if(nx)paT(g,LL('seuraavaksi: ','next: ')+paShort(nx,34),400,74,10,'#9a8fc4','center')}
- if(F.toastT>0){g.globalAlpha=Math.min(1,F.toastT*2);paT(g,F.toast,400,y0-18,mb?15:13,'#fff','center');g.globalAlpha=1}
+// 3D-aukio (proto3d/festari.js) on taustalla. Tämä piirtää vain mittarit, tekstit ja napit.
+function feDraw(){const F=FE;if(!F)return;const g=cx,mb=feMb(),bh=mb?96:52,y0=H-bh,s=Math.min(F.cur,F.ns-1),dawn=F.ph==='dawn',du=dawn?Math.min(1,F.dawn/9):0;
+ const shade=(y,h,a,b)=>{const q=g.createLinearGradient(0,y,0,y+h);q.addColorStop(0,'rgba(12,7,26,'+a+')');q.addColorStop(1,'rgba(12,7,26,'+b+')');g.fillStyle=q;g.fillRect(0,y,W,h)};
+ if(dawn){shade(0,130,.42,0);g.globalAlpha=Math.max(0,Math.min(1,(du-.18)*4)*(1-Math.max(0,du-.85)*6));paT(g,LL('☀️ Aamunkoitto','☀️ Sunrise'),400,58,mb?34:30,'#ffe9a8','center');paT(g,LL('Metsä muistaa tämän yön','The forest will remember this night'),400,96,mb?18:15,'#fff','center');g.globalAlpha=1;return}
+ shade(0,104,.72,0);
+ paT(g,paShort(F.name,26),16,20,mb?18:16,'#ffd84a');paT(g,feClock()+' · '+(F.rainT>0?'🌧️':feProg()<.28?'🌇':'🌙')+' · '+LL('vieraita ','guests ')+F.att,16,44,mb?15:13,'#e6defa');
+ const mc=F.mood>=66?'#7dff6a':F.mood>=40?'#ffb347':'#ff6f86',mw=190;g.fillStyle='rgba(12,7,26,.7)';g.beginPath();g.roundRect(W-16-mw,12,mw,15,8);g.fill();g.fillStyle=mc;g.beginPath();g.roundRect(W-14-mw,14,Math.max(11,(mw-4)*Math.max(0,Math.min(1,F.mood/100))),11,6);g.fill();paT(g,LL('Tunnelma ','Mood ')+Math.round(F.mood)+' %',W-16,43,mb?15:13,mc,'right');
+ if(F.ph==='night'){const acts=(F.rounds[F.round]||[]).filter(a=>a.st===s&&!a.gone),nm=acts.map(a=>a.n).join(' & ')||(F.gu&&s===0?F.gu.a.n:LL('tauko, seuraava tulee kohta','break, next act soon')),nx=(F.rounds[F.round+1]||[]).filter(a=>a.st===s).map(a=>a.n).join(' & ');
+  paT(g,FE_STG[s].n,400,20,mb?15:13,'#cfe8ff','center');paT(g,paShort(nm,30),400,44,mb?22:19,'#fff','center');if(nx)paT(g,LL('seuraavaksi ','next: ')+paShort(nx,34),400,68,mb?14:12,'#c9bff0','center')}
+ if(F.out>0)paT(g,LL('⚡ Sähkökatko','⚡ Power cut'),400,120,26,'#ffd84a','center');
+ if(F.toastT>0){g.globalAlpha=Math.min(1,F.toastT*2);paT(g,F.toast,400,y0-20,mb?18:15,'#fff','center');g.globalAlpha=1}
  // ohjauspalkki
- g.fillStyle='rgba(8,6,16,.9)';g.fillRect(0,y0,W,bh);const face=m=>m>70?'😍':m>45?'🙂':m>28?'😐':'🥶';
- for(const b of feBtns(F,mb)){const on=b.k==='tab'?b.i===s:b.k==='ff'?!!F.ff:false;g.fillStyle=on?'#3a2a6a':b.k==='cheer'&&F.cheerCD>0?'#2a2236':'#1a1430';g.beginPath();g.roundRect(b.x,b.y,b.w,b.h,10);g.fill();g.strokeStyle=on?'#ffd84a':b.k==='cheer'?'#7dff6a':'#5a5078';g.lineWidth=2;g.stroke();
-  const cx0=b.x+b.w/2,cy=b.y+b.h/2,fs=mb?15:12;
-  if(b.k==='tab'){const st=FE_STG[b.i],aa=(F.rounds[F.round]||[]).filter(a=>a.st===b.i&&!a.gone);paT(g,st.e+' '+st.sn+' '+face(F.m[b.i]),cx0,cy-(mb?14:8),fs,'#fff','center');paT(g,(F.cr[b.i]||0)+' · '+Math.round(F.m[b.i])+' %'+(mb?'':' · '+paShort(aa[0]?aa[0].n:'–',12)),cx0,cy+(mb?14:9),mb?13:10,'#cfc8ee','center')}
-  else if(b.k==='cheer'){if(F.cheerCD>0){g.fillStyle='rgba(125,255,106,.2)';g.beginPath();g.roundRect(b.x,b.y,b.w*(1-F.cheerCD/4),b.h,10);g.fill()}paT(g,LL('📣 Hurraa','📣 Cheer')+(mb?'':' (E)'),cx0,cy,mb?18:14,'#7dff6a','center')}
-  else paT(g,'⏩ ×3',cx0,cy,mb?16:13,F.ff?'#ffd84a':'#cfc8ee','center')}}
+ shade(y0-34,34,0,.66);g.fillStyle='rgba(12,7,26,.66)';g.fillRect(0,y0,W,bh);const face=m=>m>70?'😍':m>45?'🙂':m>28?'😐':'🥶';
+ for(const b of feBtns(F,mb)){const on=b.k==='tab'?b.i===s:b.k==='ff'?!!F.ff:false;g.fillStyle=on?'#4a3488':b.k==='cheer'&&F.cheerCD>0?'#2a2236':'#241a42';g.beginPath();g.roundRect(b.x,b.y,b.w,b.h,12);g.fill();g.strokeStyle=on?'#ffd84a':b.k==='cheer'?'#7dff6a':'#6a5e90';g.lineWidth=2;g.stroke();
+  const cx0=b.x+b.w/2,cy=b.y+b.h/2,fs=mb?18:13;
+  if(b.k==='tab'){const st=FE_STG[b.i],aa=(F.rounds[F.round]||[]).filter(a=>a.st===b.i&&!a.gone);paT(g,st.e+' '+st.sn+' '+face(F.m[b.i]),cx0,cy-(mb?15:9),fs,'#fff','center');paT(g,(F.cr[b.i]||0)+' · '+Math.round(F.m[b.i])+' %'+(mb?'':' · '+paShort(aa[0]?aa[0].n:'–',12)),cx0,cy+(mb?17:10),mb?16:11,'#e0d8f8','center')}
+  else if(b.k==='cheer'){if(F.cheerCD>0){g.fillStyle='rgba(125,255,106,.2)';g.beginPath();g.roundRect(b.x,b.y,b.w*(1-F.cheerCD/4),b.h,12);g.fill()}paT(g,LL('📣 Hurraa','📣 Cheer')+(mb?'':' (E)'),cx0,cy,mb?22:15,'#7dff6a','center')}
+  else paT(g,'⏩ ×3',cx0,cy,mb?20:14,F.ff?'#ffd84a':'#e0d8f8','center')}}
 function fePtr(x,y){const F=FE;if(!F||dlg)return;const mb=feMb(),bh=mb?96:52;
  for(const b of feBtns(F,mb))if(x>=b.x&&x<b.x+b.w&&y>=b.y&&y<b.y+b.h){if(b.k==='tab'){F.cur=b.i;feSfx('click',.5)}else if(b.k==='cheer')feCheer();else if(b.k==='ff'){F.ff=F.ff?0:1;feSfx('click',.5)}return}
  if(y<H-bh&&F.ph==='night')feCheer()}
 SCREENS.fest={help:LL('Festivaali: 1–3 / ←→ tai napauta välilehteä = vaihda lavaa · E / välilyönti tai napauta lavaa = hurraa (lisää tunnelmaa) · F = pikakelaus · Seuraa tunnelmaa: auta lavaa, jonka väki on viileää','Festival: 1–3 / ←→ or tap a tab = switch stage · E / Space or tap the stage = cheer (adds mood) · F = fast-forward · Watch the mood: help the stage whose crowd is cooling'),
- upd(dt){feUpd(dt)},draw(){feDraw()},interact(){feCheer()},
+ upd(dt){feUpd(dt)},draw(){window.MK3?feDraw():b3Ei()},interact(){feCheer()},
  key(k,e){const F=FE;if(!F)return false;if(k>='1'&&k<='3'){if(+k<=F.ns){F.cur=+k-1;feSfx('click',.5)}return true}
   if(k==='ArrowLeft'||k==='ArrowRight'){F.cur=(F.cur+(k==='ArrowRight'?1:F.ns-1))%F.ns;feSfx('click',.5);return true}
   if(k==='f'||k==='F'){if(!e||!e.repeat)F.ff=F.ff?0:1;return true}return false},

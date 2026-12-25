@@ -97,7 +97,7 @@ export function installAstra({base,layer,dialog,models,button,prepare,restore,en
  #trial-astra button.talk{border-radius:12px 12px 12px 3px;background:#ffd84a;color:#2a1240}#trial-astra button.act{bottom:5%;left:50%;transform:translateX(-50%);background:#7dff6a;color:#1a1030;font-size:15px;padding:8px 16px;z-index:2}
  #trial-astra p{position:absolute;top:8px;right:8px;max-width:52%;margin:0;padding:5px 10px;border-radius:9px;background:#1a1030d8;color:#fff4d2;font:600 13px system-ui;pointer-events:none}#trial-astra p:empty{display:none}#trial-astra p.toast{top:auto;bottom:17%;right:50%;transform:translateX(50%)}
  #trial-astra-tools{position:absolute;top:8px;left:8px;display:flex;gap:5px}#trial-astra-tools[hidden]{display:none}#trial-astra-tools select{max-width:150px}
- body.mob #trial-astra-tools{top:calc(60px + env(safe-area-inset-top));left:6px}body.mob #trial-astra p{top:calc(108px + env(safe-area-inset-top))}body.mob #trial-astra button.act{bottom:auto;top:62%;min-height:44px}`);
+ body.mob #trial-astra-tools{top:calc(60px + env(safe-area-inset-top));left:6px}body.mob #trial-astra p{top:calc(108px + env(safe-area-inset-top))}body.mob #trial-astra p.toast{top:auto}body.mob #trial-astra button.act{bottom:auto;top:62%;min-height:44px}`);
  const api=window.SM3D,ray=new T.Raycaster(),floor=new T.Plane(new T.Vector3(0,1,0),0),point=new T.Vector3();
  let view,active,grid,cv,failed=false,bugs=0,dirty=true;const pins=new Map(),select=document.createElement('select');
  menu.append(select);select.setAttribute('aria-label',LL('Kävele festivaalilla','Walk around the festival'));

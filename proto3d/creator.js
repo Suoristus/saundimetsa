@@ -2,10 +2,11 @@
 // Tiedot, tallennus ja logon tekijä ovat pelin (js/meta.js: meCr, crSet, crSync ja js/core.js: PC_X). Tämä piirtää ja antaa valinnat.
 import * as T from './lib/three.module.js';
 import {folk} from './folk.js';
-import {fromLook,heroLook,outfitLook,people,someone} from './folk-cast.js';
+import {heroLook,outfitLook,seedOf,someone} from './folk-cast.js';
 import {mushroom} from './trip-worlds.js';
 import {geo,sculpt,shared} from './astra-kit.js';
 import {blend,tone} from './puppet.js';
+import {sheet as faceSheet} from './kuvaamo.js';
 
 const {sin,cos,abs,min,max,PI,floor}=Math,TAU=PI*2;
 const css=c=>'#'+(c&0xffffff).toString(16).padStart(6,'0');
@@ -77,7 +78,7 @@ export const recipeOf=(L,season)=>outfitLook(asLook(L,season));
 
 // ---- näyttämö ja kuvaaja
 export function creatorView({high=true}={}){
- const scene=new T.Scene(),cam=new T.PerspectiveCamera(24,.8,.1,60),hemi=new T.HemisphereLight(0xe8ecff,0x6a5a48,1.9),key=new T.DirectionalLight(0xfff0d8,2.5),rim=new T.DirectionalLight(0xc890ff,1.6),turn=new T.Group();
+ const scene=new T.Scene(),cam=new T.PerspectiveCamera(24,.8,.1,60),hemi=new T.HemisphereLight(0xfff4ff,0xc89484,1.95),key=new T.DirectionalLight(0xffe6c0,2.35),rim=new T.DirectionalLight(0xff86e4,2.4),turn=new T.Group();
  key.position.set(2.4,4.6,4.2);key.castShadow=high;Object.assign(key.shadow.camera,{left:-2.6,right:2.6,top:3.4,bottom:-1.2,near:.5,far:14});key.shadow.mapSize.set(1024,1024);key.shadow.normalBias=.03;rim.position.set(-3,3,-4);scene.add(hemi,key,rim,turn);
  const dome=new T.Mesh(new T.SphereGeometry(30,24,16),new T.ShaderMaterial({side:T.BackSide,depthWrite:false,uniforms:{a:{value:new T.Color()},b:{value:new T.Color()}},vertexShader:'varying float h;void main(){h=normalize(position).y;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:'uniform vec3 a,b;varying float h;void main(){vec3 c=mix(b,a,smoothstep(-.12,.42,h));gl_FragColor=vec4(c,1.);\n#include <colorspace_fragment>\n}'}));scene.add(dome);
  const NB=high?60:26,bg=new T.BufferGeometry(),bp=new Float32Array(NB*3),bm=new T.PointsMaterial({size:.05,transparent:true,opacity:.9,depthWrite:false}),bits=new T.Points(bg,bm);bg.setAttribute('position',new T.BufferAttribute(bp,3));bits.frustumCulled=false;scene.add(bits);
@@ -156,14 +157,21 @@ export function installCreator(){
   pick(d,i){const l=d.ideas?.[i];if(!l)return;d.look=dress(d.look,l,d.ideaMix);d.idea=String(i);api.pose('dance',2200)},
   ideas(d){const box=document.getElementById('cr-ideas');if(!box)return;box.hidden=!d.ideas;if(!d.ideas)return;box.innerHTML='<div class="cr-row">'+d.ideas.map((_,i)=>`<button type="button" class="cr-t" data-a="cr" data-v="idea:${i}" aria-pressed="false" aria-label="${LL('Asuehdotus','Outfit suggestion')} ${i+1}"><canvas width="112" height="150" data-idea="${i}"></canvas></button>`).join('')+`</div><button type="button" class="cr-more" data-a="cr" data-v="style:${d.sty}">🎲 ${LL('Näytä uudet ehdotukset','Show new suggestions')}</button>`},
   pose(p,ms=0){pose=p;until=ms?performance.now()+ms:0},get posed(){return pose},
-  // Muotokuva tai kokovartalokuva pelin muihin kohtiin. Oma piirtopinta vapautetaan heti. portrait(id): nimetty hahmo (folk-cast.js people)
-  picture,portrait:id=>people[id]?picture(null,{who:id}):null
+  // Kokovartalokuva pelin muihin kohtiin ja kuva-arkki dialogin naamakuvaksi. Oma piirtopinta vapautetaan heti.
+  picture,sheet
  };
  const pics=new Map();
- function picture(look,{w=192,h=192,full=false,who}={}){
-  const r=who?{...fromLook(null,who),hold:{},gear:(people[who]({}).gear||[]).filter(g=>g[0]!=='bag')}:heroLook(look),k=JSON.stringify([r,w,h,full]);if(pics.has(k))return pics.get(k);if(dead)return null;let rd=null,vw=null;
+ // Dialogin puhuja, jolla ei ole valmista kuvaa: 'player' tai bilevieras 'npc:Nimi' samannäköisenä kuin tanssilattialla.
+ async function sheet(key){
+  if(dead)return null;let r;
+  if(key==='player')r=heroLook(window.SM3D.getPlayerAppearance());
+  else{const name=key.slice(4),n=typeof P==='object'&&P?.npcs?.find(q=>q.name===name&&q.type!=='dog');r=n?(await import('./bileet.js')).recipe({...n},0,()=>({})):someone(seedOf(name),'bile')}
+  let rd=null;try{rd=new T.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true});return faceSheet(rd,r)}catch(e){console.warn('Muotokuva 3D',e);return null}finally{rd?.dispose();rd?.forceContextLoss?.()}
+ }
+ function picture(look,{w=192,h=192,full=false}={}){
+  const r=heroLook(look),k=JSON.stringify([r,w,h,full]);if(pics.has(k))return pics.get(k);if(dead)return null;let rd=null,vw=null;
   try{rd=new T.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true});rd.setPixelRatio(1);rd.setSize(w*2,h*2,false);vw=creatorView({high:false});const c=document.createElement('canvas');c.width=w;c.height=h;
-   vw.thumb(rd,full?r:{...r,gear:(r.gear||[]).filter(g=>g[0]!=='reppu')},full?[.5,2.35,.35]:[.84,who?1.0:.92,who==='teno'?-.45:.3],h*2,c,w*2);pics.set(k,c);if(pics.size>12)pics.delete(pics.keys().next().value);return c}
+   vw.thumb(rd,full?r:{...r,gear:(r.gear||[]).filter(g=>g[0]!=='reppu')},full?[.5,2.35,.35]:[.84,.92,.3],h*2,c,w*2);pics.set(k,c);if(pics.size>12)pics.delete(pics.keys().next().value);return c}
   catch(e){console.warn('Muotokuva 3D',e);pics.set(k,null);return null}finally{vw?.dispose();rd?.dispose();rd?.forceContextLoss?.()}
  }
  function stop(){cancelAnimationFrame(raf);raf=0;view?.dispose();view=null;renderer?.dispose();renderer?.forceContextLoss?.();renderer=null;cv?.remove();cv=null;sizeKey='';ready=0;done.clear()}

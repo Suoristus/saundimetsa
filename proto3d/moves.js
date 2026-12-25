@@ -100,7 +100,6 @@ export const chores={
  // Hirven selässä: juuri on 0,55 m satulan alapuolella (trip.js).
  saddle(p,{m,t}){p.hy=.55-m.L;p.lx=.37;p.rx=-.37;p.ly=p.ry=.02;p.lz=p.rz=.12;p.lp=p.rp=-.15;p.lw=.25;p.rw=-.25;p.sx=.12+.03*sin(t*2.4);p.nx=-.10;Object.assign(p,{Lx:.16,Ly:.86,Lz:.44,Lw:1,Rx:-.16,Ry:.86,Rz:.44,Rw:1})},
  lotus(p,{m,t}){p.hy=.14-m.L;p.lx=m.hx*1.3;p.rx=-m.hx*1.3;p.lz=p.rz=.17;p.ly=p.ry=.05;p.lw=1.25;p.rw=-1.25;arms(p,.35,.62,.75,-.5);p.sx=-.02+.02*sin(t*.9);p.lids=2.4;p.cx=-.03+.03*sin(t*.9)},
- puu(p,{m,t}){p.rx=m.hx*.35;p.ry=m.knee*.92;p.rz=.02;p.rw=-1.3;p.rp=.7;p.hx=m.hx*.95+.008*sin(t*1.7);arms(p,2.95,.16,.25);p.lids=2.1;p.sz=.02*sin(t*1.1)},
  dj(p,{m,b,t}){p.hy-=.03+.035*dip(b);p.sx=.13;p.nx=.12+.20*dip(b);p.ny=.35*S(b/16)*ramp(.3,.7,abs(S(b/32)));p.hrz=.05*S(b/2);p.rp=-.25*dip(b);Object.assign(p,{Lx:.26+.05*S(b/4),Ly:m.L+m.H*.5,Lz:.40,Lw:1,Rx:-.26,Ry:m.L+m.H*.5+.03*hop(b*2),Rz:.40+.03*S(b/3),Rw:1})},
  ride(p,{m,c,seat=.745}){p.hy=seat-m.L;p.hz=-.20;p.hrx=.10;p.sx=.30;p.cx=.12;p.nx=-.42;const R=.155;for(const [s,o] of[['l',0],['r',.5]]){const a=(c+o)*TAU;p[s+'x']=(s==='l'?1:-1)*.10;p[s+'y']=.34+R*cos(a)-.02;p[s+'z']=.10+R*sin(a);p[s+'p']=.18+.22*sin(a);p[s+'w']=0}p.hrz=.045*S(c);p.sz=-.05*S(c);Object.assign(p,{Lx:.25,Ly:1.10,Lz:.42,Lw:1,Rx:-.25,Ry:1.10,Rz:.42,Rw:1})},
  fish(p,{m,t,k}){weight(p,m,.5*sin(t*.3));const u=fr(t*.07+k),j=ramp(.7,.73,u)*(1-ramp(.8,.9,u));right(p,.32+.35*j,.06,.52+.35*j);left(p,.42+.2*j,-.22,.75+.3*j,.3);p.sx=.05-.14*j;p.nx=.14-.1*j;p.ny=-.05+.2*sin(t*.23);p.mouth=1+1.6*j},
@@ -113,6 +112,13 @@ export const chores={
  knit(p,{t}){left(p,.35,-.08,1.45+.06*sin(t*9),.45);right(p,.35,-.08,1.45-.06*sin(t*9),.45);p.nx=.25-.3*ramp(.6,.9,sin(t*.4));p.sx=.06},
  lauta(p,{m,t,k}){const a=sin(t*2.1+k*6);p.hy-=.13*m.L/.66;p.lz=.17;p.rz=-.17;p.sx=.24;p.cy=.35;p.ny=.45;p.hx=.04*a;arms(p,.35,.95+.25*a,.35,.2);p.nz=.08*a},
  steam(p,{m,t}){const q=fr(t*.2),u=ramp(.1,.35,q)*(1-ramp(.38,.52,q));right(p,lerp(.35,1.75,u),.12,lerp(1.15,.25,u));left(p,-.1,.9,1.7,-1.2);p.sx=lerp(.1,-.05,u);p.nx=-.05;p.mouth=1+2.2*ramp(.4,.5,q)*(1-ramp(.6,.8,q))},
+ puu(p,{m,t}){p.rx=m.hx*.35;p.ry=m.knee*.92;p.rz=.02;p.rw=-1.3;p.rp=.7;p.hx=m.hx*.95+.008*sin(t*1.7);arms(p,2.95,.16,.25);p.lids=2.1;p.sz=.02*sin(t*1.1)},
+ // Joogatunti (jooga.js): b = hengitys, 0 = keuhkot tyhjinä, 1 = täynnä.
+ yVuori(p,{b}){arms(p,lerp(.05,.35,b),lerp(.30,2.72,b),.12);p.lp=p.rp=.30*ramp(.6,1,b);p.cx=-.10*b;p.nx=-.16*b;p.hy+=.012*b;p.lids=2.1},
+ yPuu(p,{m,t,b}){p.rx=m.hx*.35;p.ry=m.knee*.92;p.rz=.02;p.rw=-1.3;p.rp=.7;p.hx=m.hx*.95+.008*sin(t*1.7);arms(p,lerp(1.05,2.85,b),lerp(-.06,.34,b),lerp(1.75,.30,b));p.lids=2.1;p.sz=.02*sin(t*1.1);p.hy+=.01*b},
+ ySoturi(p,{m,b}){const z=m.L/.66;p.lx+=.36*z;p.rx-=.36*z;p.lw=1.35;p.rw=-.35;p.hx=lerp(.13,.05,b)*z;p.hy-=lerp(.23,.14,b)*z;arms(p,.0,lerp(1.18,1.58,b),.05);p.ny=1.15;p.cx=-.05*b;p.lids=1.5},
+ yKyyhky(p,{m,b}){const z=m.L/.66;p.hy=.17-m.L;p.lx=m.hx*.4;p.lz=.30*z;p.ly=.04;p.lw=1.35;p.lp=.2;p.rx=-m.hx*1.05;p.rz=-.60*z;p.ry=.05;p.rp=1.15;p.sx=lerp(.62,-.10,b);p.cx=lerp(.28,-.16,b);p.nx=lerp(.25,-.30,b);arms(p,lerp(.95,2.55,b),lerp(.20,.42,b),lerp(.35,.18,b));p.lids=2.1},
+ yLootus(p,{m,b}){p.hy=.14-m.L;p.lx=m.hx*1.3;p.rx=-m.hx*1.3;p.lz=p.rz=.17;p.ly=p.ry=.05;p.lw=1.25;p.rw=-1.25;arms(p,lerp(.35,.55,b),lerp(.62,2.62,b),lerp(.75,.32,b),lerp(-.5,0,b));p.sx=-.02;p.lids=2.4;p.cx=lerp(.05,-.10,b);p.nx=lerp(.10,-.14,b)},
  // Kyykkä: tahtaa = karttu takana ja katse neliössä, heitto = matala sivuheitto. Lavatanssit: pari vie, pari2 seuraa (peilikuva).
  tahtaa(p,{m,t}){const k=sin(t*2.4);p.hy-=.045*m.L/.66;p.lz=.20;p.rz=-.18;p.rw=-.7;p.sx=.12;p.cy=-.55-.06*k;p.ny=.50;p.nx=.06;right(p,-.62-.12*k,.62,.30,.2);left(p,.95,.12,.30)},
  heitto(p,{m,t}){const k=ramp(0,.20,t),r=ramp(.75,1.5,t);p.hy-=(.045+.05*k*(1-r))*m.L/.66;p.lz=.20+.12*k*(1-r);p.rz=-.18;p.rp=.7*k*(1-r);p.sx=.12+.22*k*(1-r);p.cy=lerp(-.55,.62,k)*(1-r);p.ny=lerp(.5,-.35,k)*(1-r);right(p,lerp(-.62,1.55,k)*(1-r)+.1*r,lerp(.62,.15,k),.18,.2);left(p,lerp(.95,-.55,k)*(1-r),.45,.4);p.mouth=1+1.4*k*(1-r)},
@@ -120,7 +126,7 @@ export const chores={
  pari2(p,{m,b}){const y=m.L+m.H,a=S(b/4);p.ry=.085*max(0,S(b/2));p.ly=.085*max(0,-S(b/2));p.rz=.05*S(b/2);p.lz=-.05*S(b/2);p.hy-=.03*dip(b);p.hrz=-.05*a;p.sz=.06*a;p.nz=-.07*a;p.nx=-.08;p.mouth=1.7+.6*abs(a);Object.assign(p,{Rx:-.40,Ry:y*.90-.04*a,Rz:.40,Rw:1,Lx:.16,Ly:y*.86,Lz:.44,Lw:1})},
  poi(p,{b}){dances.aallot(p,{b});arms(p,1.4,.9,.5);p.alf+=.6*S(b/2);p.arf+=.6*S(b/2+.5);p.alo+=.4*C(b/2);p.aro+=.4*C(b/2+.5)}
 };
-export const moves={...idles,...talks,...dances,...chores};
+export const moves={...idles,...talks,...dances,...chores,kuva(p){arms(p,.06,.13,.22)}}; // kuva: suorassa ja katse eteen muotokuvaa varten
 const GRIP=new Set(['kuvaa','tahtaa','heitto','pari','pari2']); // kädet ovat varatut: oma esine ei ohjaa niitä
 const HOLD={tuoppi:[.24,.12,1.33],kuppi:[.30,.05,1.28],puhelin:[.36,.02,1.35],kirje:[.2,.1,1.2],kori:[.12,.26,1.36],keppi:[.18,.16,1.30],onki:[.30,.10,.62],harava:[.35,.12,1.5],luuta:[.35,.12,1.5],lapio:[.35,.12,1.5],kauha:[.2,.15,1.3],sieni:[.4,.08,1.25],laulukirja:[.45,-.05,1.25],mikki:[.55,.02,1.75],lankakerä:[.3,0,1.35],vihta:[.2,.2,1.2]};
 
@@ -200,5 +206,7 @@ export function mover(body,m,r){
    Q.turn=P.turn+Math.atan2(sin(Q.turn-P.turn),cos(Q.turn-P.turn));for(const i of KEYS)O[i]=lerp(Q[i],P[i],w);apply(O);dangle(dt,O);last=O}
   else{old=null;apply(P);dangle(dt,P);last=P}
  }
- return {step,play,reach,lift(n,s=0){up=n;sway=s},get motion(){return now?.name},get pose(){return last},get cycle(){return x.c},dance};
+ // Ilme valokuvaa varten: silmät kiinni tai suu puheasennossa ('A','E','O').
+ function face(eyes,s=''){bone.lids.rotation.x=eyes?(1/(r.eyes?.sleepy??.42)-1)/shut*close:0;bone.mouth.scale.setScalar(s?0:1);for(const n of SUU)bone['suu'+n].scale.setScalar(n===s?1:0);said=null}
+ return {step,play,reach,face,lift(n,s=0){up=n;sway=s},get motion(){return now?.name},get pose(){return last},get cycle(){return x.c},dance};
 }

@@ -2,7 +2,7 @@
 // Resepti (olio) → vartalo, kasvot, karvat, vaatteet, päähine ja tavarat. Liikkeet ovat moves.js:ssä, valmiit henkilöt folk-cast.js:ssä.
 // Mitat metreinä, kasvot kohti +z, vasen käsi +x. Väri uv(c) hehkuu UV-valossa, lit(c) aina.
 import * as T from './lib/three.module.js';
-import {geo as full,seeded} from './astra-kit.js';
+import {geo as full,seeded,dense} from './astra-kit.js';
 import {uv,lit,tone,blend,ink,RAIN,sew,wake,freeze,keep,drop} from './puppet.js';
 import {mover} from './moves.js';
 
@@ -55,8 +55,10 @@ export function measure(r){
 
 let base=1,fine=1; // 1 = tarkka, .7 = puhelin, .45 = monistettava takarivi
 export const setFine=k=>{if(k!==.45)base=k;fine=k},gauge=()=>base;
-const rough=()=>fine<.6,few=n=>rough()?max(4,Math.ceil(n*.5)):n;
-const geo={box:full.box,ball:(d=1)=>full.ball(rough()?max(0,d-1):d),cyl:(t,n=8)=>full.cyl(t,few(n)),ring:(r,n=16,arc)=>full.ring(r,few(n),arc),disc:(n=16)=>full.disc(few(n)),dome:(n=9)=>full.dome(few(n))};
+const rough=()=>fine<.6,hd=()=>dense.k>1,few=n=>rough()?max(4,Math.ceil(n*.5)):Math.round(n*dense.k);
+// Lähikuva: sama hahmo tiheämmällä verkolla (muotokuvat, proto3d/kuvaamo.js).
+export function closeUp(make){const k=dense.k,f=fine;dense.k=2;fine=1;try{return make()}finally{dense.k=k;fine=f}}
+const geo={box:full.box,ball:(d=1)=>full.ball(rough()?max(0,d-1):hd()?min(4,d+2):d),cyl:(t,n=8)=>full.cyl(t,n<7&&!rough()?n:few(n)),ring:(r,n=16,arc)=>full.ring(r,few(n),arc,hd()?10:5),disc:(n=16)=>full.disc(few(n)),dome:(n=9)=>full.dome(few(n),hd()?10:4)};
 const GROW=1.12; // kylän ovet ja talot on mitoitettu vähän isommalle väelle
 const loft=(k,ring,nu,nv,color,a=0,b=1)=>k.sheet(max(6,Math.round(nu*fine)),rough()?max(1,Math.ceil(nv*.5)):nv,(u,v)=>{const [x,y,z,rx,rz]=ring(v),p=TAU*(a+(b-a)*u);return[x+rx*sin(p),y,z+rz*cos(p)]},color);
 
@@ -102,7 +104,7 @@ function limbs(on,r,m){
   const S=s>0?'L':'R',x=s*m.sx,elbow=m.sy-m.up,wrist=elbow-m.fore,len=m.up+m.fore,k=on((_,y)=>y>elbow+.09?['arm'+S,'chest',step(m.sy-.02,m.sy+.09,y)*.35]:['arm'+S,'fore'+S,step(elbow+.05,elbow-.05,y)]);
   const hiha=r.top.sleeve??(r.top.type==='liivi'||r.top.type==='haalari'?.42:t.hiha),base=r.top.type==='liivi'?r.top.under||0xe9e4d6:r.top.type==='haalari'?r.top.colors[0]:r.top.colors[0],loose=t.puff;
   const col=plainArm&&r.top.type!=='liivi'?ink(k,r.top.pattern,r.top.colors,r.seed+s+1,(u,v)=>[u*.45+.28,1-v*(cuff?1.05:.5)]):base,plain=typeof base==='number'?base:0,cuff=hiha>.9;
-  loft(k,v=>[x,m.sy+.045-v*(len+.045),0,q*lerp(.056,.036,v),q*lerp(.056,.036,v)],9,10,skin);
+  loft(k,v=>{const w=q*lerp(.056,.036,v)*(hiha>0&&v<.2?.72:1);return[x,m.sy+.045-v*(len+.045),0,w,w]},9,10,skin);
   if(hiha>0){
    loft(k,v=>{const w=(v<.01?.3:1)*q*(lerp(.066,cuff?.056:.062,v)*(.55+.45*loose))+(cuff?.012*sin(PI*min(1,v*1.02)):0)+(v>.94&&cuff?-.008:0);return[x,m.sy+(v<.01?.066:.055)-v*(len*hiha+.05),0,w,w*1.04]},11,cuff?12:8,(u,v)=>cuff&&v>.92?tone(plain,.76):col);
    on('arm'+S).put(geo.ball(1),plain,x-s*.014,m.sy+.004,0,[q*.064*(.55+.45*loose),q*.066,q*.066*(.55+.45*loose)]);
@@ -150,7 +152,7 @@ function head(on,r,m){
   x*=f.w*(1-f.j*low**1.4);z*=1-.10*low+(z<0?.05*(1-low):0);return[x*R*k,cy+y*R*f.l*k,cz+z*R*k]};
  const spot=surf,skinAt=(p,t)=>{const y=cos(t),x=sin(t)*sin(p);return surf(p,t,1,.10*hump(x,y,.37,.07/f.l,.21,.17)+.028*hump(x,y,0,-.63,.26,.055)+.03*hump(x,y,.84,.22,.18,.3))};
  // Piste kasvojen pinnalla: x sivulle ja y ylös pään säteinä.
- const on2=(x,y,k=1)=>{const c=max(-.99,min(.99,y/f.l)),t=Math.acos(c),low=max(0,-c),q=max(-.99,min(.99,x/(sin(t)*f.w*(1-f.j*low**1.4))));return surf(Math.asin(q),t,k)};
+ const on2=(x,y,k=1)=>{const c=max(-.99,min(.99,y/f.l)),t=Math.acos(c),low=max(0,-c),q=max(-.99,min(.99,x/(sin(t)*f.w*(1-f.j*low**1.4))));return surf(Math.asin(q),t,k)};on2.R=R;
  const h=on('head'),stubble=r.beard?.type==='sänki',blush=.20+.35*(r.rosy??.26);
  // Verkko on tihein kasvojen kohdalla, sauma jää takaraivolle.
  h.sheet(Math.round(28*fine),Math.max(9,Math.round(19*fine)),(u,v)=>{const w=2*u-1;return skinAt(PI*(.52*w+.48*w*w*w),.02+v*(PI-.02))},(u,v,x,y,z)=>{
@@ -184,13 +186,25 @@ function head(on,r,m){
  }
  // Nenä on hahmon ryhti: selkä, kärki ja sieraimet samasta pinnasta.
  {const N=NOSE[r.nose]||NOSE.peruna,rosy=r.rosy??.26,prof=v=>(lerp(N.h0*step(0,.22,v),0,step(.45,.95,v))+N.h*Math.exp(-(((v-N.t)/N.s)**2)))*sqrt(max(0,1-step(.80,1,v)**2)),wide=v=>lerp(N.w0,N.w,step(.22,N.t+.08,v))*(v>.86?sqrt(max(.02,1-((v-.86)/.14)**2)):1);
-  h.sheet(hi?12:6,hi?11:5,(u,v)=>{const a=(u-.5)*PI,y=lerp(N.a,N.b,v),x=wide(v)*sin(a),q=prof(v),wing=.035*N.w/.18*Math.exp(-(((v-.84)/.10)**2))*max(0,abs(sin(a))-.55)*2.2,p=on2(x+Math.sign(x)*wing,y-(N.sag||0)*step(.35,.8,v)*max(0,cos(a)),.985);p[2]+=R*q*max(0,cos(a))**.72;return p},(u,v)=>blend(skin,red,(.08+rosy)*step(.22,.72,v)*(.35+.65*sin(u*PI))),hi);
-  if(hi)for(const s of[-1,1]){const p=on2(s*N.w*.44,lerp(N.a,N.b,.93)-(N.sag||0)*.7,1);h.put(geo.ball(0),tone(blend(skin,red,.3),.38),p[0],p[1],p[2]+R*prof(.86)*.62,[R*.032,R*.017,R*.042])}}
+  if(hi)nose(h,r,on2,rosy);
+  else h.sheet(6,5,(u,v)=>{const a=(u-.5)*PI,y=lerp(N.a,N.b,v),x=wide(v)*sin(a),q=prof(v),wing=.035*N.w/.18*Math.exp(-(((v-.84)/.10)**2))*max(0,abs(sin(a))-.55)*2.2,p=on2(x+Math.sign(x)*wing,y-(N.sag||0)*step(.35,.8,v)*max(0,cos(a)),.985);p[2]+=R*q*max(0,cos(a))**.72;return p},(u,v)=>blend(skin,red,(.08+rosy)*step(.22,.72,v)*(.35+.65*sin(u*PI))))}
  mouth(on,r,on2,hi);
  if(old&&hi)for(const s of[-1,1])h.tube(tone(skin,.80),[on2(s*.25,-.17,1.008),on2(s*.36,-.30,1.010),on2(s*.40,-.46,1.006)],.0032,.0024,3,5);
  if(r.freckles)for(let i=0;i<10;i++){const s=i%2?1:-1,p=on2(s*(.34+.085*(i>>1)),-.13-.055*((i>>1)*2%3)-.02*(i%2),1.012);h.put(geo.ball(0),blend(skin,0x9a4a22,.5),...p,[.0068,.0068,.004])}
  if(r.paint)for(const s of[-1,1])for(let i=0;i<3;i++){const b=spot(s*(.62+.12*i),PI*(.56+.035*i),1.02);h.put(geo.ball(0),uv(RAIN[(i*2+(s>0?1:4))%7]),...b,.016-.002*i)}
  hair(on,r,m,surf);beard(on,r,m,surf);
+}
+// Nenä lähempää: selkä, pyöreä kärki, sieraimet ja niiden siivet savipalloina.
+// tip = kärjen korkeus, r = kärjen säteet, out = kärjen etäisyys kasvoista, w = siiven [säde, sivulle], b = selän [paksuus, kohouma]. Mitat pään säteinä.
+const CLAY={peruna:{tip:-.150,r:[.150,.135,.150],out:.115,w:[.078,.125],b:[.075,.04]},pitkä:{tip:-.205,r:[.108,.125,.150],out:.235,w:[.062,.098],b:[.070,.13]},nappi:{tip:-.120,r:[.098,.086,.095],out:.075,w:[.045,.080],b:[.050,.015]},koukku:{tip:-.225,r:[.098,.140,.125],out:.150,w:[.060,.098],b:[.080,.20]},leveä:{tip:-.150,r:[.150,.118,.135],out:.090,w:[.098,.165],b:[.090,.04]}};
+function nose(h,r,on2,rosy){
+ const N=CLAY[r.nose]||CLAY.peruna,{skin}=r,R=on2.R,red=0xe8584a,warm=blend(skin,red,.10+rosy*.62);
+ const blob=(x,y,out,rx,ry,rz,top,low)=>{const p=on2(x,y,1);h.sheet(12,9,(u,v)=>{const a=u*TAU,t=PI*v;return[p[0]+R*rx*sin(t)*sin(a),p[1]+R*ry*cos(t),p[2]+R*(out+rz*sin(t)*cos(a))]},(u,v)=>blend(top,low,step(.15,.62,v)),true)};
+ const [b,hump]=N.b,B=[[0,.13,-.02],[0,.02,hump*.62],[0,lerp(.02,N.tip,.55),lerp(hump,N.out,.5)],[0,N.tip+.02,N.out]].map(([x,y,o])=>{const p=on2(x,y,1);return new T.Vector3(p[0],p[1],p[2]+R*o)}),c=new T.CatmullRomCurve3(B);
+ h.sheet(10,8,(u,v)=>{const p=c.getPoint(v),a=u*TAU,w=R*lerp(b*.9,N.r[0]*.80,step(.1,1,v));return[p.x+w*sin(a),p.y+w*.35*cos(a),p.z+w*.72*cos(a)-R*.03]},(u,v)=>blend(skin,warm,step(.45,1,v)),true);
+ blob(0,N.tip,N.out,...N.r,blend(skin,warm,.55),warm);
+ for(const s of[-1,1]){const [w,x]=N.w;blob(s*x,N.tip-N.r[1]*.30,N.out*.32,w,w*.86,w*1.05,blend(skin,warm,.4),warm);
+  const p=on2(s*x*.62,N.tip-N.r[1]*.86,1);h.put(geo.ball(1),tone(warm,.42),p[0],p[1],p[2]+R*N.out*.62,[R*.034,R*.018,R*.045])}
 }
 // ---- suut: litteitä, selvärajaisia muotoja kasvojen pinnassa kuin leikkaa–liimaa-animaatiossa. Puhe vaihtaa muotoa napsahtaen (moves.js).
 // Muoto: w puolileveys, up ja dn suuaukon ylä- ja alareuna (x = −1…1), top ja low hampaiden korkeus, kieli = kielen korkeus. Mitat pään säteinä.
@@ -232,22 +246,31 @@ function mouth(on,r,on2,hi){
  }
  if(hi)for(const [n,s] of Object.entries(SPEAK))open(on('suu'+n),s);
 }
+// Suortuva: litteä, suippeneva kaistale pisteiden kautta. Leveä puoli seuraa päätä, ja hiuskuosi kulkee pituussuuntaan.
+function lock(k,m,pts,w0,w1,color,{flat=.42,n=6,steps=pts.length*2,tip=.55}={}){
+ const cu=new T.CatmullRomCurve3(pts.map(p=>new T.Vector3(...p))),memo=new Map(),T0=new T.Vector3();
+ const frame=v=>{let f=memo.get(v);if(f)return f;const p=cu.getPoint(v),o=new T.Vector3(p.x,(p.y-m.cy)*.7,p.z-m.cz);cu.getTangent(v,T0);o.addScaledVector(T0,-o.dot(T0));if(o.lengthSq()<1e-8)o.set(0,0,1);o.normalize();
+  const w=lerp(w0,w1,v)*sqrt(min(1,.12+v*9))*(v>tip?sqrt(max(.0004,1-((v-tip)/(1-tip))**2)):1);memo.set(v,f=[p,o,new T.Vector3().crossVectors(T0,o),w]);return f};
+ k.sheet(rough()?5:n,rough()?max(2,steps>>1):steps,(u,v)=>{const [p,o,s,w]=frame(v),a=u*TAU,c=cos(a)*w,q=sin(a)*w*flat;return[p.x+s.x*c+o.x*q,p.y+s.y*c+o.y*q,p.z+s.z*c+o.z*q]},color);
+}
 const covers=t=>t&&!['band','otsalamppu','sarvet','crown'].includes(t);
 function hair(on,r,m,surf){
- const {R,cy,cz}=m,h=on('head'),c=r.hair.color,s2=r.hair.second,style=r.hair.type,hat=covers(r.hat?.type),rnd=seeded(r.seed*7+11),strand=(u,k=26)=>{const i=floor(u*k);return s2&&i%4===0?s2:tone(c,.86+.07*((i*7)%4))},comb=k=>ink(k,'hius',[c,c,s2??c],r.seed);
+ const {R,cy,cz}=m,h=on('head'),c=r.hair.color,s2=r.hair.second,style=r.hair.type,hat=covers(r.hat?.type),rnd=seeded(r.seed*7+11),strand=(u,k=26)=>{const i=floor(u*k);return s2&&i%4===0?s2:tone(c,.86+.07*((i*7)%4))},comb=k=>ink(k,'hius',[c,c,s2??c],r.seed);let turnI=0;const curl=(k,pts,w0,w1,o)=>{const i=turnI++,own=s2&&i%4===1?s2:tone(c,.9+.07*(i*7%4)),l=ink(k,'hius',[own,own,own],r.seed+i,(u,v)=>[u*.32,v]);lock(k,m,pts,w0,w1,l,o)};
  if(r.hat?.type==='huivi'||r.hat?.type==='huppu'&&style!=='long')return;
  // Hiusraja: edessä f, sivulla d, takana b (osuus päälaelta leukaan).
  const cap=(f,d,b,puff,color,jag=0)=>{const q=comb(h);return h.sheet(Math.round(26*fine),7,(u,v)=>{const p=u*TAU,q=cos(p),line=(q>0?lerp(d,f,q**.7):lerp(d,b,(-q)**.8))*PI+(v>=1?jag*((Math.round(u*26)%2)-.5):0);return surf(p,hat?.55+v*(line-.55):.01+v*line,1.05+puff*(hat?.25:1)*(.5+.5*cos(v*2.2)))},color||q)};
  const lag=on((x,y)=>['head','tail',step(cy-R*.25,cy-R*1.5,y)]);
  // Verho: hiukset kulmasta a kulmaan b, pituus l, leveneminen w.
- const veil=(a,b,l,w,from=.5,color,r0=1.09)=>{const ck=comb(lag);return lag.sheet(Math.round(18*fine),7,(u,v)=>{const p=lerp(a,b,u),[x,y,z]=surf(p,PI*from,r0),q=v*l,back=max(0,-cos(p));return[x*(1+w*v)+.012*sin(u*40)*v,y-q,z*(1+w*.5*v)-back*.05*sin(v*PI*.6)]},color||ck)};
+ const veil=(a,b,l,w,from=.5,color,r0=1.09)=>{const ck=comb(lag);return lag.sheet(Math.round(18*fine),7,(u,v)=>{const p=lerp(a,b,u),[x,y,z]=surf(p,PI*from,r0),q=v*l*(1-.55*abs(u*2-1)**5)-.02*v*sin(u*23),back=max(0,-cos(p));return[x*(1+w*v)+.012*sin(u*40)*v,y-q,z*(1+w*.5*v)-back*.05*sin(v*PI*.6)]},color||ck)};
  if(style==='bald'||style==='munkki'){if(style==='munkki'||r.old){h.sheet(20,3,(u,v)=>surf(lerp(.32,.68,u)*TAU,PI*lerp(.44,.68,v),1.06+.04*sin(v*PI)),u=>strand(u,20))}h.put(geo.ball(0),lit(blend(r.skin,0xffffff,.6)),R*.3,cy+R*.86,cz+R*.36,[.02,.012,.02]);return}
  if(style==='siili'){cap(.27,.5,.66,-.02,()=>blend(r.skin,c,.72));return}
- if(style==='short'||style==='pystö'){cap(.25,.5,.68,.05,0,.16);if(!hat){const n=style==='pystö'?15:6;for(let i=0;i<n;i++){const p=style==='pystö'?i*2.4:(i-2.5)*.27,t=style==='pystö'?.12+.62*sqrt(i/n):.62,[x,y,z]=surf(p,t,1.02),q=style==='pystö'?.15:.085;h.beam(strand(i/6,6),[x,y,z],style==='pystö'?[x*1.45,y+q,cz+(z-cz)*1.45]:[x*1.05+.03,y+.045,z+.05],.042,.1,5)}}}
- if(style==='slicked'){cap(.24,.48,.72,.09);if(!hat)for(let i=0;i<5;i++){const x=(i-2)*R*.3;h.tube(strand(i/5,5),[[x,cy+R*.86,cz+R*.5],[x*1.05,cy+R*1.2,cz],[x*.9,cy+R*.75,cz-R*.95],[x*.7,cy-R*.35,cz-R*1.12]],.036,.02,5,7)}}
- if(style==='long'){const l=r.hair.length||.42;cap(.21,.46,.72,.09);veil(.175*TAU,.825*TAU,l,.16,.40);veil(.27*TAU,.73*TAU,l*.8,.26,.42,0,1.17);for(const s of[-1,1])lag.tube(strand(.3,9),[...hat?[]:[surf(s*.55,PI*.17,1.12),surf(s*.98,PI*.36,1.13)],surf(s*1.18,PI*.6,1.16),[s*R*1.06,cy-R*.5-l*.45,cz+R*.42],[s*R*.94,cy-R*.4-l*.85,cz+R*.36]],.044,.014,6,9)}
+ if(style==='short'||style==='pystö'){cap(.25,.5,.68,.05,0,.16);if(!hat){
+  if(style==='pystö')for(let i=0;i<17;i++){const p=i*2.4,t=.10+.70*sqrt(i/17),[x,y,z]=surf(p,t,1.0),[a,b,d]=surf(p,t*.96,1.24);curl(h,[[x,y,z],[a,b+.02,d],[x*1.55,y+.17-.05*t,cz+(z-cz)*1.5]],.046,.010,{flat:.7,tip:.7})}
+  else for(let i=0;i<7;i++){const p=(i-3)*.25,j=i%2;curl(h,[surf(p*.55-.10,.12,1.07),surf(p*.9,.46,1.19+.02*j),surf(p+.10,.80+.05*j,1.12),surf(p+.17,.93+.06*j,1.07)],.056,.020,{flat:.5})}}}
+ if(style==='slicked'){cap(.24,.48,.72,.09);if(!hat)for(let i=0;i<7;i++){const x=(i-3)*R*.23,j=i%2*.03;curl(h,[[x*.95,cy+R*.82,cz+R*.62],[x*1.05,cy+R*(1.16+j),cz+R*.12],[x*.95,cy+R*.80,cz-R*.92],[x*.75,cy-R*.38,cz-R*1.12]],.050,.024,{flat:.5,steps:8})}}
+ if(style==='long'){const l=r.hair.length||.42;cap(.21,.46,.72,.09);veil(.175*TAU,.825*TAU,l,.16,.40);veil(.27*TAU,.73*TAU,l*.8,.26,.42,0,1.17);for(const s of[-1,1]){curl(lag,[...hat?[]:[surf(s*.16,PI*.06,1.09),surf(s*.70,PI*.23,1.14),surf(s*1.06,PI*.40,1.15)],surf(s*1.22,PI*.6,1.17),[s*R*1.07,cy-R*.5-l*.42,cz+R*.44],[s*R*.90,cy-R*.4-l*.86,cz+R*.42]],.060,.026,{flat:.40,steps:hat?6:9});curl(lag,[...hat?[]:[surf(s*.40,PI*.05,1.10),surf(s*1.05,PI*.24,1.16)],surf(s*1.42,PI*.5,1.19),[s*R*1.22,cy-R*.4-l*.40,cz+R*.16],[s*R*1.12,cy-R*.4-l*.95,cz+R*.18]],.066,.022,{flat:.36,steps:hat?5:8})}}
  if(style==='bob'){cap(.26,.5,.7,.09);veil(.17*TAU,.83*TAU,.17,.04,.40);h.sheet(12,3,(u,v)=>surf(lerp(-1.05,1.05,u),PI*lerp(.16,.385+.015*cos(u*26),v),1.12+.03*sin(v*PI)),comb(h))}
- if(style==='mullet'){cap(.26,.44,.6,.07,0,.12);veil(.33*TAU,.67*TAU,r.hair.length||.30,.22,.52);if(!hat)for(let i=0;i<5;i++){const [x,y,z]=surf((i-2)*.3,.6,1.04);h.beam(strand(i/5,5),[x,y,z],[x*1.1,y+.07,z+.035],.045,.15,5)}}
+ if(style==='mullet'){cap(.26,.44,.6,.07,0,.12);veil(.33*TAU,.67*TAU,r.hair.length||.30,.22,.52);if(!hat)for(let i=0;i<7;i++){const p=(i-3)*.24,j=i%2;curl(h,[surf(p,.80,1.03),surf(p*.95,.60,1.22+.04*j),surf(p*.85+.06,.30,1.30+.05*j),surf(p*.7+.10,.05,1.22)],.050,.014,{flat:.6})}}
  if(style==='mohawk'){cap(.3,.44,.6,-.03,()=>blend(r.skin,c,.35));if(!hat)for(let i=0;i<9;i++){const t=-.95+i*.33,q=[0,cy+cos(t)*R*1.0,cz-sin(t)*R*1.0],l=.20*(1-.05*abs(i-3));h.put(geo.cyl(.08,4),i%2?uv(c):uv(s2||tone(c,1.25)),0,q[1]+cos(t)*l*.42,q[2]-sin(t)*l*.42,[.032,l,.062],-t)}
   veil(.44*TAU,.56*TAU,.16,.1,.55)}
  if(style==='pigtails'){cap(.24,.52,.74,.04);h.beam(tone(c,.7),[0,cy+R*1.05,cz+R*.3],[0,cy+R*.6,cz-R*.95],.008,1,4);for(const s of[-1,1])for(let i=0;i<7;i++){const y=cy-R*.35-i*.052,g=1-i*.06;lag.put(geo.ball(1),i===5?uv(r.hair.tie||0xf0509a):strand(i/7,7),s*(R*1.02+.012*(i%2?1:-1)),y,cz-R*.12+.02*i*.4,[.045*g,.036,.042*g])}}
@@ -261,7 +284,7 @@ function hair(on,r,m,surf){
 function beard(on,r,m,surf){
  const b=r.beard;if(!b)return;const {R,cy,cz}=m,h=on('head'),c=b.color,fur=k=>ink(k,'hius',[c,c,c],r.seed),col=u=>tone(c,.84+.1*((floor(u*17)*5)%4)),t=b.type;
  const jaw=(lift,puff,w=1.75)=>h.sheet(Math.round(16*fine),6,(u,v)=>{const p=lerp(-w,w,u),side=(abs(p)/w)**1.5,from=lerp(.69,.47,side);return surf(p,PI*lerp(from,lift,v),1.03+puff*sin(PI*min(1,.15+v*.9)))},fur(h));
- const tash=(w,l,d)=>{for(const s of[-1,1])h.tube(col(.3),[[0,cy-R*.27,cz+R*1.0],[s*R*w*.55,cy-R*.30,cz+R*.99],[s*R*w,cy-R*.36-d*.5,cz+R*.84],[s*R*(w+l),cy-R*.34-d,cz+R*.72]],.03*(b.size||1),.008,6,6)};
+ const tash=(w,l,d)=>{for(const s of[-1,1])lock(h,m,[[0,cy-R*.27,cz+R*1.0],[s*R*w*.55,cy-R*.30,cz+R*.99],[s*R*w,cy-R*.36-d*.5,cz+R*.84],[s*R*(w+l),cy-R*.34-d,cz+R*.72]],.036*(b.size||1),.012,ink(h,'hius',[c,c,c],r.seed+s,(u,v)=>[u*.3,v]),{flat:.72,tip:.7,steps:8})};
  if(t==='lyhyt'){jaw(.93,.06);tash(.3,.08,.02)}
  if(t==='viikset')tash(.36,.22,-.035);
  if(b.tupsu)h.put(geo.ball(1),c,0,cy-R*.80,cz+R*.86,[R*.09,R*.10,R*.06]);
@@ -270,7 +293,7 @@ function beard(on,r,m,surf){
  if(t==='pitkä'||t==='letti'){
   jaw(.95,.10);tash(.34,.14,.03);const l=b.length||.30,braid=t==='letti',k=on((x,y)=>['head','chin',step(cy-R*.7,cy-R*1.25,y)]);
   if(braid)for(const s of l>.36?[-1,1]:[0])for(let i=0;i<7;i++){const g=1-i*.09;k.put(geo.ball(1),i===5?uv(0x4fe0d0):col(i/7),s*R*.28+.012*(i%2?1:-1),cy-R*.95-i*l*.14,cz+R*(.72+.03*i),[.056*g,.036,.046*g])}
-  else k.sheet(14,6,(u,v)=>{const p=lerp(-1.25,1.25,u),[x,y,z]=surf(p,PI*.78,1.12);return[x*(1.18-.75*v**1.6),y-v*l*(1-.35*abs(u*2-1)**2),z+.02*sin(v*PI)-.02*v+.012*sin(u*44)*v]},fur(k));
+  else k.sheet(16,8,(u,v)=>{const p=lerp(-1.3,1.3,u),q=step(0,.24,v),w=max(0,v-.06)/.94,[x,y,z]=surf(p,PI*lerp(.72,.78,q),1.0+.12*q);return[x*(1+.16*q-.73*w**1.6),y-w*l*(1-.35*abs(u*2-1)**2),z+.02*sin(v*PI)-.02*v+.012*sin(u*44)*v]},fur(k));
  }
 }
 
@@ -283,7 +306,7 @@ function crownwear(on,r,m){
    h.put(geo.cyl(.93,18),tone(c,.85),0,Y+.005,cz,[q*1.62,.022,q*1.62],.06);on('tip').put(geo.ball(1),lit(0xffd84a),-.14,Y+.41,cz-.13,.036);break;
   case'tonttu':if(o.piippa){bend([[0,Y,cz],[0,Y+.20,cz],[.015,Y+.38,cz-.03],[.05,Y+.54,cz-.10]],q*1.03,10,(u,v)=>v<.10?b:c);break}bend([[0,Y,cz],[0,Y+.16,cz],[.05,Y+.28,cz-.08],[.12,Y+.2,cz-.22]],q*1.03,8,(u,v)=>v<.14?0xf6efe0:c);on('tip').put(geo.ball(1),0xf6efe0,.12,Y+.19,cz-.23,.05);break;
   case'beanie':h.sheet(18,6,(u,v)=>{const t=PI*.5*(1-v),a=u*TAU;return[q*1.02*sin(t)*sin(a),Y+q*(.98)*cos(t)*(1+.06*v),cz-.012+q*1.04*sin(t)*cos(a)]},(u,v)=>floor(v*6)===2?b:floor(v*6)===3&&floor(u*18)%2?b:c);loft(h,v=>[0,Y-.045+.085*v,cz-.008,q*1.06,q*1.08],18,1,u=>floor(u*36)%2?tone(c,.8):tone(c,.95));if(o.pom!==0){const p=on('tip');for(let i=0;i<7;i++)p.put(geo.ball(1),i%2?b:tone(b,1.2),.035*sin(i*2.4),Y+q*1.12+.02*cos(i*1.7),cz+.035*cos(i*2.4),.042)}break;
-  case'cap':h.put(geo.dome(14),(x,y,z)=>tone(o.palat?o.palat[floor((atan2(x,z-cz)+PI)/TAU*12)%o.palat.length]:c,.93+.1*(floor((atan2(x,z-cz)+PI)/TAU*6+.5)%2)),0,Y-.01,cz-.01,[q*1.03,q*.86,q*1.05]);h.put(geo.ball(1),b,0,Y+q*.32,cz+(o.back?-1:1)*q*.93,[q*.27,q*.21,q*.10],o.back?.35:-.35);{const back=o.back?-1:1;h.put(geo.cyl(.92,14),tone(c,.66),0,Y+.004,cz+back*q*.92,[q*.74,.02,q*.72],back*.14)}h.put(geo.ball(0),b,0,Y+q*.85,cz,.018);break;
+  case'cap':h.put(geo.dome(14),(x,y,z)=>tone(o.palat?o.palat[floor((atan2(x,z-cz)+PI)/TAU*12)%o.palat.length]:c,.93+.1*(floor((atan2(x,z-cz)+PI)/TAU*6+.5)%2)),0,Y-.01,cz-.01,[q*1.03,q*.86,q*1.05]);h.put(geo.ball(1),b,0,Y+q*.32,cz+(o.back?-1:1)*q*.93,[q*.27,q*.21,q*.10],o.back?.35:-.35);{const back=o.back?-1:1;h.sheet(14,8,(u,v)=>{const a=lerp(-1.12,1.12,u),w=v<.5?v*2:2-v*2,k=1.0+.66*w*sqrt(max(0,cos(a*1.28)));return[back*sin(a)*q*1.01*(1+(k-1)*.35),Y+.022-q*(.13*w+.20*sin(a)**2)-(v>.5?.016:0),cz+back*cos(a)*q*1.03*k]},(u,v)=>tone(c,v>.5?.5:.78),true)}h.put(geo.ball(0),b,0,Y+q*.85,cz,.018);break;
   case'sauna':h.put(geo.cyl(1,18),tone(c,.9),0,Y-.008,cz,[q*1.42,.02,q*1.42]);h.sheet(16,6,(u,v)=>{const a=u*TAU,w=q*(1.02-.28*v-(v>.8?.55*(v-.8)*5*.6:0));return[w*sin(a),Y+v*.24,cz+w*cos(a)]},(u,v)=>floor(v*6)===1?b:c);h.put(geo.ring(.2,8),b,0,Y+.25,cz,.03);break;
   case'fur':h.put(geo.dome(12),c,0,Y+.02,cz-.01,[q*1.03,q*.95,q*1.05]);for(let i=0;i<13;i++){const a=(i/12-.5)*2.1;h.put(geo.ball(1),tone(b,.9+.12*(i%3)),q*1.04*sin(a),Y+.055,cz+q*1.04*cos(a),[.05,.075,.045])}for(const s of[-1,1]){h.put(geo.ball(1),b,s*q*1.02,Y-.085,cz-.01,[.045,.15,.10]);h.beam(tone(c,.6),[s*q,Y-.2,cz],[s*q*.93,Y-.3,cz+.03],.006,1,3)}break;
   case'band':h.put(geo.ring(.075,24),uv(c),0,Y+.02,cz,[q*.93,q*.95,.36],PI/2-.12);for(let i=0;i<8;i++){const a=i*TAU/8;h.put(geo.ball(0),i%2?0xfff4d8:uv(b),q*1.0*sin(a),Y+.02+.02*cos(a),cz+q*1.02*cos(a),.017)}on('tail').beam(c,[R*.1,cy+R*.3,cz-R*1.12],[R*.32,cy-R*.6,cz-R*1.25],.022,.5,4);if(o.feather)for(let i=0;i<2;i++)for(let j=0;j<4;j++){const v=j*.085,x=-q*.72-i*.05;h.put(geo.box,j===3?0x2a1a20:i?0xd8502c:0xfff4e0,x-v*(.35+.3*i),Y+.09+v,cz-q*.55,[.012,.09,.075*(1-.18*j)],0,.5,.35+.3*i)}break;
@@ -363,7 +386,7 @@ const fill=r=>({seed:1,body:'normi',skin:0xf2c9a0,face:'pyöreä',nose:'peruna',
  hair:{type:'short',color:0x7a4a1c,...r.hair},top:{type:'tee',pattern:'sileä',...r.top,colors:[0x7dff6a,0xfff4d8,0xffd84a].map((c,i)=>r.top?.colors?.[i]??c)},
  legs:{type:'suora',color:0x2a2a3a,pattern:'sileä',...r.legs},shoes:{type:'tossu',color:0xb8442f,...r.shoes}});
 export function tailor(recipe){
- const r=fill(recipe),key=recipeKey([r,fine]);
+ const r=fill(recipe),key=recipeKey([r,fine,dense.k]);
  if(cache.has(key))return cache.get(key);
  const m=measure(r),model=sew(m.bones,on=>{
   torso(on,r,m);limbs(on,r,m);head(on,r,m);crownwear(on,r,m);gear(on,r,m);
@@ -379,7 +402,7 @@ export function tailor(recipe){
 export function folk(recipe){
  const model=tailor(recipe),body=wake(model),{m}=model,r={...model.r,scale:model.r.scale*GROW},move=mover(body,m,r);
  model.users=(model.users||0)+1;body.root.scale.setScalar(r.scale);let gone=false;
- return {...move,root:body.root,mesh:body.mesh,bone:body.bone,recipe:r,feet:0,height:(m.cy+m.R*1.12)*r.scale,
+ return {...move,root:body.root,mesh:body.mesh,bone:body.bone,recipe:r,measures:m,feet:0,height:(m.cy+m.R*1.12)*r.scale,
   get cycle(){return move.cycle},get pose(){return move.pose},get motion(){return move.motion},
   dispose(){if(gone)return;gone=true;model.users--;body.dispose()}};
 }

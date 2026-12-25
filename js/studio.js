@@ -580,6 +580,9 @@ function stReuse(p,used){const old=new Set();
   if(!c){c=[];for(let o=0;o+16<=t.p.l0.length;o+=16){const s=stLeadStr(t.p,o);if(s)c.push(s)}stFpC.set(t,c)}c.forEach(s=>old.add(s))});
  return used.some(b=>{const s=stLeadStr(p,b*16);return s&&old.has(s)})?1:0}
 function stDiff(p,a,b){let d=0;for(const k in p){const r=p[k];if(Array.isArray(r))for(let i=0;i<16;i++)if((r[a*16+i]|0)!==(r[b*16+i]|0))d++}return d}
+// Laatu = sävellys × olosuhteet. Alle yhden kerroin laskee pisteitä suoraan. Yli yhden (laitteet, inspiraatio, kokemus) se hioo vain sitä, mitä sävellyksestä
+// puuttuu täydestä, joten arpanappi ei enää nouse loppupelissä yli 90:n (K95, testaajan huomio 18.12.).
+function stQ(raw,f){return Math.round(f<=1?raw*f:100-(100-raw)*Math.max(.5,1-(f-1)*1.2))}
 function gearSum(){return S.gear.synth+S.gear.mon+S.gear.fx}
 function scoreTrack(st){
  const V=stView(st),p=V.p,A=V.arr,n=A.length,w=(st.w==null?55:+st.w)/100,bpm=+st.bpm||148,I=stInfo(st),T={groove:[],bass:[],mel:[],weird:[],arr:[],mix:[]};
@@ -661,7 +664,7 @@ function scoreTrack(st){
   hy:cl(25+(padOn?20:0)+(1-patVar)*20+st01(ba)*25+(acidOn?10:0))};
  const hum=sum(m=>m.hum)/n>=3||I.sc==='hum',dark=/^(frd|fry|hm)$/.test(I.sc);
  const genre=vo<.5?LL('Hiljaisuus','Silence'):hum?LL('Humppatrance','Humppa trance'):attr.ou>=82?LL('Sekopääsaundi','Madhead sound'):bpm>=156&&attr.en>=70?LL('Rytinämetsä','Racket forest'):padOn&&bpm<=143?LL('Suosaundi','Bog sound'):attr.me>=75&&!dark?LL('Aamusaundi','Morning sound'):dark&&attr.ta>=70?LL('Yömetsäjytä','Night forest thump'):LL('Perussuomisaundi','Plain suomisaundi');
- return{raw:Math.round(raw),q:Math.round(Math.min(100,raw*f)),tips,parts,attr,genre,canned,reuse,mstD:Math.round(md*10)/10}}
+ return{raw:Math.round(raw),q:stQ(raw,f),tips,parts,attr,genre,canned,reuse,mstD:Math.round(md*10)/10}}
 // stXBonus: pieni laatubonus (enintään +3) Muuk 313 -suodinkäyristä ja EHON-kaiusta, kun niitä käytetään järkevästi
 function stXBonus(st,A,used,hasBass){let b=0;
  try{const f=st&&st.p&&st.p.fc;
@@ -1365,11 +1368,11 @@ function stAkTry(){if(!stAkOk())return false;
   ids.slice(0,2).forEach((id,k)=>{stAkCur={id,lv:a.snd[id]};try{stFire(id,t+k*d*3,d*2,I,0,1,null)}finally{stAkCur=null}});return ids.length>0}catch(e){stAkCur=null;return false}}
 function stAkBox(st){
  if(!stAkOk()){if(!(stIaOn()&&S&&S.ia&&S.ia.fxb))return'';
-  return'<div class="st-lk st-found">'+(typeof pxUrl==='function'&&pxUrl(52)?'<img alt="" src="'+esc(pxUrl(52))+'">':asIcon('echo-ripples',14)||'🔒')+' '+(S.jr&&S.jr.vst>=1?LL('Jörö tutkii laitetta…','Jörö is studying the device…'):LL('Rikkinäinen kaikulaite odottaa korjaajaa. Metsässä asuu kuulemma joku, joka osaa mallintaa sellaisen plugariksi.','A broken echo device is waiting for someone to fix it. Somebody in the forest is said to be able to model one as a plugin.'))+'</div>'}
+  return'<div class="st-lk st-found">'+'<img alt="" src="'+pxKuva('laitteet','akasha0')+'">'+' '+(S.jr&&S.jr.vst>=1?LL('Jörö tutkii laitetta…','Jörö is studying the device…'):LL('Rikkinäinen kaikulaite odottaa korjaajaa. Metsässä asuu kuulemma joku, joka osaa mallintaa sellaisen plugariksi.','A broken echo device is waiting for someone to fix it. Somebody in the forest is said to be able to model one as a plugin.'))+'</div>'}
  const a=stAkNorm(st.p.ak),I=stInfo(st),q=(f,v)=>f==='hp'||f==='lp'?stAkPos[f](v):Math.round(v*100);
  const kn=(lab,f,mx,tip)=>{const v=q(f,a[f]);return'<label class="ak-k" title="'+esc(tip)+'"><span class="ak-dial" style="--v:'+(v/mx).toFixed(3)+'"></span><b>'+lab+'</b><i id="stak'+f+'">'+stAkFmt(f,a[f])+'</i><input type="range" min="0" max="'+mx+'" value="'+v+'" oninput="stAkSet(\''+f+'\',this.value);stAkDial(this)"></label>'};
  const pre='<select onchange="if(this.value)stAkPreset(this.value);this.value=\'\'" title="'+esc(LL('Esiasetukset asettavat kaiun, lähetykset ja sektiot kerralla (Kumoa palauttaa).','Presets set the echo, sends and sections in one go (Undo restores).'))+'"><option value="">'+LL('Esiasetus…','Preset…')+'</option>'+Object.keys(ST_AKPRE).map(k=>'<option value="'+k+'" title="'+esc(ST_AKPRE[k].d)+'">'+esc(ST_AKPRE[k].n)+'</option>').join('')+'</select>';
- let h='<div class="st-box st-ak'+(a.on?' on':'')+'"><div class="ak-hd"><span class="ak-ttl">'+(typeof pxUrl==='function'&&pxUrl(53)?'<img alt="" src="'+esc(pxUrl(53))+'">':asIcon('echo-ripples',24)||'🔁')+' <span>'+'Emäs Akasha'/*nimi*/+'</span></span><small class="ak-sub">AE-7 · '+LL('Jörön mallinnus','modelled by Jörö')+'</small>'+
+ let h='<div class="st-box st-ak'+(a.on?' on':'')+'"><div class="ak-hd"><span class="ak-ttl">'+'<img alt="" src="'+pxKuva('laitteet','akasha')+'">'+' <span>'+'Emäs Akasha'/*nimi*/+'</span></span><small class="ak-sub">AE-7 · '+LL('Jörön mallinnus','modelled by Jörö')+'</small>'+
   '<button class="ak-pw'+(a.on?' on':'')+'" onclick="stAkSet(\'on\','+(a.on?0:1)+')" title="'+esc(LL('Kytke Akasha päälle tai pois','Switch Akasha on or off'))+'">'+(asIcon('plug',16)||'⏻')+' '+(a.on?LL('Päällä','On'):LL('Pois','Off'))+'</button></div>';
  h+='<div class="ak-bd"><div class="row">'+pre+'<label class="ak-iv">'+LL('Väli','Interval')+' <select onchange="stAkSet(\'iv\',this.value)" title="'+esc(LL('Viive on sidottu tempoon: 1/16 = yksi askel, T = trioli, 3/16 = pisteellinen 1/8','The delay is locked to the tempo: 1/16 = one step, T = triplet, 3/16 = dotted 1/8'))+'">'+ST_AKIV.map(x=>stOpt(x.s,x.n,a.iv===x.s)).join('')+'</select></label><button onclick="stAkTry()" title="'+esc(LL('Soita pari nuottia Akashan läpi','Play a couple of notes through Akasha'))+'">'+(asIcon('sound-on',16)||'🔊')+' '+LL('Kokeile','Try it')+'</button></div>';
  h+='<div class="ak-kg">'+kn(LL('Palaute','Feedback'),'fb',85,LL('Kuinka monta toistoa: enintään 85 % (suodattimet silmukassa, ei karkaa)','How many repeats: 85 % at most (filters in the loop, it cannot run away)'))+kn(LL('Ylipäästö','High-pass'),'hp',100,LL('Karsii toistoista bassoa joka kierroksella','Trims the bass from the repeats on every pass'))+kn(LL('Alipäästö','Low-pass'),'lp',100,LL('Himmentää toistot joka kierroksella: pienempi = tummempi','Darkens the repeats on every pass: lower = darker'))+
@@ -1611,11 +1614,11 @@ on('load',()=>{try{stop()}catch(e){}try{if(stDraftTimer)clearTimeout(stDraftTime
 // ---------- Laiterivi: LED-valot kertovat laitteiden tasot (huone: proto3d/daw.js) ----------
 function stRoom(){const g=typeof S==='object'&&S&&S.gear||{},nm=typeof GEARLV!=='undefined'?GEARLV:[],lv=k=>Math.max(0,Math.min(3,g[k]|0)),
   sample=ST&&stRecList().includes(ST.smp)?ST_SMP[ST.smp]:null,
-  icon=(n,ic)=>typeof pxUrl==='function'&&pxUrl(n)?'<img class="st-unit" src="'+esc(pxUrl(n))+'" alt="">':'<b>'+ic+'</b>',
-  mod=(n,ic,t,k)=>{const l=lv(k);return'<span class="st-mod" title="'+t+': '+esc(nm[l]||'')+'">'+icon(n,ic)+'<span>'+t+'</span>'+[0,1,2,3].map(i=>'<i class="led'+(i<=l?' lit':'')+'"></i>').join('')+'</span>'},
-  sp=(k,n,ic,t)=>stSpOk(k)?'<span class="st-mod" title="'+t+'">'+icon(n,ic)+'<span>'+t+'</span><i class="led lit sp"></i></span>':'';
- return'<div class="st-room'+(timer&&cur===ST?' play':'')+(typeof SETTINGS==='object'&&SETTINGS&&SETTINGS.reduceFx?' rfx':'')+'" id="stroom"><div class="st-rack">'+mod(44,'🎹',LL('Syntikka','Synth'),'synth')+mod(50,'🔈',LL('Monitorit','Monitors'),'mon')+mod(51,'🎛',LL('Efektilaatikko','Effects box'),'fx')+
-  (sample?'<span class="st-mod st-sample">'+icon(47,'🎙')+'<strong>'+esc(sample.n)+'</strong><i class="led lit sp"></i></span>':'')+sp('dm',46,'🥁',LL('Vanha rumpukone','Old drum machine'))+sp('muuk',45,'🌀','Muuk 313')+sp('ehon',54,'🔁','EHON')+sp('kangas',55,'🌅',LL('Kangastus','Mirage'))+stSticker()+stShelf()+'</div></div>'}
+  icon=n=>'<img class="st-unit" src="'+pxKuva('laitteet',n)+'" alt="">',
+  mod=(t,k)=>{const l=lv(k);return'<span class="st-mod" title="'+t+': '+esc(nm[l]||'')+'">'+icon(k+l)+'<span>'+t+'</span>'+[0,1,2,3].map(i=>'<i class="led'+(i<=l?' lit':'')+'"></i>').join('')+'</span>'},
+  sp=(k,t)=>stSpOk(k)?'<span class="st-mod" title="'+t+'">'+icon(k)+'<span>'+t+'</span><i class="led lit sp"></i></span>':'';
+ return'<div class="st-room'+(timer&&cur===ST?' play':'')+(typeof SETTINGS==='object'&&SETTINGS&&SETTINGS.reduceFx?' rfx':'')+'" id="stroom"><div class="st-rack">'+mod(LL('Syntikka','Synth'),'synth')+mod(LL('Monitorit','Monitors'),'mon')+mod(LL('Efektilaatikko','Effects box'),'fx')+
+  (sample?'<span class="st-mod st-sample">'+icon('sampler')+'<strong>'+esc(sample.n)+'</strong><i class="led lit sp"></i></span>':'')+sp('dm',LL('Vanha rumpukone','Old drum machine'))+sp('muuk','Muuk 313')+sp('ehon','EHON')+sp('kangas',LL('Kangastus','Mirage'))+stSticker()+stShelf()+'</div></div>'}
 function stRoomSync(){try{const e=$('stroom');if(!e||!e.classList)return;const on=!!(timer&&cur===ST);e.classList.toggle('play',on);if(on&&e.style&&e.style.setProperty)e.style.setProperty('--bd',(60/stBpm(ST)).toFixed(3)+'s')}catch(e){}}
 addCss('.st-room{position:relative;margin:4px 0;border:1px solid var(--line);border-radius:10px;overflow:hidden;pointer-events:none;background:#150f30}'+
  '.st-rack{display:flex;flex-wrap:wrap;gap:4px 10px;padding:3px 8px;background:#0d0a1e;border-top:1px solid var(--line);font-size:11px;color:var(--dim)}.st-mod{display:inline-flex;align-items:center;gap:2px}.st-mod b{font-size:12px;margin-right:2px}'+
@@ -1633,12 +1636,12 @@ addCss(`
 .st-room .st-px-room+.st-poster img,.st-room .st-px-room+.st-poster canvas{image-rendering:pixelated;max-height:28px}
 .st-room .st-rack{gap:4px 12px;border-top:2px solid #573b4f;background:#17112b;align-items:center}
 .st-sm .st-rack .st-mod{gap:3px;min-height:22px;color:#dfd7f0}
-.st-sm .st-rack .st-unit{width:37px;max-height:24px;object-fit:contain;image-rendering:pixelated}
+.st-sm .st-rack .st-unit{width:42px;height:28px;object-fit:contain}
 .st-room .led,.st-sm .st-mt,.st-sm .st-ec i{border-radius:0}
 .st-room .led.lit{box-shadow:0 1px 0 #5c7d2c}
 .st-room .led.lit.sp{box-shadow:0 1px 0 #a84e40}
 .st-sm .st-found{display:flex;align-items:center;gap:8px}
-.st-sm .st-found img,.st-sm .ak-ttl img{width:86px;height:56px;image-rendering:pixelated}
+.st-sm .st-found img,.st-sm .ak-ttl img{width:86px;height:57px;object-fit:contain}
 .st-sm .st-box,.st-sm .st-mm,.st-sm .st-slot,.st-sm .st-gw,.st-sm .st-viz,.st-sm .st-fc canvas{border-radius:2px;border-color:#51406c}
 .st-sm .st-viz{box-sizing:border-box;image-rendering:pixelated;border:2px solid #493763;box-shadow:0 2px #0e091c}
 .st-sm .st-box:not(.st-ak){background:#1d1535;border-left:3px solid #8362a8;box-shadow:inset 0 1px #34234b,0 2px #100a20}
@@ -1649,7 +1652,7 @@ addCss(`
 .st-sm .stg .cell:focus-visible{outline:2px solid #fff4d8;outline-offset:-2px}
 body.mob .st-sm .st-room .st-px-room{max-height:105px}
 body.mob .st-sm .st-rack{gap:2px 7px}
-body.mob .st-sm .st-rack .st-unit{width:30px}
+body.mob .st-sm .st-rack .st-unit{width:33px;height:22px}
 body.mob .st-sm .st-rack .st-mod span{display:none}
 body.mob .st-room .st-px-room+.st-poster{padding:1px;left:6%;top:6px;max-width:29px}
 body.mob .st-room .st-px-room+.st-poster i{display:none}

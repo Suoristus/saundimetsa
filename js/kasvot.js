@@ -53,6 +53,8 @@ const KV_FACE={
  joro_vaimo:{sk:'#f0c8a8',hr:'#c89a50',hs:7,sh:'#b44a5a',dt:2,hc:'#f4efe0',lip:'#c4586a',rosy:1,sm:1,ex:['hoop','beads'],bg:['#5a3018','#1c0e08']},
  // Israelin klubin omistaja: koominen saituri – aurinkolasit, kultaketju, kulta­hammas, laskin
  omistaja:{sk:'#d8a880',hr:'#2a2a2e',hs:8,sh:'#1c1c28',dt:3,hc:'#d8b84a',mu:{c:'#2a2a2e',big:1},gl:'sun',ex:['chain','calc','gtooth'],age:1,sm:1,bg:['#3a2e0a','#120e04']}};
+// Kylän vakioväki: 3D-kuvat, varakasvot nimen mukaan
+for(const k of ['mummo','pertti','reiska','tapsa','jonne','make','kelo','henna','sirkka','kauko'])KV_FACE[k]=kvGen(k);
 KV_FACE.maybach=KV_FACE.tomi; // Tomi Maybach (California Homosapienss) = sama muotokuva kuin 'tomi'
 const KV_PLAYER0=KV_FACE.player;
 // Otsikkomallit (tarkistetaan järjestyksessä); pelkät emojit ovat liian monitulkintaisia, joten nimet ratkaisevat
@@ -79,6 +81,7 @@ const KV_MAP={
  // K14: Jörön vaimo ennen Jöröä (otsikko "Jörön vaimo" sisältää "jörö"); 'maybach' on alias 'tomi':lle (tomi-mallit tunnistavat Maybachin)
  joro_vaimo:['jörön vaimo'/*nimi*/,'jörön emäntä'/*nimi*/,'joron vaimo'/*nimi*/,'jörö\'s wife'/*nimi*/,'wife of jörö'/*nimi*/],joro:['jörö'/*nimi*/,'joro räikkönen'/*nimi*/,'teollisuus emäs'/*nimi*/,'^🍷 jörön tila'/*nimi*/,'^🍷 jörö'/*nimi*/],
  maybach:[],omistaja:['klubin omistaja','klubiomistaja','club owner','club-owner','^omistaja','^owner','^🕶️ omistaja','^🕶️ owner','^🕴️ omistaja','^🕴️ owner'],
+ mummo:['kerttu-mummo','granny kerttu'],pertti:['postin pertti','postman pertti'],reiska:['naapurin reiska','neighbor reiska'],tapsa:['vakkari-tapsa','regular tapsa'],jonne:['harjoittelija jonne','intern jonne'],make:['työkaveri make'/*nimi*/,'coworker make'],kelo:['dj kelo'],henna:['hippi-henna','hippie henna'],sirkka:['sienestäjä-sirkka'/*nimi*/,'mushroomer sirkka'],kauko:['kalastaja-kauko','fisherman kauko'],
  pena:['"killer"','”killer”','“killer”'],tomi:['maybach'],poliisi:['^👮','^🚓'],taksi:['^🚕 taksi','^🚕 taxi','taksikuski','taxi driver']};
 
 // ---------- Apurit ----------
@@ -264,22 +267,34 @@ function kvCanvas(key,mood){
   }else if(F.cat)kvCat(g,F,mood);else kvFace(g,F,mood)
  }catch(e){c=null}
  kvNpcTrack(key);KV_CACHE[ck]=c;return c}
-// K87: näillä hahmoilla on oma 3D-muotokuva (proto3d/creator.js portrait, folk-cast.js people); ilman 3D:tä piirretty varakasvo
-const KV_3D={'npc:Udde':'udde','npc:Teno':'teno','npc:Kerem':'kerem','npc:Aylin':'aylin','npc:Cemal':'cemal','npc:Defne':'defne','npc:Hatice':'hatice','npc:Porras-Pena':'ta_pena','npc:Löyly-Liisa'/*nimi*/:'ta_liisa','npc:Makkara-Maija':'ta_maija'};
 function kvPortrait(key,mood){
- const id3=KV_3D[key];if(id3&&window.CR_3D&&window.CR_3D.portrait){const k='f:'+id3;if(KV_CACHE[k])return KV_CACHE[k];try{const c=window.CR_3D.portrait(id3);if(c)return KV_CACHE[k]=c.toDataURL('image/webp',.92)}catch(e){}}
- if(key==='player'&&window.CR_3D&&window.SM3D){try{const c=window.CR_3D.picture(window.SM3D.getPlayerAppearance());if(c){c.url=c.url||c.toDataURL('image/webp',.92);return c.url}}catch(e){}} // K75: 3D-muotokuva
  const c=kvCanvas(key,mood);if(!c)return'';
  const ck='u:'+key+'|'+(mood==='happy'?'happy':'neutral');if(KV_CACHE[ck]!==undefined)return KV_CACHE[ck];
  let u='';try{u=c.toDataURL('image/png');if(typeof u!=='string')u=''}catch(e){u=''}
  KV_CACHE[ck]=u;return u}
-// HTML-kasvokuva dialogin renderöintiin: suuri (tekstin viereen) tai pieni (otsikon rinnalle)
-const KV_PACK={
- simeoni:'por_simeoni',marjaana:'por_marjaana',archie:'por_archie_jacobson',sirke:'por_sirke',
- tino:'por_tino_hartikainen',retu:'por_retu_pekko',pirista:'por_pirista_pitaja',
- fiia:'por_fani_fiia',kaisu:'por_toimittaja_kaisu',kerjalainen:'por_kerjalainen',omistaja:'por_klubin_omistaja'
-};
-on('ready',()=>{for(const name of Object.values(KV_PACK))kpImg(name)});
+// ---------- 3D-muotokuvat (K95) ----------
+// Valmiit kuvat: assets/kuvat/hahmot/<avain>.webp (tools/kuvaamo.mjs piirtää ne samoista malleista kuin pelimaailman hahmot).
+// Kuva-arkissa on vasemmalla kasvot ja oikealla silmät kiinni sekä kolme suuta. Mitat: proto3d/kuvaamo.js SHEET.
+const KV_DIR='assets/kuvat/hahmot/',KV_KUVAT=PX_KUVAT.hahmot;
+const KV_ARK={s:192,w:288,e:[58,60,96,42],m:[80,102,58,36]}; // [vasen, ylä, leveys, korkeus] kasvoissa
+// Palan paikka arkissa: n 0 = silmät kiinni, 1–3 = suut
+function kvPaikka(a,n){const w=a[2],h=a[3],y=n?KV_ARK.e[3]+(n-1)*h:0;return KV_ARK.s/(KV_ARK.w-w)*100+'% '+y/(KV_ARK.s-h)*100+'%'}
+function kvPala(p,n){const s=KV_ARK.s,[x,y,w,h]=p,c=v=>v/s*100+'%';return'left:'+c(x)+';top:'+c(y)+';width:'+c(w)+';height:'+c(h)+';background-size:'+KV_ARK.w/w*100+'% '+s/h*100+'%;background-position:'+kvPaikka(p,n)}
+// Sama hahmo toisella avaimella
+const KV_SAMA={maybach:'tomi','npc:Udde':'udde','npc:Teno':'teno','npc:Kerem':'kerem','npc:Aylin':'aylin','npc:Cemal':'cemal','npc:Defne':'defne','npc:Hatice':'hatice','npc:Porras-Pena':'ta_pena','npc:Löyly-Liisa'/*nimi*/:'ta_liisa','npc:Makkara-Maija':'ta_maija','npc:Kerjäläinen'/*nimi*/:'kerjalainen'};
+// Pelaaja ja satunnaiset vieraat kuvataan pelin aikana (proto3d/creator.js sheet). Kuva tulee dialogiin hetken päästä avaamisesta.
+const KV_ARKIT=new Map();let kvNyt='';
+function kvArkki(key){
+ const g=window.CR_3D,id=key==='player'?key+JSON.stringify(window.SM3D?.getPlayerAppearance?.()||0):key;if(!g||!g.sheet)return null;
+ const old=KV_ARKIT.get(id);if(old!==undefined)return old;
+ KV_ARKIT.set(id,'');while(KV_ARKIT.size>24)KV_ARKIT.delete(KV_ARKIT.keys().next().value);
+ setTimeout(()=>{Promise.resolve().then(()=>g.sheet(key)).then(c=>{const u=c?c.toDataURL('image/webp',.9):null;KV_ARKIT.set(id,u);
+   for(const e of /** @type {any} */(document.querySelectorAll('#dlg .kv[data-w]')))if(e.dataset.w===kvNyt&&kvNyt===key){if(u){e.style.setProperty('--s','url('+u+')');e.removeAttribute('data-w')}else if(dlg)renderDlg()}
+  }).catch(()=>KV_ARKIT.set(id,null))},30);
+ return''}
+// Puhuuko hahmo: dialogissa on lainausmerkeissä puhetta. Palauttaa suun kierrosten määrän (yksi kierros on 1,1 s).
+function kvPuhe(d){if(typeof dlgShown!=='undefined'&&d===dlgShown)return 0;const q=kvPlain(d.text).match(/["”“„»][^"”“„»]{2,}/g);return q?Math.max(1,Math.min(5,Math.round(q[0].length/26))):0}
+function kvSheet(key,src,small,n){return'<span class="kv'+(small?' kvs':'')+'" data-k="'+esc(key)+'"'+(src?'':' data-w="'+esc(key)+'"')+' aria-hidden="true"'+(src?' style="--s:url('+src+')"':'')+'><u></u><b></b>'+(n?'<i style="animation-iteration-count:'+n+'"></i>':'')+'</span>'}
 function kvPackKey(t){
  const s=kvPlain(t).replace(/^[^\p{L}]+/u,'').toLowerCase();
  const names=/** @type {[RegExp,string][]} */ ([
@@ -296,8 +311,9 @@ function kvImg(d,small){
  if(k===false)return'';
  if(k===undefined)k=kvPackKey(d.title)||kvInfer(d.title);
  if(!k)return'';
- const art=Object.prototype.hasOwnProperty.call(KV_PACK,k)?KV_PACK[k]:null;
- if(art&&kpImg(art))return '<img class="kv'+(small?' kvs':'')+'" src="'+KP_DIR+art+'.png" width="96" height="96" alt="">';
+ const id=KV_SAMA[k]||k,still=typeof SETTINGS!=='undefined'&&SETTINGS&&SETTINGS.reduceFx,n=small||still?0:kvPuhe(d);
+ if(KV_KUVAT.includes(id))return kvSheet(id,KV_DIR+id+'.webp',small,n);
+ if(k==='player'||k.startsWith('npc:')){kvNyt=k;const u=kvArkki(k);if(u!==null)return kvSheet(k,u,small,n)}
  const u=kvPortrait(k,d.mood);
  // Paikallistiedostosta ladattua kuvaa ei aina saa lukea canvasilta takaisin.
  if(!u){
@@ -306,15 +322,20 @@ function kvImg(d,small){
   const w=img.naturalWidth,h=img.naturalHeight,x=20+i%4*78,y=22+Math.floor(i/4)*74;
   return '<span class="kv'+(small?' kvs':'')+'" aria-hidden="true" style="background-image:url('+pxUrl(34)+');background-size:'+w/64*100+'% '+h/64*100+'%;background-position:'+x/(w-64)*100+'% '+y/(h-64)*100+'%;image-rendering:pixelated"></span>'
  }
- const k3=window.CR_3D&&(k==='player'||KV_3D[k])?' kv3':'';
- return '<img class="kv'+k3+(small?' kvs':'')+'" src="'+u+'" width="'+KV_SZ+'" height="'+KV_SZ+'" alt="">'
+ return '<img class="kv'+(small?' kvs':'')+'" src="'+u+'" width="'+KV_SZ+'" height="'+KV_SZ+'" alt="">'
 }
 
 addCss('#dlg .kvb{display:flow-root;margin:0 0 4px}'+
- '#dlg .kv{float:left;width:calc(76px*var(--fk,1));height:calc(76px*var(--fk,1));margin:0 12px 4px 0;border-radius:14px;border:2px solid rgba(125,255,106,.55);background:#120d24;box-shadow:0 0 14px rgba(91,255,176,.2),0 2px 8px #0008}'+
+ '#dlg .kv{float:left;width:calc(92px*var(--fk,1));height:calc(92px*var(--fk,1));margin:0 12px 4px 0;border-radius:14px;border:2px solid rgba(125,255,106,.55);background:#120d24;box-shadow:0 0 14px rgba(91,255,176,.2),0 2px 8px #0008}'+
  '#dlg .kvs{float:none;display:inline-block;vertical-align:middle;width:34px;height:34px;margin:-4px 8px -4px 0;border-radius:9px;border-width:1px}'+
  '#dlg .kvb p{margin:0 0 6px}'+
- '#dlg img.kv.kv3{background:radial-gradient(circle at 50% 38%,#4a5f8a,#1d1a3c 78%);filter:brightness(1.16)}'+
- '#dlg img.kv{animation:kv-in .28s ease-out;image-rendering:auto;outline:1px solid rgba(255,255,255,.06);outline-offset:-3px}'+
+ '#dlg .kv[data-k]{position:relative;display:block;overflow:hidden;background:radial-gradient(circle at 50% 36%,#7a5ab4,#2c2158 74%);box-shadow:inset 0 0 22px #0a062455,0 0 14px rgba(91,255,176,.2),0 2px 8px #0008}'+
+ '#dlg .kv.kvs[data-k]{display:inline-block}'+
+ '#dlg .kv[data-k]>*{position:absolute;opacity:0;background-image:var(--s);background-repeat:no-repeat}#dlg .kv>u{inset:0;opacity:1!important;background-size:'+KV_ARK.w/KV_ARK.s*100+'% 100%}'+
+ '#dlg .kv>b{'+kvPala(KV_ARK.e,0)+';animation:kv-b 4.6s steps(1) 1.4s infinite}#dlg .kv>i{'+kvPala(KV_ARK.m,1)+';animation:kv-m 1.1s steps(1) .25s 1}'+
+ '@keyframes kv-b{0%{opacity:1}3%{opacity:0}61%{opacity:1}64%{opacity:0}100%{opacity:0}}'+
+ '@keyframes kv-m{'+[[0,1],[11],[19,2],[31,3],[42],[50,1],[61,2],[73],[80,3],[90],[100]].map(([t,n])=>t+'%{'+(n?'opacity:1;background-position:'+kvPaikka(KV_ARK.m,n):'opacity:0')+'}').join('')+'}'+
+ '@media (prefers-reduced-motion:reduce){#dlg .kv>*{animation:none}}'+
+ '#dlg .kv{animation:kv-in .28s ease-out;image-rendering:auto;outline:1px solid rgba(255,255,255,.06);outline-offset:-3px}'+
  '@keyframes kv-in{from{opacity:0;transform:translateY(5px) scale(.94)}to{opacity:1;transform:none}}'+
- '@media (max-width:700px),(max-height:520px){#dlg img.kv{width:calc(56px*var(--fk,1));height:calc(56px*var(--fk,1));margin-right:10px;border-radius:10px}}');
+ '@media (max-width:700px),(max-height:520px){#dlg .kv:not(.kvs){width:calc(66px*var(--fk,1));height:calc(66px*var(--fk,1));margin-right:10px;border-radius:10px}}');

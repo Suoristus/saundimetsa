@@ -68,6 +68,7 @@ export const people={
  dimmu:()=>({body:'honkkeli',scale:1.04,skin:0xd8b08c,face:'pitkä',nose:'koukku',old:1,hair:{type:'long',color:0xa8a8b0,length:.5},beard:{type:'pitkä',color:0xa8a8b0,length:.42},top:{type:'takki',pattern:'tasku',colors:[0x2a2f3a,0x8a7a5a,0x9aa0ac]},legs:{color:0x3b3020},shoes:{type:'maihari',color:0x2a2430},hat:{type:'fur',color:0x7a5a40},gait:'löntys',idle:['seiso','kädetristissä','katselu'],dances:['peikko','tallaus']}),
  mohikaani:()=>({body:'karhu',skin:0xe0b08a,nose:'leveä',hair:{type:'mullet',color:0x3a2414,length:.46},beard:{type:'pitkä',color:0x3a2414,length:.2},top:{type:'flanelli',pattern:'ruutu',colors:[0xb8432f,0x5a1f18,0xe8d8a8]},legs:{color:0x3b3020},shoes:{type:'maihari',color:0x6a4426},hat:{type:'band',color:0xffd84a,second:0xe2504c,feather:1},gait:'löntys',idle:['kädetristissä','seiso','venytys'],dances:['halko','peikko','tallaus']}),
  liekki:()=>({body:'normi',skin:0xe6b48a,nose:'nappi',freckles:1,eyes:{lash:1,sleepy:.34,shadow:0xffb347},hair:{type:'long',color:0xd9541e,length:.5,second:0xff9a2e},top:{type:'takki',pattern:'pallo',colors:[0xf08a1c,0xffd84a,0xe2504c],hem:.10,under:0x2a2a3a},legs:{type:'leveä',color:0x2a2a3a},shoes:{type:'maihari',color:0xb8442f},hold:{R:'puhelin'},gait:'marssi',idle:['puhelin','puuska','tahti'],dances:['hyrrä','tallaus','taikuri']}),
+ tuija:()=>({body:'normi',skin:0xe8bfa0,eyes:{lash:1,shadow:0xff5fa8},hair:{type:'bob',color:0x7a2a34,second:0xff5fa8},top:{type:'liivi',pattern:'tasku',colors:[0x2a2a3a,0xff5fa8,0xffd84a],under:0xf4efe0},legs:{color:0x1c1c24},shoes:{type:'maihari',color:0x3a2a4a},earring:0xffd84a}), // Kantabaarin tiski (rooms.js)
  // Riekko on myös Siwan kassalla.
  riekko_siwa:()=>({...people.riekko(tint(home.riekko)),top:{type:'liivi',pattern:'raita',colors:[0x185fae,0xffd84a,0xfff4d8],under:0xfff4d8},hat:undefined,gear:[],legs:{color:0x233453},idle:['seiso','katselu','puuska','tahti']}),
  // Astra
@@ -90,10 +91,10 @@ export const people={
  ta_maija:()=>({body:'tukeva',skin:0xf0bc98,face:'pyöreä',nose:'peruna',rosy:.6,eyes:{lash:1,sleepy:.3},hair:{type:'kihara',color:0x5a3420},top:{type:'flanelli',pattern:'ruutu',colors:[0xc83a34,0x6a1f22,0xfff4d8]},legs:{type:'suora',color:0x33405a},shoes:{type:'kumisaapas',color:0x2a2a34,second:0xe2504c},hat:{type:'huivi',color:0xffffff,second:0xc83a34},gear:[['essu',0xfff6ea,0xc83a34]],hold:{R:'kuppi'},gait:'marssi',idle:['juoma','kädetristissä','puuska','katselu'],talks:['osoitus','selitys'],dances:['humppa','kumijalka']})
 };
 home.riekko_siwa=home.riekko;home.joro=home.joro_joro;
-Object.assign(people,{joro:people.joro_joro,pahlav:people.pahlav_k,simeoni:()=>({...someone(91),body:'normi',beard:{type:'viikset',color:0xe0c878,size:.7},hair:{type:'short',color:0xd9b86a}}),marjaana:()=>someone(154,'bile')});
+Object.assign(people,{joro:people.joro_joro,pahlav:people.pahlav_k,simeoni:()=>({...someone(91),body:'normi',beard:{type:'viikset',color:0xe0c878,size:.7},hair:{type:'long',color:0xd9b86a,length:.44},hat:undefined,eyes:{sleepy:.42,size:.244}}),marjaana:()=>someone(154,'bile')});
 
 // Ilmeitä muutamalle keksitylle hahmolle. Muilla on tavallinen hymy.
-const MIME={henna:{mouth:'virne'},tapsa:{mouth:'vino'},make:{brows2:'tuuheat'},mummo:{brows2:'huolestuneet'},pahlav_k:{mouth:'totinen',brows2:'kulmikkaat'},pahlav:{mouth:'totinen',brows2:'kulmikkaat'},emanta:{mouth:'virne'},cemal:{brows2:'tuuheat'},hatice:{mouth:'virne'},ta_pena:{brows2:'tuuheat'},ta_maija:{mouth:'virne'},udde:{mouth:'avoin'},archie:{brows2:'tuuheat'},kelo:{mouth:'vino'},h_pelimanni:{mouth:'virne'},pertti:{mouth:'totinen'}};
+const MIME={liekki:{mouth:'virne'},mohikaani:{mouth:'vino',brows2:'tuuheat'},dimmu:{mouth:'totinen',brows2:'tuuheat'},retu:{mouth:'vino'},fiia:{mouth:'avoin'},kaisu:{mouth:'virne'},tuija:{mouth:'vino'},jonne:{mouth:'vino'},eemeli:{mouth:'avoin'},tino:{mouth:'virne'},sirkka:{mouth:'virne'},henna:{mouth:'virne'},tapsa:{mouth:'vino'},make:{brows2:'tuuheat'},mummo:{brows2:'huolestuneet'},pahlav_k:{mouth:'totinen',brows2:'kulmikkaat'},pahlav:{mouth:'totinen',brows2:'kulmikkaat'},emanta:{mouth:'virne'},cemal:{brows2:'tuuheat'},hatice:{mouth:'virne'},ta_pena:{brows2:'tuuheat'},ta_maija:{mouth:'virne'},udde:{mouth:'avoin'},archie:{mouth:'virne',brows2:'tuuheat'},kelo:{mouth:'vino'},h_pelimanni:{mouth:'virne'},pertti:{mouth:'totinen'}};
 const merge=(a,b)=>{const o={...a,...b};for(const k of['hair','top','legs','shoes','eyes'])if(a[k]&&b?.[k])o[k]={...a[k],...b[k]};if(b?.top&&!b.top.pattern)delete o.top.pattern;if(b?.legs)for(const k of['patch','pattern'])if(!(k in b.legs))delete o.legs[k];return o};
 // Pelin hiustyypit ja lisät → pohjan nimet.
 const HAT=['wiz','beanie','cap','sauna','fur','band','crown','tophat','police'];
@@ -106,7 +107,7 @@ export function fromLook(look,id='',style){
   top:{type:L.hood?'huppari':'tee',colors:[c.shirt,c.hat,0xffe07a],pattern:print},legs:{type:'suora',color:c.pants},hat:HAT.includes(L.hat)?{type:L.hat,color:c.hat}:undefined,gear};
  if(L.big)r.body='tukeva';
  const own=people[id]?.(c,L);if(!own)return r;
- const out=merge({...r,hat:undefined,gear:undefined,beard:undefined,freckles:undefined,paint:undefined,earring:undefined,eyes:{sleepy:.36},rosy:.3,brow:1.1,mouth:undefined,brows2:undefined,...MIME[id],body:'normi',scale:1},own);
+ const out=merge({...r,hat:undefined,gear:undefined,beard:undefined,freckles:undefined,paint:undefined,earring:undefined,eyes:{sleepy:.36,size:.244},rosy:.3,brow:1.1,mouth:undefined,brows2:undefined,...MIME[id],body:'normi',scale:1},own);
  if(own.beard)out.beard={color:c.hair,length:.2,...own.beard};
  // Talvella pipo kylmää vastaan, ellei hahmolla ole jo lämmintä hattua.
  if(style==='talvi'&&!['fur','huivi','tonttu','beanie','wiz'].includes(out.hat?.type)){out.hat={type:'beanie',color:c.hat,second:0xfff4d8};out.gloves??=c.hat}

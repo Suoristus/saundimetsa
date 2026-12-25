@@ -59,11 +59,13 @@ export const geo={
  quad:shape('quad',()=>new T.PlaneGeometry()),
  ball:(d=1)=>shape('ball'+d,()=>new T.IcosahedronGeometry(1,d)),
  cyl:(top=1,n=8)=>shape('cyl'+top+'/'+n,()=>new T.CylinderGeometry(top,1,1,n)),
- ring:(r=.1,n=16,arc=Math.PI*2)=>shape('ring'+r+'/'+n+'/'+arc,()=>new T.TorusGeometry(1,r,5,n,arc)),
+ ring:(r=.1,n=16,arc=Math.PI*2,k=5)=>shape('ring'+r+'/'+n+'/'+arc+'/'+k,()=>new T.TorusGeometry(1,r,k,n,arc)),
  disc:(n=16)=>shape('disc'+n,()=>new T.CircleGeometry(1,n)),
- dome:(n=9)=>shape('dome'+n,()=>new T.SphereGeometry(1,n,4,0,Math.PI*2,0,Math.PI/2))
+ dome:(n=9,k=4)=>shape('dome'+n+'/'+k,()=>new T.SphereGeometry(1,n,k,0,Math.PI*2,0,Math.PI/2))
 };
 
+// Muotokuvissa ja kuvakkeissa pinnat jaetaan tiheämmin: dense.k = 1 pelissä, 2 kuvassa.
+export const dense={k:1};
 export function clay(){
  const pos=[],rgb=[],flags=[],deco=[],v=new T.Vector3(),a=new T.Vector3(),m=new T.Matrix4(),q=new T.Quaternion(),e=new T.Euler(),c=new T.Color();
  const up=new T.Vector3(0,1,0),stack=[new T.Matrix4()],place=new T.Vector3(),size=new T.Vector3();
@@ -94,17 +96,23 @@ export function clay(){
   put(geo.cyl(top,n),color,(A[0]+B[0])/2,(A[1]+B[1])/2,(A[2]+B[2])/2,[r,l,r],turn);
  }
  // Kaareva putki pisteiden kautta. r voi oheta loppua kohti.
+ // Yhtenäinen pinta: renkaat seuraavat toisiaan ilman saumoja, ja päät ovat kiinni.
  function tube(color,points,r,r2=r,n=6,steps=points.length*3){
-  const curve=new T.CatmullRomCurve3(points.map(p=>new T.Vector3(...p)));
-  let last=curve.getPoint(0).toArray();
-  for(let i=1;i<=steps;i++){
-   const next=curve.getPoint(i/steps).toArray(),k=T.MathUtils.lerp(r,r2,(i-1)/steps),k2=T.MathUtils.lerp(r,r2,i/steps);
-   beam(color,last,next,k,k2/k,n);last=next;
-  }
+  n=Math.max(n,Math.round(Math.min(n,8)*dense.k));steps=Math.round(steps*dense.k);
+  const curve=new T.CatmullRomCurve3(points.map(p=>new T.Vector3(...p))),P=[],tri=[],T0=new T.Vector3(),N=new T.Vector3(),B=new T.Vector3();
+  for(let i=0;i<=steps;i++){const p=curve.getPoint(i/steps);curve.getTangent(i/steps,T0);
+   if(!i)N.set(Math.abs(T0.y)>.9?1:0,Math.abs(T0.y)>.9?0:1,0);
+   N.addScaledVector(T0,-N.dot(T0));if(N.lengthSq()<1e-9)N.set(T0.y,-T0.x,T0.z+.1).addScaledVector(T0,-(T0.z+.1)*T0.z);N.normalize();B.crossVectors(T0,N);
+   const k=T.MathUtils.lerp(r,r2,i/steps);P.push([...Array(n)].map((_,j)=>{const w=j/n*Math.PI*2,c=Math.cos(w)*k,s=Math.sin(w)*k;return[p.x+N.x*c+B.x*s,p.y+N.y*c+B.y*s,p.z+N.z*c+B.z*s]}),[p.x,p.y,p.z])}
+  const at=i=>P[i*2],mid=i=>P[i*2+1];
+  for(let j=0;j<n;j++){const q=(j+1)%n;tri.push(...mid(0),...at(0)[q],...at(0)[j],...mid(steps),...at(steps)[j],...at(steps)[q]);
+   for(let i=0;i<steps;i++)tri.push(...at(i)[j],...at(i)[q],...at(i+1)[q],...at(i)[j],...at(i+1)[q],...at(i+1)[j])}
+  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(tri,3));m.identity();bake(g,color);
  }
  // Pinta funktiosta (u,v) → [x,y,z]. Väri (u,v,x,y,z) ruuduittain.
  // smooth = väri lasketaan jokaiselle kulmalle ja liukuu ruudun yli (iho).
  function sheet(nu,nv,fn,color,smooth){
+  if(dense.k>1){nu=Math.round(nu*dense.k);if(nv>1)nv=Math.round(nv*dense.k)}
   const tri=[];const colors=[];const at=(i,j,P)=>color(i/nu,j/nv,...P);
   for(let i=0;i<nu;i++)for(let j=0;j<nv;j++){
    const A=fn(i/nu,j/nv),B=fn((i+1)/nu,j/nv),C=fn((i+1)/nu,(j+1)/nv),D=fn(i/nu,(j+1)/nv);

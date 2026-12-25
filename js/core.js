@@ -104,7 +104,7 @@ function sfx(name,vol){try{
 // asImg(avain) → ladattu <img> tai null (piirrä aina varapiirto, kun null) · asSnd(avain,vol) → true jos näyte soi · asIcon(nimi,px?,luokka?) → inline-SVG (fill=currentColor) tai ''
 // asReady(laji) → 'img'|'snd'|'ico'|'font' valmiina? · tapahtuma emit('assets',laji) kun laji latautuu · sfx(nimi) soittaa myös AS_SND-näytteet nimellä (esim. sfx('glass')), ja SFX_SMP ohjaa vanhoja nimiä näytteisiin.
 const AS_IMG={panelBrown:'assets/ui/rpg_panel_brown.png',panelBeige:'assets/ui/rpg_panel_beige.png',divider:'assets/ui/divider.png',star:'assets/ui/star.png'};
-PX_FILES.forEach((url,n)=>{if(url&&n!==10)AS_IMG['px'+n]=url});
+PX_FILES.forEach((url,n)=>{if(url&&n!==10)AS_IMG['px'+n]=url});AS_IMG.emo=pxKuva('kuvakkeet','tavarat');
 const AS_SND={glass:['fx_glass_01','fx_glass_02','fx_glass_03'],cork:'fx_plop_01',doorOpen:'fx_door_open',doorClose:'fx_door_close_01',gong:'fx_gong_01',bellS:'fx_bell_02',paperS:'fx_paper_02',splashS:'fx_splash_01',
  wood:'fx_wooden_01',box:'fx_wooded_box_open',machine:'fx_machine_02',weird:'fx_weird_03',pot:'fx_pot_01',shutter:'fx_switch_01',dishes:'fx_dishes_02',
  uiBack:'ui_back_002',uiBong:'ui_bong_001',uiClick:'ui_click_002',uiClose:'ui_close_002',uiConfirm:'ui_confirmation_002',uiDrop:'ui_drop_002',uiError:'ui_error_004',glitch:['ui_glitch_002','ui_glitch_004'],
@@ -226,6 +226,8 @@ function setScreen(s){screen=s;const st=!!PANELS[s];
  $('help').style.display=st?'none':'block';$('help').textContent=(SCREENS[s]&&SCREENS[s].help)||HELP;
  if(st)PANELS[s]();renderHud();emit('screen',s)}
 
+// Tavarakuvakkeet (pixel.js pxEmo)
+addCss('.em{display:inline-block;width:1.45em;height:1.45em;vertical-align:-.36em;margin:-.15em .05em;background:url('+pxKuva('kuvakkeet','tavarat')+') 0 0/1000% auto no-repeat;font-style:normal}h3 .em,h2 .em{width:1.6em;height:1.6em}');
 // ---------- Dialogit ----------
 // openDlg({title,text?,opts:[{t,sub?,dis?,fn?}]}) – title/text ovat HTML:ää (käytä esc() käyttäjän tekstille). Valinta sulkee dialogin ja ajaa fn:n.
 /** @typedef {{t:any,sub?:any,dis?:any,fn?:any,[k:string]:any}} DlgOpt  Dialogin valinta: t = teksti, sub = pieni selite, dis = pois käytöstä, fn = toiminto */
@@ -259,7 +261,7 @@ function renderDlg(){const e=$('dlg');dlgHost(e,!!dlg);if(!dlg){if(dlgShown)dlgR
  // numeronäppäimet 1–9; yli yhdeksännet valinnat saavat pisteen numeron tilalle (ei pikanäppäintä)
  // kasvokuva (kasvot.js): d.por = avain (tai false = ei kuvaa); puuttuessa päätellään otsikosta. Tekstin kanssa kuva kelluu vasemmalla, muuten pieni otsikon vieressä.
  let pi='',pis='';try{if(typeof kvImg==='function'){if(dlg.text)pi=kvImg(dlg,false);else pis=kvImg(dlg,true)}}catch(err){pi=pis=''}
- e.innerHTML='<h3>'+pis+(dlg.title==null?'':dlg.title)+'</h3>'+(dlg.text?(pi?'<div class="kvb">'+pi+'<p>'+dlg.text+'</p></div>':'<p>'+dlg.text+'</p>'):'')+dlg.opts.map((o,i)=>'<button '+(o.dis?'disabled':'')+(dlgIsBack(o)?' class="bk"':'')+' onclick="pickC('+i+')"><b class="k">'+(i<9?(i+1):'•')+'</b> '+(o.t==null?'':o.t)+dlgStatus(o)+(o.sub?'<small>'+o.sub+'</small>':'')+'</button>').join('');
+ e.innerHTML=pxEmo('<h3>'+pis+(dlg.title==null?'':dlg.title)+'</h3>'+(dlg.text?(pi?'<div class="kvb">'+pi+'<p>'+dlg.text+'</p></div>':'<p>'+dlg.text+'</p>'):'')+dlg.opts.map((o,i)=>'<button '+(o.dis?'disabled':'')+(dlgIsBack(o)?' class="bk"':'')+' onclick="pickC('+i+')"><b class="k">'+(i<9?(i+1):'•')+'</b> '+(o.t==null?'':o.t)+dlgStatus(o)+(o.sub?'<small>'+o.sub+'</small>':'')+'</button>').join(''));
  if(dlg!==dlgShown){dlgShown=dlg;dlgT=(typeof performance!=='undefined'&&performance.now)?performance.now():0;e.scrollTop=0;
   // K14: avautumisääni (ei taukoruudulle eikä heti valinnan perään ketjutetuille dialogeille)
   try{if(!(typeof ME_HOLD!=='undefined'&&dlg===ME_HOLD)&&(!dlgT||!dlgPickT||dlgT-dlgPickT>260))uiSnd('open',.5,200)}catch(err){}
@@ -315,10 +317,10 @@ function stat(l,v,bar){let c='';if(bar!=null&&(HUD_INV.includes(l)||HUD_LOW.incl
  const pl=a11yPlain(l),pv=a11yPlain(v),lv=c.indexOf('lo')>=0?LL(' (heikko)',' (poor)'):c.indexOf('mid')>=0?LL(' (kohtalainen)',' (fair)'):'';
  return'<div class="stat'+(h?' st-'+h[1]:'')+(c?' lv-'+c.trim():'')+'" role="group" aria-label="'+esc(pl+' '+pv+lv)+'"><span>'+ic+l+'</span><b>'+v+'</b>'+(bar!=null?'<div class="bar"><i class="'+c.trim()+'" style="width:'+Math.max(0,Math.min(100,+bar||0))+'%"></i></div>':'')+'</div>'}
 // ikonien latauduttua HUD piirretään uudelleen (emoji → game-icons)
-on('assets',k=>{if(k==='ico'||k==='font'){try{if(S)renderHud()}catch(e){}}});
+on('assets',k=>{if(k==='ico'||k==='font'||k==='img'){try{if(S)renderHud();if(k==='img'&&dlg)renderDlg()}catch(e){}}});
 function renderHud(){
- $('hud').innerHTML='<div class="stats">'+HUD_STATS.map(f=>{const a=f();return a?stat(a[0],a[1],a[2]):''}).join('')+'</div>';
- $('log').innerHTML=S.log.map(l=>'<div class="'+l[0]+'">'+esc(l[1])+'</div>').join('');a11yLog();emit('hud')}
+ $('hud').innerHTML=pxEmo('<div class="stats">'+HUD_STATS.map(f=>{const a=f();return a?stat(a[0],a[1],a[2]):''}).join('')+'</div>');
+ $('log').innerHTML=pxEmo(S.log.map(l=>'<div class="'+l[0]+'">'+esc(l[1])+'</div>').join(''));a11yLog();emit('hud')}
 // K20: lokin uusimmat rivit luetaan ääneen erillisestä (visuaalisesti piilotetusta) elävästä alueesta; koko lokia ei lueta uudelleen joka piirrolla.
 // Muistetaan viimeksi nähty rivi (taulukko-olio); uudet rivit = ne, jotka ovat sen edellä. Lataus/uusi peli (tuntematon rivi) vain alustaa muistin.
 let a11yLast=null;
