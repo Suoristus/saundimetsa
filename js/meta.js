@@ -730,12 +730,10 @@ const CR_FONT=[LL('Pyöreä psykedeelinen','Round psychedelic'),LL('Terävä tra
  CR_SYM=[LL('Ei mitään','None'),LL('Sieni','Mushroom'),LL('Silmäkolmio','Eye triangle'),LL('Spiraali','Spiral'),LL('Kuu','Moon'),LL('Kuusi','Spruce'),'Yin-yang',LL('Salama','Lightning')],
  CR_LAY=[LL('Symboli vasemmalla','Symbol left'),LL('Symboli yllä','Symbol above'),LL('Symboli taustalla','Symbol behind')],
  CR_ARC=[LL('Suora','Straight'),LL('Kaari','Arch'),LL('Aalto','Wave')];
-const CR_NF=LL(['DJ Kantorepo','Sammalsydän','Kuusen Kuiskaaja','MC Männynkäpy','Kantokulta','Huurre & Hämärä','DJ Laavu','Revontuli-Rene','Hämärän Hämähäkki','Sienipää Saundi','DJ Mustikkapiirakka','Sauna-Sakari','Fraktaali-Fanni','Kontti-Kalevi','Suo-Sointu','Lumihanki Lauri','Hiiden Hurmaaja','Nuotiotuuli','Männikön Mystikko','Taimen Trance','Kaamos-Kari','DJ Pilkkipaita','Pimeän Puro','Tonttu-Tuomas','Mökkimörkö','DJ Hirvenpäivä','Sumu & Sammal','MC Tervapääsky'],null),
- CR_NE=['DJ Stumpwood','Moss Heart','Whisperer of the Spruce','MC Pinecone','Stump Gold','Frost & Dusk','DJ Lean-To','Aurora Rene','Twilight Spider','Shroomhead Sound','DJ Blueberry Pie','Sauna Sam','Fractal Fran','Container Kev','Marsh Melody','Snowdrift Sid','Charmer of the Hiisi','Campfire Breeze','Pinewood Mystic','Trout Trance','Polar Night Pete','DJ Ice-Fishing Hoodie','Brook of Darkness','Gnome Tom','Cabin Monster','DJ Moose Day','Fog & Moss','MC Tar Swift'],
- CR_PF=LL(['Sammaleinen','Hämärä','Sumuinen','Kaamos','Hiljainen','Huurteinen','Kantoinen','Sieninen','Revontuli','Metsäinen'],null),CR_QF=LL(['Käpy','Basso','Kuiskaaja','Kitara','Hirvi','Pörinä','Laavu','Lyhty','Kuusi','Kärpänen'],null),
- CR_PE=['Mossy','Dusky','Misty','Polar','Silent','Frosty','Stumpy','Shroomy','Aurora','Woodland'],CR_QE=['Pinecone','Bass','Whisperer','Guitar','Moose','Whirr','Lean-To','Lantern','Spruce','Gnat'];
 // Hauska suomisaundihenkinen artistinimiehdotus (aina eri kuin nykyinen)
-function crName(cur){let n='';for(let i=0;i<6;i++){n=Math.random()<.5?rnd(EN?CR_NE:CR_NF):(Math.random()<.4?'DJ ':'')+rnd(EN?CR_PE:CR_PF)+' '+rnd(EN?CR_QE:CR_QF);n=pcClean(n,PC_ARTMAX);if(n!==cur)break}return n}
+function crName(cur){return niNimi(cur,meCr&&meCr.name||'')}
+// Ehdotusrivi nimikentän alla (K102): napautus vie nimen kenttään, 🎲 vaihtaa ehdotukset
+const crEhd=()=>((meCr&&meCr.nimet)||[]).map((n,i)=>'<button type="button" class="cr-c" data-a="cr" data-v="ehd:'+i+'" aria-pressed="false">'+esc(n)+'</button>').join('');
 const crChip=(p,v,l)=>'<button type="button" class="cr-c" data-a="cr" data-v="'+p+':'+v+'" aria-pressed="false">'+l+'</button>';
 const crGrp=(t,h)=>'<div class="cr-g"><h4>'+t+'</h4><div class="cr-row" role="group" aria-label="'+esc(t)+'">'+h+'</div></div>';
 const crDiceB=(w,l)=>'<button type="button" class="cr-dice" data-a="cr" data-v="dice:'+w+'">🎲 '+l+'</button>';
@@ -757,7 +755,7 @@ function crHtml(){const d=meCr;if(!d)return'';const pg=i=>'linear-gradient(90deg
   '<canvas id="cr-logo" width="360" height="120" role="img" aria-label="'+LL('Logon esikatselu','Logo preview')+'"></canvas>'+
   '<div class="cr-mini"><div><canvas id="cr-stk" width="132" height="60"></canvas><small>'+LL('Tarra','Sticker')+'</small></div><div><canvas id="cr-pst" width="132" height="60"></canvas><small>'+LL('Julisteen kulma','Poster corner')+'</small></div></div></div>'+
  '<div class="cr-ctl"><div class="cr-g"><h4><label for="cr-artist">'+LL('Artistinimi','Stage name')+'</label> <small>'+LL('(2–24 merkkiä)','(2–24 characters)')+'</small></h4><div class="cr-nm"><input id="cr-artist" data-i="cr-artist" maxlength="24" autocomplete="off" spellcheck="false" value="'+esc(d.artist)+'" placeholder="'+LL('esim. DJ Kantorepo','e.g. DJ Stumpwood')+'" aria-describedby="cr-err">'+
-  '<button type="button" class="cr-ib" data-a="cr" data-v="dice:name" aria-label="'+LL('Ehdota nimeä','Suggest a name')+'" title="'+LL('Ehdota nimeä','Suggest a name')+'">🎲</button></div><div id="cr-err" class="cr-err" role="alert"></div></div>'+
+  '<button type="button" class="cr-ib" data-a="cr" data-v="dice:name" aria-label="'+LL('Ehdota nimeä','Suggest a name')+'" title="'+LL('Ehdota nimeä','Suggest a name')+'">🎲</button></div><div id="cr-ehd" class="cr-ehd" role="group" aria-label="'+LL('Nimiehdotuksia','Name ideas')+'">'+crEhd()+'</div><div id="cr-err" class="cr-err" role="alert"></div></div>'+
   '<div class="cr-g"><h4><label for="cr-name">'+LL('Oikea etunimi','First name')+'</label> <small>'+LL('(valinnainen – hahmot puhuttelevat sinua tällä)','(optional – characters will call you this)')+'</small></h4><input id="cr-name" data-i="cr-name" maxlength="20" autocomplete="off" spellcheck="false" value="'+esc(d.name)+'"></div>'+
   (c3?c3.dice():'')+'<div class="me-tabs cr-tabs" role="tablist">'+(c3?c3.tabs():[]).map(a=>'<button type="button" class="me-tab" data-a="cr" data-v="tab:'+a[0]+'" role="tab">'+a[1]+'</button>').join('')+'<button type="button" class="me-tab" data-a="cr" data-v="tab:logo" role="tab"><b>✨</b> '+LL('Logo','Logo')+'</button></div>'+
   (c3?c3.pages():'')+'<div class="cr-p" data-p="logo" hidden>'+logo+'</div></div></div>'+foot+'</div>'}
@@ -765,9 +763,10 @@ ME_VIEWS.create=()=>crHtml();
 function crOpen(mode){if(!S)return false;const has=pcHas();let last=null;try{last=pcNorm(meJ(meLS.get(KEY+'_pc')))}catch(e){}
  const useLast=!has&&last&&last.done,src=has?S.pc:(useLast?last:pcNorm({})),cp=o=>JSON.parse(JSON.stringify(o));
  if(mode==='old'&&S.pc&&!S.pc.ask){S.pc.ask=1;try{save()}catch(e){}}
- meCr={mode,artist:has?S.pc.artist:(useLast?last.artist:(mode==='old'?crName(''):'')),name:has?S.pc.name:(useLast?last.name:''),look:cp(src.look),logo:cp(src.logo),sea:has?S.pc.sea:1,tab:window.CR_3D?'body':'logo',
+ meCr={mode,nimet:/** @type {string[]} */([]),artist:has?S.pc.artist:(useLast?last.artist:(mode==='old'?crName(''):'')),name:has?S.pc.name:(useLast?last.name:''),look:cp(src.look),logo:cp(src.logo),sea:has?S.pc.sea:1,tab:window.CR_3D?'body':'logo',
   season:typeof caSeason==='function'?caSeason():0,orig:has?S.pc.artist:'',conf:false,ret:meView&&meView!=='create'?meView:meRoot};
  if(window.CR_3D)meCr.look=!has&&!useLast?window.CR_3D.start():window.CR_3D.fill(meCr.look);
+ if(!has)meCr.nimet=niLista(5,meCr.artist,meCr.name);
  crDirty=true;meShow('create');return true}
 // Vanhalle tallennukselle (ei S.pc:tä) tarjotaan luontia kerran; tuoreessa pelissä aina kunnes hahmo on luotu
 function crOffer(){try{if(S&&S.pc&&!pcHas()&&(!meStarted()||(!S.pc.skip&&!S.pc.ask))){crOpen(meStarted()?'old':'new');return true}}catch(e){}return false}
@@ -780,16 +779,17 @@ function crSet(p,val){const d=meCr;if(!d)return;const was=crSnap(d);
  if(p==='tab')d.tab=val;else if(p==='pose')window.CR_3D?.pose(val);else if(p==='style')window.CR_3D?.style(d,val);else if(p==='mix')window.CR_3D?.toggle(d,val);else if(p==='idea')window.CR_3D?.pick(d,+val);
  else if(p==='undo'||p==='redo'){crStep(d,p);crSync();return}
  else if(/^xt?\./.test(p)){const x=d.look.x,k=p.slice(p.indexOf('.')+1);if(x&&k in x){if(p[1]==='t'){const a=['glasses','shades','rose'],on=x[k].includes(val);x[k]=x[k].filter(v=>v!==val&&!(a.includes(v)&&a.includes(val)));if(!on)x[k].push(val)}else x[k]=val||null;d.look.x=pcX(x);pcFlat(d.look);window.CR_3D?.face(k+':'+val)}}
- else if(p==='dice')crDice(val);else if(p==='unconf')d.conf=false;else if(p==='sea')d.sea=val==='1'?1:0;
+ else if(p==='dice')crDice(val);else if(p==='ehd')crNimeksi(d.nimet&&d.nimet[+val]);else if(p==='unconf')d.conf=false;else if(p==='sea')d.sea=val==='1'?1:0;
  else{const m=/^(look|logo)\.(\w+)$/.exec(p);if(m&&d[m[1]]&&m[2] in d[m[1]]){d[m[1]][m[2]]=/^#/.test(val)||(m[1]==='look'&&(m[2]==='hat'||m[2]==='acc'))?(val||null):+val;if(m[1]==='look'&&d.look.x)pcFlat(d.look)}}
  if(crSnap(d)!==was){d.lastV=val;crHist(d,was,p);if(p!=='idea')d.idea=null}
  crSync()}
+const crNimeksi=n=>{const d=meCr;if(!d||!n)return;d.artist=n;d.conf=false;const i=$('cr-artist');if(i)i.value=n};
 function crDice(w){const d=meCr,r=n=>Math.floor(Math.random()*n);
- if(w==='name'){d.artist=crName(d.artist);d.conf=false;const i=$('cr-artist');if(i)i.value=d.artist}
+ if(w==='name'){crNimeksi(crName(d.artist));d.nimet=niLista(5,d.artist,d.name);const e=$('cr-ehd');if(e){e.innerHTML=crEhd();e.scrollLeft=0}}
  else if(w==='logo'){d.logo.f=r(6);d.logo.p=r(6);d.logo.s=Math.random()<.85?1+r(7):0;d.logo.l=r(3);d.logo.a=Math.random()<.6?0:1+r(2);d.logo.g=Math.random()<.8?1:0}}
 function crSync(){if(meCr&&!window.CR_3D)meCr.tab='logo';const d=meCr;if(!d||!meDom.ov)return;
  try{meDom.ov.querySelectorAll('[data-a="cr"][data-v]').forEach(b=>{const v=b.getAttribute('data-v'),i=v.indexOf(':'),p=v.slice(0,i),val=v.slice(i+1);let on=null;
-   if(p==='tab')on=d.tab===val;else if(p==='pose')on=window.CR_3D?.posed===val;else if(/^x\./.test(p))on=String(d.look.x?.[p.slice(2)]??'')===val;else if(/^xt\./.test(p))on=!!d.look.x?.[p.slice(3)]?.includes(val);else if(p==='sea')on=String(d.sea)===val;else if(p==='idea')on=d.idea===val;else if(p==='style')on=d.sty===val;else if(p==='mix')on=!!window.CR_3D?.mix[val];
+   if(p==='tab')on=d.tab===val;else if(p==='ehd')on=!!d.nimet&&d.nimet[+val]===d.artist;else if(p==='pose')on=window.CR_3D?.posed===val;else if(/^x\./.test(p))on=String(d.look.x?.[p.slice(2)]??'')===val;else if(/^xt\./.test(p))on=!!d.look.x?.[p.slice(3)]?.includes(val);else if(p==='sea')on=String(d.sea)===val;else if(p==='idea')on=d.idea===val;else if(p==='style')on=d.sty===val;else if(p==='mix')on=!!window.CR_3D?.mix[val];
    else{const m=/^(look|logo)\.(\w+)$/.exec(p);if(m){let c=d[m[1]][m[2]];if(c==null)c='';on=String(c)===val}}
    if(on!==null){b.classList.toggle('on',on);b.setAttribute('aria-pressed',on?'true':'false')}});
   meDom.ov.querySelectorAll('.cr-p').forEach(e=>{e.hidden=e.getAttribute('data-p')!==d.tab});
@@ -1298,7 +1298,7 @@ body.me-rfx *,body.me-rfx *::before,body.me-rfx *::after{animation-duration:.01m
 .cr-mini{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}.cr-mini>div{text-align:center}.cr-mini canvas{width:112px;height:auto}.cr-mini small{display:block;color:var(--dim);font-size:11px}
 .cr-ctl{min-width:0}.cr-g{margin:0 0 12px}.cr-g h4{margin:0 0 5px;font-size:14px}.cr-g h4 small,.cr-g label small{color:var(--dim);font-weight:400}
 .cr-ctl input[type=text],.cr-ctl input:not([type]){width:100%;min-height:44px;font-size:16px;background:#120d24;color:var(--txt);border:1px solid var(--line);border-radius:8px;padding:6px 10px}
-.cr-nm{display:flex;gap:8px}.cr-nm input{flex:1;min-width:0}
+.cr-nm{display:flex;gap:8px}.cr-nm input{flex:1;min-width:0}.cr-ehd{display:flex;gap:6px;overflow-x:auto;margin-top:6px;padding-bottom:2px;scrollbar-width:thin}.cr-ehd:empty{display:none}.cr-ehd .cr-c{flex:none;white-space:nowrap}
 .cr-err{color:var(--o);font-size:13px;min-height:0}.cr-err:empty{display:none}
 .cr-row{display:flex;flex-wrap:wrap;gap:6px}.cr-c{min-height:44px;min-width:44px;padding:4px 12px;font-size:14px}
 .cr-pal{border-bottom:4px solid transparent;border-image:var(--pg) 1;border-image-slice:1}
