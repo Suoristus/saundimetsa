@@ -157,7 +157,7 @@ hmAddOpt('bar',()=>({t:LL('🔥 Liekki Late nurkkapöydässä','🔥 Liekki Late
 function hmBeatDue(){const lk=hmLK();if(!lk.met||lk.sulk||lk.pend||lk.st>=4||S.week-(lk.stW||0)<6)return 0;
  const r=S.rep||0,n=S.tracks.length,w=S.week;
  return[w>=8&&n>=2,w>=20&&n>=3&&r>=12,w>=34&&n>=5&&r>=28,w>=46&&n>=7&&r>=40][lk.st]?lk.st+1:0}
-function hmBeatDone(i){const lk=hmLK();hmLFr(3);lk.st=Math.max(lk.st,i+1);lk.stW=S.week;lk.pend=0;lk.hold=0;save()}
+function hmBeatDone(i){const lk=hmLK();hmLFr(3);lk.st=Math.max(lk.st,i+1);lk.stW=S.week;lk.pend=0;lk.hold=0;emit('tarina','liekki',i+1);save()}
 function hmBeatEnd(i,txt,fx){if(fx)fx();openDlg({title:'🔥 Liekki Late',text:txt,opts:[{t:LL('Jatketaan','Let\'s continue'),fn:()=>hmBeatDone(i)}]})}
 function hmBeat(i){const lk=hmLK(),mm=hmMM();
  if(i===0)return openDlg({title:'🔥 Sammalsakeet',text:LL('Liekki on tavallista hiljaisempi. Kolme puhelinta lepää sylissä äänettöminä.<br><br>"Mulla oli joskus bändi. <b>Sammalsakeet</b>: Pate bassolla, Mimmi laulussa ja mä syntikoissa. Soitettiin kantojen päällä, kunnes aggregaatti loppui. Sitten Mimmi lähti isolle levy-yhtiölle, ja bändi hajosi."<br><br>Hän naurahtaa: "Tatuointi on sieltä. Hävisin vedon saunassa. En oo katunut päivääkään."','Liekki is quieter than usual. Three phones rest silent in her lap.<br><br>"I used to have a band. <b>Sammalsakeet</b>: Pate on bass, Mimmi on vocals and me on synths. We played on stumps until the generator ran out. Then Mimmi left for a big label, and the band broke up."<br><br>She chuckles: "The tattoo\'s from back then. I lost a bet in the sauna. I haven\'t regretted a day."'),opts:[
@@ -322,7 +322,7 @@ const hmTone=(i,v)=>{try{actx();stPing(ac.currentTime+.01,220*Math.pow(2,[0,3,5,
 function hmMemPick(i){const T=TR,tp=T&&T.tap;if(!tp||tp.k!=='mem'||dlg||tp.t<hmMemShow(tp)||i<0||i>5)return;hmTone(i);tp.lit={i,t:tp.t};
  if(tp.seq[tp.in]===i){tp.in++;T.flash={ok:true,t:.35}}else{tp.miss++;T.flash={ok:false,t:.35}}
  if(tp.in>=tp.seq.length||tp.miss>1){const ok=tp.miss<2;T.tap=null;hmJudge(ok,LL('Muisti on rytmiä. Kun toistat, opit.','Memory is rhythm. When you repeat, you learn.'))}}
-function hmTripStart(){const act=hmShuf(['mem','fly','rhythm']),ws=hmShuf(HM_WORLDS),q={};for(const k in HM_RW)q[k]=hmShuf(HM_RW[k]);
+function hmTripStart(){emit('osa','mohikaani-matka','alku');const act=hmShuf(['mem','fly','rhythm']),ws=hmShuf(HM_WORLDS),q={};for(const k in HM_RW)q[k]=hmShuf(HM_RW[k]);
  const rid=i=>HM_RIDDLE[q[ws[Math.floor(i/2)]].pop()],mid=Math.random()<.5?[act[0],rid(2),act[1],rid(4)]:[rid(1),act[0],rid(3),act[1]];
  TR={st:-1,stages:['breath',...mid,'drum'],score:0,lessons:[],t:0,tap:null,col:Math.random()*360,wl:[],w:ws[0],wp:null,wx:1,cap:null,flash:null,ox:W/2,oy:200,px:null,py:null,trail:[]};
  TR.wl=TR.stages.map((s,i)=>ws[Math.min(2,Math.floor(i/2))]);const N=TR.stages.length;
@@ -366,7 +366,7 @@ function hmMiniEnd(T,tp){T.tap=null;
  else hmJudge(tp.hit>=Math.ceil(tp.need*.5),LL('Rytmi opitaan kuuntelemalla ensin ja soittamalla sitten. Älä kiirehdi.','Rhythm is learned by listening first and playing after. Don\'t rush.'))}
 const hmFlyR=()=>MB?64:52;
 function hmFly(tp,t){const p=tp.p;return[W/2+240*Math.sin(.42*t+p[0])+95*Math.sin(.97*t+p[1]),205+85*Math.sin(.6*t+p[2])+38*Math.sin(1.45*t+p[3])]}
-function hmTripEnd(){const T=TR,mm=hmMM(),s=T.score,N=T.stages.length,good=Math.ceil(N*.6);let txt,opts;hmFr(6);if(s>=good)hmFr(4);
+function hmTripEnd(){const T=TR,mm=hmMM(),s=T.score,N=T.stages.length,good=Math.ceil(N*.6);let txt,opts;emit('osa','mohikaani-matka',s>=good?'lapi':'moka');hmFr(6);if(s>=good)hmFr(4);
  if(s>=N){mm.full=1;const free=Object.keys(HM_PERKS).filter(k=>!mm.perks[k]);
   if(free.length){txt=LL('Heräät mökin lattialta auringonnousuun. Kaikki ','You wake up on the cabin floor at sunrise. All ')+N+LL(' koetta läpäisty. Mohikaani katsoo sinua pitkään: "Nyt sä oot valmis suureen opetukseen. Valitse."',' trials passed. Mohikaani looks at you for a long time: "Now you\'re ready for the great lesson. Choose."');
    opts=free.map(k=>({t:HM_PERKS[k].n,sub:HM_PERKS[k].d+LL(' · pysyvä',' · permanent'),fn:()=>{mm.perks[k]=1;log('good',LL('Mohikaanin suuri opetus: ','Mohikaani\'s great lesson: ')+HM_PERKS[k].n+' ('+HM_PERKS[k].d+').');hmTripOut()}}))}

@@ -202,7 +202,7 @@ on('collab',a=>{if(!S||!a||a.who!=='riekko')return;const w=siwaS();w.rkc.collab=
 // ---------- Lampi: kalastus (SCREENS.fish) ja nuotio ----------
 let swFS=null; // {c,max,ph:'idle'|'wait'|'bite'|'reel'|'res',t,wait,bw,big,got,boot,msg,win,bob, K77: out:'fish'|'boot'|'miss'|'early'|'snap'|'slack', fi (lajin nro), hk, d, ten, run, rt, res[]}
 // K77: nykäisyn jälkeen väsytetään (ph 'reel'): napautus kelaa ja kiristää siimaa. Saalis arvotaan nykäisyssä. Kuva: proto3d/fish.js.
-function swFishRes(out,msg){const T=swFS;T.ph='res';T.t=0;T.out=out;T.msg=msg;(T.res||(T.res=[])).push(out==='fish'?(T.big?2:1):out==='boot'?-1:0)}
+function swFishRes(out,msg){emit('kala',out);const T=swFS;T.ph='res';T.t=0;T.out=out;T.msg=msg;(T.res||(T.res=[])).push(out==='fish'?(T.big?2:1):out==='boot'?-1:0)}
 function swFishLand(){const T=swFS,h=T.hk||{};T.hk=null;
  if(h.boot){T.boot++;swFishRes('boot',LL('Saapas. Se on hyvä saapas, mutta ei kala.','A boot. It\'s a good boot, but not a fish.'))}
  else{T.got+=T.big?2:1;swFishRes('fish',(T.big?LL('ISO KALA! (+2) ','BIG FISH! (+2) '):'')+SW_FISH[T.fi]);fx13('splash',T.big?1.2:1)}}

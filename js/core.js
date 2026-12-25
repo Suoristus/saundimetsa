@@ -245,7 +245,7 @@ function dlgStatus(o){
  return o.why?'<span class="dlg-state">'+esc(o.why)+'</span>':''
 }
 /** Avaa dialogin (korvaa edellisen). @param {Dlg} d */
-function openDlg(d){dlg=d;renderDlg()}
+function openDlg(d){dlg=d;renderDlg();emit('dlg',d)}
 let dlgShown=null,dlgT=0;
 // K16: #dlg on #stagen lapsi, ja HTML-paneelinäkymissä (studio) #stage on piilossa -> dialogi siirretään silloin body:n lapseksi,
 // muuten se olisi näkymätön mutta lukitsisi syötteen
@@ -256,7 +256,7 @@ function renderDlg(){const e=$('dlg');dlgHost(e,!!dlg);if(!dlg){if(dlgShown)dlgR
  if(!Array.isArray(dlg.opts))dlg.opts=[];
  dlg.opts=dlg.opts.filter(o=>o&&typeof o==='object');
  if(!dlg.opts.some(o=>!o.dis))dlg.opts.push(CLOSE); // umpikuja: ikkunasta pitää aina päästä pois
- e.style.display='block';
+ e.style.display='block';e.classList?.toggle('dlg-2',!!dlg.kaksi); // kaksi:true = valinnat kahdessa palstassa
  e.setAttribute('role','dialog');e.setAttribute('aria-modal','true');
  // numeronäppäimet 1–9; yli yhdeksännet valinnat saavat pisteen numeron tilalle (ei pikanäppäintä)
  // kasvokuva (kasvot.js): d.por = avain (tai false = ei kuvaa); puuttuessa päätellään otsikosta. Tekstin kanssa kuva kelluu vasemmalla, muuten pieni otsikon vieressä.

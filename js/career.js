@@ -76,7 +76,7 @@ function caStress(n){S.stress=Math.max(0,Math.min(100,Math.round(S.stress+(n>0?n
 const caFSat=()=>Math.max(.2,1/(1+(S.fans||0)/22000));
 function caFans(n,raw){n=Math.round(n>0&&!raw?n*caFSat():n);if(S.fans+n<0)n=-S.fans;S.fans+=n;return n}
 function caCnt(k,n){S.cnt[k]=(S.cnt[k]||0)+(n==null?1:n)}
-function caAct(id){if(S.last===id)S.streak=(S.streak||1)+1;else{S.last=id;S.streak=1}return S.streak}
+function caAct(id){if(S.last===id)S.streak=(S.streak||1)+1;else{S.last=id;S.streak=1}emit('teko',id);return S.streak}
 function caSay(title,text,cls){if(cls!=null)log(cls,caPlain(text));openDlg({title,text,opts:[{t:LL('Jatka','Continue')}]})}
 function caQ(title,text){S.pend.push(['msg',title,text])}
 // K12: pelaajan hahmo (rajapinta core.js/gfx.js:ssä, suojattuna – kehitys on rinnakkaista). Nimeä ei taivuteta: käytä perusmuotoa tai lainausmerkkejä.

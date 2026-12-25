@@ -5,7 +5,7 @@
 //   Verkkoversiossa (ei artifaktia) Lähetä avaa lisäksi valmiiksi täytetyn GitHub-issuen (pfGhUrl, PF_GH) uuteen välilehteen.
 // Pelin tiedot (versio, viikko, ruutu, asetukset, näytön koko, 6 lokiriviä, viimeiset virheet) liitetään vain, kun "Liitä pelin tiedot" on päällä; esikatselu näyttää sisällön.
 // Ei sähköpostiosoitteita, ei selaimen tunnistetta, ei tallennusta S:ään. Luonnos muistetaan selaimessa (sm_pf_draft).
-const PF_VER='v51',PF_NIMI='0.5'; // PF_VER = julkaisun numero (tools/release.js nostaa), PF_NIMI = pelaajalle näkyvä versio (K91)
+const PF_VER='v52',PF_NIMI='0.5'; // PF_VER = julkaisun numero (tools/release.js nostaa), PF_NIMI = pelaajalle näkyvä versio (K91)
 const PF_ERR=[];
 function pfErr(m){try{const s=String(m==null?'':m).replace(/\s+/g,' ').trim().slice(0,220);if(!s)return;
  let w='';try{w=typeof S!=='undefined'&&S&&S.week?'vk '+S.week+': ':''}catch(e){}PF_ERR.push(w+s);while(PF_ERR.length>6)PF_ERR.shift()}catch(e){}}
@@ -97,3 +97,42 @@ function pfView(){try{if(PF_DB===null)pfDbGet()}catch(e){}
 try{addCss('.pf-cats{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}.pf-cats button{flex:1 1 auto;min-height:40px}.pf-l{display:block;margin:8px 0 4px;font-weight:600}.pf-l small{color:var(--dim);font-weight:400}'+
  '.pf-ta{width:100%;font:14px/1.45 system-ui,Segoe UI,sans-serif;background:#120d24;color:var(--txt);border:1px solid var(--line);border-radius:8px;padding:8px;resize:vertical;overflow-wrap:anywhere}#pf-out{font:12px/1.4 ui-monospace,Consolas,monospace}'+
  '.pf-pv{white-space:pre-wrap;overflow-wrap:anywhere;font:12px/1.4 ui-monospace,Consolas,monospace;background:#120d24;border:1px dashed var(--line);border-radius:8px;padding:8px;color:var(--dim);max-height:200px;overflow:auto}.pf-warn{color:var(--r)}.pf-lnk{text-align:center;margin-top:8px}.pf-lnk a{color:var(--b)}')}catch(e){}
+
+// ================= KIERROS 99: satunnainen kysymys pelin lomassa =================
+// Äskeisen tehtävän jälkeen (tai joskus muuten) kysytään mielipidettä. Vastaus on yksi napautus: emit('vastaus',aihe,arvo) → js/laskuri.js. Ei tarvitse tunnuksia.
+// Enintään 3 kysymystä avausta kohti, 10 min välein, sama aihe kerran uraa kohti (S.pfk). Pois: "Älä kysy enää" tai Asetukset → Palautekysymykset (SETTINGS.kysy).
+// Vain virallisessa pelissä. Kokeilu: ?kysy=1 (kysyy heti jokaisesta).
+try{addCss('#dlg.dlg-2 button{display:inline-block;width:calc(50% - 4px);vertical-align:top}#dlg.dlg-2 button:nth-of-type(odd){margin-right:8px}#dlg.dlg-2 button:nth-of-type(7){width:100%;margin-right:0}')}catch(e){}
+const PF_VAST={ // vastausten lajit
+ taito:[['sopiva',LL('😄 Sopivan haastavaa','😄 Just challenging enough')],['vaikea',LL('😖 Liian vaikeaa','😖 Too hard')],['helppo',LL('😴 Liian helppoa','😴 Too easy')],['epaselva',LL('🤷 En tajunnut ideaa','🤷 I did not get it')]],
+ juttu:[['hyva',LL('😄 Tykkäsin','😄 I liked it')],['ok',LL('😐 Ihan ok','😐 It was okay')],['tylsa',LL('😴 Vähän tylsä','😴 A bit dull')],['epaselva',LL('🤷 Meni ohi','🤷 It went over my head')]],
+ joo:[['joo',LL('😄 Joo','😄 Yes')],['valilla',LL('😐 Välillä','😐 Sometimes')],['ei',LL('🤷 En oikein','🤷 Not really')]]};
+const PF_KYS={ // aihe → [kysymys, vastausten laji]
+ keikka:[LL('Miltä keikan soittaminen tuntui?','How did playing the gig feel?'),'taito'],biisi:[LL('Miltä biisin tekeminen tuntui?','How did making a track feel?'),'taito'],
+ kalastus:[LL('Miltä kalastus tuntui?','How did the fishing feel?'),'taito'],jooga:[LL('Miltä joogatunti tuntui?','How did the yoga class feel?'),'taito'],avanto:[LL('Miltä avantosukellus tuntui?','How did the ice dive feel?'),'taito'],tikka:[LL('Miltä tikanheitto tuntui?','How did the darts feel?'),'taito'],
+ shamaani:[LL('Miltä shamaanimatka tuntui?','How did the shamanic journey feel?'),'taito'],'mohikaani-matka':[LL('Miltä Mohikaanin opastusmatka tuntui?','How did Mohikaani\'s guided trip feel?'),'taito'],
+ 'turkki-auto':[LL('Miltä auton työntäminen tuntui?','How did pushing the van feel?'),'taito'],'turkki-vuohet':[LL('Miltä vuohien paimentaminen tuntui?','How did herding the goats feel?'),'taito'],'turkki-kieleke':[LL('Miltä kielekkeellä kulkeminen tuntui?','How did crossing the ledge feel?'),'taito'],
+ 'matka-goa':[LL('Mitä pidit Goan matkasta?','What did you think of the Goa trip?'),'juttu'],'matka-himalaja':[LL('Mitä pidit vuorten matkasta?','What did you think of the mountain trip?'),'juttu'],'matka-turkki':[LL('Mitä pidit Turkin matkasta?','What did you think of the Turkey trip?'),'juttu'],'matka-israel':[LL('Mitä pidit Israelin matkasta?','What did you think of the trip to Israel?'),'juttu'],
+ suunta:[LL('Tiedätkö yleensä, mitä tehdä seuraavaksi?','Do you usually know what to do next?'),'joo'],ohjaus:[LL('Tuntuuko liikkuminen ja ohjaaminen hyvältä?','Do moving and controlling the game feel good?'),'joo'],huumori:[LL('Naurattaako peli?','Does the game make you laugh?'),'joo'],
+ aani:[LL('Kuulostavatko musiikki ja äänet hyvältä?','Do the music and sounds sound good?'),'joo'],raha:[LL('Miltä rahan ansaitseminen tuntuu?','How does earning money feel?'),'taito'],jatko:[LL('Tekeekö mieli jatkaa pelaamista?','Do you feel like playing on?'),'joo']};
+const PF_YLEIS=['suunta','ohjaus','huumori','aani','raha','jatko'];
+let pfkAihe='',pfkT=0,pfkN=0,pfkEd=-1e9,pfkS=0,pfkRauha=0;
+const pfkKoe=()=>{try{return/[?&]kysy=1(&|$)/.test(location.search||'')}catch(e){return false}};
+const pfkPaikka=()=>{try{return pfkKoe()||location.hostname==='suoristus.github.io'&&/^\/saundimetsa\//.test(location.pathname)&&!navigator.webdriver}catch(e){return false}};
+const pfkKysytty=()=>{if(!S.pfk||typeof S.pfk!=='object'||Array.isArray(S.pfk))S.pfk={};return S.pfk};
+function pfkEhdota(id,p){if(!S||!PF_KYS[id]||SETTINGS.kysy===false||!pfkPaikka())return false;
+ if(!pfkKoe()&&(pfkKysytty()[id]||pfkN>=3||pfkS<240||pfkS-pfkEd<600||Math.random()>=p))return false;pfkAihe=id;pfkT=pfkS;return true}
+function pfkKysy(id){const [q,laji]=PF_KYS[id],v=PF_VAST[laji];pfkKysytty()[id]=1;pfkN++;pfkEd=pfkS;emit('kysymys',id);
+ openDlg({por:false,kaksi:true,title:'📮 '+q,text:LL('Vastaus lähtee nimettömänä pelin tekijälle.','Your answer goes to the maker of the game without your name.'),
+  opts:v.map(([a,t])=>({t,fn:()=>{emit('vastaus',id,a);try{meToast('<span class="me-te">📮</span><div><b>'+LL('Kiitos!','Thank you!')+'</b><i>'+LL('Vastaus on matkalla metsän halki.','Your answer is on its way through the forest.')+'</i></div>')}catch(e){}}}))
+  .concat([{t:LL('✍️ Kerron omin sanoin','✍️ I will tell it in my own words'),fn:()=>{if(!PF.txt)pfDraft(q+' ');PF.cat=laji==='taito'?'balance':'other';PF.st='';meAct('palaute')}},{t:LL('Ei nyt','Not now'),fn:()=>{}},{t:LL('Älä kysy enää','Do not ask again'),fn:()=>{emit('vastaus',id,'ala-kysy');meSet('kysy',false)}}])})}
+on('load',()=>{pfkAihe=''});
+on('osa',(id,v)=>{if(v==='lapi'||v==='kesken')pfkEhdota(id,.35)});
+on('partyEnd',i=>{if(i&&i.kind==='set'&&i.mode!=='guest')pfkEhdota('keikka',.35)});on('release',()=>pfkEhdota('biisi',.35));
+on('fish',()=>pfkEhdota('kalastus',.35));on('sisaDart',()=>pfkEhdota('tikka',.35));
+on('india',e=>{if(e&&e.what==='end')pfkEhdota(e.loc==='goa'?'matka-goa':'matka-himalaja',.6)});on('turkki',e=>{if(e&&e.what==='end')pfkEhdota('matka-turkki',.6)});on('israel',e=>{if(e&&e.phase==='done')pfkEhdota('matka-israel',.6)});
+on('week',()=>{if(!pfkAihe&&S&&S.week>2){const a=PF_YLEIS.filter(k=>!pfkKysytty()[k]);if(a.length)pfkEhdota(a[Math.floor(Math.random()*a.length)],.1)}});
+// Kysymys näytetään vasta, kun pelaaja seisoo rauhassa kylässä tai sisällä. Yli 90 s vanhaa aihetta ei enää kysytä.
+on('frame',dt=>{pfkS+=dt;if(!pfkAihe)return;if(pfkS-pfkT>90){pfkAihe='';return}
+ const vapaa=['world','inside'].includes(String(screen))&&!dlg&&!meView&&!P&&!window.MB_PYSTY&&!Object.keys(KEYS).some(k=>KEYS[k])&&!(typeof wp!=='undefined'&&wp&&wp.tx!=null);
+ pfkRauha=vapaa?pfkRauha+dt:0;if(pfkRauha<1.5)return;pfkRauha=0;const id=pfkAihe;pfkAihe='';pfkKysy(id)});

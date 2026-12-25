@@ -669,7 +669,7 @@ function nearPlace(){return PLACES.find(p=>!(SP_UL.on&&p.id==='spuge')&&Math.hyp
 // oven kohta: jos paikan y ei ole 20:n monikerta, estoruudut ulottuvat oven eteen – siirretään ovipistettä alaspäin kunnes pelaaja mahtuu
 function woDoor(p){let y=p.y+WO_DOOR;for(let k=0;k<16&&!woFree(p.x,y,6);k++)y+=2;return y}
 function woSfx2(n,fb,v){try{if(!sfx(n,v)&&fb)sfx(fb,v)}catch(e){}} // näyte jos ladattu, muuten vanha syntetisoitu ääni
-function enterPlace(id){if(S)woS().seen['p_'+id]=1;wp.path=null;woSfx2('doorOpen','door',.8);
+function enterPlace(id){if(S)woS().seen['p_'+id]=1;emit('teko','paikka-'+id);wp.path=null;woSfx2('doorOpen','door',.8);
  // Jörön valikko tulee hahmot.js:stä (CA_MENU.joro); jos se puuttuu, näytetään lyhyt teksti eikä kaadu
  if(id==='joro'&&!(typeof CA_MENU!=='undefined'&&CA_MENU&&CA_MENU.joro)){return openDlg({title:'🍷 '+LL('Jörön tila','Jörö\'s Homestead'),text:LL('Hirsitalon savupiipusta nousee savua. Pihalla koira nostaa päätään, ja aitasta kuuluu hyvin tarkkaa jumputusta. Kukaan ei ole juuri nyt kotona – mutta pöydällä on pullo ja lappu: ”Palaa pian.”','Smoke rises from the chimney of the log house. In the yard a dog lifts its head, and a very precise thump comes from the shed. Nobody is home right now – but there is a bottle on the table and a note: “Back soon.”'),opts:[CLOSE]})}
  if(S&&!(S.sick>0)&&!S.tour&&['mohi','joro','matka'].includes(id)){
@@ -932,7 +932,7 @@ function woMgHit(){const m=woMg;if(!m)return;if(m.o){m.o.hit(m);return}
  if(m.k==='dive'){if(m.res!=null){if(m.rt>.6)woMgEnd(false);return}if(m.t<.9)return;const d=Math.abs(m.v-.72);woDiveRes(m,d<.1?'perfect':d<.2?'good':m.v<.5?'early':'late')}
  else if(m.k==='cam'){if(m.done){if(m.rt>.7)woMgEnd(false);return}if(m.t<.5)return;const q=Math.round(100*woAuI(m.t+m.ph));m.sh.push(q);m.fl=1;woSfx('cam');
   if(m.sh.length>=3){m.done=1;m.rt=0;m.best=Math.max(...m.sh);woSfx(m.best>=75?'ach':'ok',.7)}}}
-function woDiveRes(m,r){m.res=r;m.rt=0;m.done=1;m.fin=woDiveFin;woSfx(r==='perfect'?'ok':r==='good'?'pop':'bad',.8)}
+function woDiveRes(m,r){emit('osa','avanto',r==='perfect'||r==='good'?'lapi':'moka');m.res=r;m.rt=0;m.done=1;m.fin=woDiveFin;woSfx(r==='perfect'?'ok':r==='good'?'pop':'bad',.8)}
 function woAvanto(){const o=woS(),w=woWk(),n=o.av|0;
  openDlg({title:LL('🧊 Avanto','🧊 Ice Hole'),text:LL('Saunapolun päähän, järven jäähän, on sahattu suorakulmainen avanto. Vedestä nousee höyryä, tikkaat roikkuvat reunalla ja puuhun on naulattu pyyhekoukku. Sauna on aivan lähellä, joten tämä on periaatteessa täysin turvallista.','A rectangular ice hole has been sawn into the lake ice at the end of the sauna path. Steam rises from the water, a ladder hangs on the edge and a towel hook is nailed to a tree. The sauna is right next to it, so this is in principle completely safe.')+(n?LL('<br><br>Olet sukeltanut '+n+' kertaa.','<br><br>You have dived '+n+' times.'):''),opts:[
   {t:LL('Sukella avantoon','Dive into the ice hole'),sub:w.av?LL('Viikon palkinto on jo saatu – sukellat huviksesi','This week\'s reward is claimed – you dive for fun'):LL('Nouse oikealla hetkellä (vihreä alue) · kerran viikossa energiaa ja inspiraatiota','Surface at the right moment (green zone) · once a week energy and inspiration'),fn:()=>{woSfx('splash');woMgStart({k:'dive',v:0,res:null,hb:0})}},
@@ -1463,7 +1463,7 @@ const WO_K68Q={
 
 function woK68St(id){const o=woS(),Q=o.qc&&typeof o.qc==='object'?o.qc:(o.qc={});const q=Q[id]&&typeof Q[id]==='object'?Q[id]:(Q[id]={s:0,on:0,b:0,w:0,cw:0});q.s=Math.max(0,Math.min(3,q.s|0));return q}
 // vaihe valmis: palkinto, kirjaus ja dialogi (r = palkinto lyhyesti heti-vaiheille)
-function woK68Done(id,text,fn,r){const q=woK68St(id),st=WO_K68Q[id]&&WO_K68Q[id][q.s];if(!st)return;try{fn&&fn()}catch(e){}q.s++;q.on=0;q.cw=S.week;
+function woK68Done(id,text,fn,r){const q=woK68St(id),st=WO_K68Q[id]&&WO_K68Q[id][q.s];if(!st)return;try{fn&&fn()}catch(e){}q.s++;q.on=0;q.cw=S.week;emit('osa','kyla-'+id+'-'+q.s,'lapi');
  const N=WO_NPC.find(n=>n.id===id),fin=q.s>=3,rr=r||st.r;woSfx('bell',.7);if(fin)woSfx('ach',.6);
  log('good',(N?N.n+': ':'')+st.n+LL(' – valmis.',' – done.')+(fin?LL(' Tarina on kerrottu loppuun.',' The whole story is told.'):''));woToast((fin?'⭐ ':'✔ ')+st.n);
  openDlg({title:(N?N.e+' '+N.n:'')+' · '+st.n,text:text+(rr?'<br><br><small>'+rr+'</small>':'')+(fin?LL('<br><br><i>Tämän kyläläisen tarina on kerrottu loppuun.</i>','<br><br><i>This villager\'s story is complete.</i>'):''),opts:[CLOSE]});save()}
@@ -1477,7 +1477,7 @@ function woK68Opts(n){if(!S||!WO_K68Q[n.id])return[];const q=woK68St(n.id),st=WO
  return[{t:'📜 '+st.n+(p?' ('+p+')':''),sub:st.g,dis:true}]}
 function woK68Offer(n){const q=woK68St(n.id),st=WO_K68Q[n.id][q.s];if(!st)return;
  if(st.now)return openDlg({title:n.e+' '+n.n+' · '+st.n,text:st.o,opts:st.opts().concat({t:LL('Ei nyt','Not now')})});
- openDlg({title:n.e+' '+n.n+' · '+st.n,text:st.o+'<br><br><b>'+LL('Tavoite: ','Goal: ')+'</b>'+st.g,opts:[{t:LL('Lupaan hoitaa','I promise to do it'),sub:st.r,fn:()=>{const q2=woK68St(n.id);if(q2.on)return;q2.on=1;q2.w=S.week;try{q2.b=st.b?st.b():0}catch(e){q2.b=0}woToast('📜 '+st.n);save()}},{t:LL('Ei nyt','Not now')}]})}
+ openDlg({title:n.e+' '+n.n+' · '+st.n,text:st.o+'<br><br><b>'+LL('Tavoite: ','Goal: ')+'</b>'+st.g,opts:[{t:LL('Lupaan hoitaa','I promise to do it'),sub:st.r,fn:()=>{const q2=woK68St(n.id);if(q2.on)return;q2.on=1;emit('osa','kyla-'+n.id+'-'+(q2.s+1),'alku');q2.w=S.week;try{q2.b=st.b?st.b():0}catch(e){q2.b=0}woToast('📜 '+st.n);save()}},{t:LL('Ei nyt','Not now')}]})}
 // Tapsan visailu: kolme kysymystä, oikean vastauksen tunnus on 'ok'
 const WO_K68QZ=[[LL('Kuinka korkea on Kalliometsän Kummakivi?','How tall is Kummakivi in Kalliometsä?'),[['3',LL('Kolme metriä','Three metres')],['ok',LL('Seitsemän metriä','Seven metres')],['20',LL('Kaksikymmentä metriä','Twenty metres')]]],
  [LL('Mitä kivikehässä tehtiin jo ennen sähköä?','What did people do at the stone circle long before electricity?'),[['k',LL('Kalastettiin','Fishing')],['a',LL('Äänestettiin','Voting')],['ok',LL('Tanssittiin','Dancing')]]],

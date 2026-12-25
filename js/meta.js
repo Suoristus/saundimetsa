@@ -10,7 +10,7 @@ const meFi=n=>{try{return Math.round(meN(n)).toLocaleString(LL('fi','en'))}catch
 const meK=(desk,touch)=>(typeof MB!=='undefined'&&MB)?touch:desk;
 
 // ---------- Asetukset (oma localStorage-avain, ei S:ssä) ----------
-const ME_SDEF={meVol:1,mute:false,reduceFx:false,cvd:false,fontSize:0,touch:'auto',ambience:true,sfx:true,hints:true,zoom:1,keikka:''};
+const ME_SDEF={meVol:1,mute:false,reduceFx:false,cvd:false,fontSize:0,touch:'auto',ambience:true,sfx:true,hints:true,kysy:true,zoom:1,keikka:''};
 function meLoadSettings(){
  const d=meJ(meLS.get(ME_SKEY))||{};let rm=false;
  try{rm=typeof matchMedia==='function'&&!!matchMedia('(prefers-reduced-motion: reduce)').matches}catch(e){}
@@ -18,7 +18,7 @@ function meLoadSettings(){
  SETTINGS.mute=!!d.mute;SETTINGS.reduceFx=d.reduceFx==null?rm:!!d.reduceFx;SETTINGS.cvd=!!d.cvd;
  SETTINGS.fontSize=Math.max(0,Math.min(2,Math.round(meN(d.fontSize))));
  SETTINGS.touch=['auto','on','off'].includes(d.touch)?d.touch:'auto';
- SETTINGS.ambience=d.ambience==null?true:!!d.ambience;SETTINGS.sfx=d.sfx==null?true:!!d.sfx;SETTINGS.hints=d.hints==null?true:!!d.hints;
+ SETTINGS.ambience=d.ambience==null?true:!!d.ambience;SETTINGS.sfx=d.sfx==null?true:!!d.sfx;SETTINGS.hints=d.hints==null?true:!!d.hints;SETTINGS.kysy=d.kysy==null?true:!!d.kysy;
  SETTINGS.zoom=Math.max(.5,Math.min(2,meN(d.zoom,1)||1)); // kartan zoomaus (proto3d/zoomaus.js)
  SETTINGS.keikka=d.keikka==='p'||d.keikka==='v'?d.keikka:''; // keikan asento puhelimella (js/dj.js, K94)
  meApplySettings()}
@@ -497,7 +497,7 @@ const ME_VIEWS={
    meBtn('newYes',LL('Kyllä, uusi ura','Yes, new career'),null,{cls:'main'})+meBtn('back',LL('Ei sittenkään','Never mind'))+'</div>'},
  // Jokainen asetus on yksi iso nappi, joka vaihtaa arvoa kierrossa (numeronäppäimet 1–5 toimivat, ja nappi on ≥44 px)
  settings(){const s=SETTINGS,si=n=>{let i='';try{i=asIcon(n[0],20)}catch(e){}return'<span class="me-si" aria-hidden="true">'+(i||n[1])+'</span>'},
-   SI={vol:['sound-waves','🔊'],mute:['sound-on','🔈'],sfx:['speaker','🔔'],ambience:['pine-tree','🌲'],reduceFx:['echo-ripples','✨'],cvd:['eye-of-horus','👁'],fontSize:['open-book','🔠'],touch:['round-knob','👆'],hints:['light-bulb','💡']},
+   SI={vol:['sound-waves','🔊'],mute:['sound-on','🔈'],sfx:['speaker','🔔'],ambience:['pine-tree','🌲'],reduceFx:['echo-ripples','✨'],cvd:['eye-of-horus','👁'],fontSize:['open-book','🔠'],touch:['round-knob','👆'],hints:['light-bulb','💡'],kysy:['conversation','📮']},
    cyc=(l,sub,k,opts)=>{const i=Math.max(0,opts.findIndex(o=>String(o[0])===String(s[k]))),nx=opts[(i+1)%opts.length];
    return'<div class="me-sr">'+si(SI[k])+'<label>'+l+(sub?'<small>'+sub+'</small>':'')+'</label><button data-a="set" data-v="'+k+':'+nx[0]+'" aria-label="'+l+': '+opts[i][1]+'. '+LL('Vaihda','Change')+': '+nx[1]+'">'+opts[i][1]+'</button></div>'};
   return'<h2 class="me-h">'+(asIcon('settings-knobs',24)||'⚙️')+' '+LL('Asetukset','Settings')+'</h2><div class="me-menu" style="max-width:none;margin:0 0 10px">'+meBtn('create',LL('Oma hahmo ja logo','My character and logo'),pcHas()?esc(pcArtist()):LL('Luo artistinimi, ulkonäkö ja logo','Create a stage name, look and logo'))+'</div><div class="me-set">'+
@@ -509,6 +509,7 @@ const ME_VIEWS={
    cyc(LL('Värisokeustila','Colour-blind mode'),LL('Muodot ja merkit värien rinnalle, erottuvampi paletti','Shapes and marks alongside colours, a more distinct palette'),'cvd',[[false,LL('Pois','Off')],[true,LL('Päällä','On')]])+
    cyc(LL('Tekstikoko','Text size'),'','fontSize',[[0,LL('Normaali','Normal')],[1,LL('Suuri','Large')],[2,LL('Suurin','Largest')]])+
    cyc(LL('Ensikertojen vihjeet','First-time tips'),LL('Lyhyt ohjauskortti, kun tulet uuteen näkymään','A short controls card when you enter a new view'),'hints',[[true,LL('Päällä','On')],[false,LL('Pois','Off')]])+
+   cyc(LL('Palautekysymykset','Feedback questions'),LL('Peli kysyy joskus lyhyesti, miltä jokin tuntui','The game sometimes asks briefly how something felt'),'kysy',[[true,LL('Päällä','On')],[false,LL('Pois','Off')]])+
    (S&&S.me&&S.me.hs&&Object.keys(S.me.hs).length?'<div class="me-sr">'+si(SI.hints)+'<label>'+LL('Näytä vihjeet uudelleen','Show tips again')+'<small>'+LL('Nähdyt vihjeet tulevat taas näkyviin','Tips you have seen will show again')+'</small></label><button data-a="hintReset">'+LL('Nollaa','Reset')+'</button></div>':'')+
    cyc(LL('Kosketusohjain','Touch controls'),LL('Ohjainsauva ja toimintonappi pelialueella','Joystick and action button on the play area'),'touch',[['auto',LL('Automaattinen','Automatic')],['on',LL('Aina','Always')],['off',LL('Ei koskaan','Never')]])+
    '<div class="me-sr">'+si(['globe','🌐'])+'<label>Language / Kieli<small>'+LL('Peli latautuu uudelleen, edistys säilyy','The game reloads, your progress is kept')+'</small></label><button data-a="lang" aria-label="Language / Kieli: '+meLangName()+'">'+meLangName()+' → '+LL('English','suomi')+'</button></div>'+
