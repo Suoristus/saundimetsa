@@ -5,7 +5,7 @@
 //   Verkkoversiossa (ei artifaktia) Lähetä avaa lisäksi valmiiksi täytetyn GitHub-issuen (pfGhUrl, PF_GH) uuteen välilehteen.
 // Pelin tiedot (versio, viikko, ruutu, asetukset, näytön koko, 6 lokiriviä, viimeiset virheet) liitetään vain, kun "Liitä pelin tiedot" on päällä; esikatselu näyttää sisällön.
 // Ei sähköpostiosoitteita, ei selaimen tunnistetta, ei tallennusta S:ään. Luonnos muistetaan selaimessa (sm_pf_draft).
-const PF_VER='v53',PF_NIMI='0.5'; // PF_VER = julkaisun numero (tools/release.js nostaa), PF_NIMI = pelaajalle näkyvä versio (K91)
+const PF_VER='v54',PF_NIMI='0.5'; // PF_VER = julkaisun numero (tools/release.js nostaa), PF_NIMI = pelaajalle näkyvä versio (K91)
 const PF_ERR=[];
 function pfErr(m){try{const s=String(m==null?'':m).replace(/\s+/g,' ').trim().slice(0,220);if(!s)return;
  let w='';try{w=typeof S!=='undefined'&&S&&S.week?'vk '+S.week+': ':''}catch(e){}PF_ERR.push(w+s);while(PF_ERR.length>6)PF_ERR.shift()}catch(e){}}
