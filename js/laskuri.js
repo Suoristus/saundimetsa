@@ -34,9 +34,11 @@ on('ready',()=>{const v=mtPar('laskuri');try{if(v==='0')localStorage.setItem(MT_
 // Mikä toimii, mikä on liian vaikeaa tai helppoa ja mihin peli jää. Nimessä on vain pelin omia id:itä ja luokkia, ei koskaan pelaajan tekstejä.
 const MT_VK=/** @type {[number,string][]} */([[1,'1'],[4,'2-4'],[8,'5-8'],[16,'9-16'],[30,'17-30'],[52,'31-52'],[80,'53-80']]),MT_VKT=[2,3,5,8,12,20,30,52,78,104],MT_MIN=[1,5,15,30,60,120];
 const mtVk=()=>{const w=S&&+S.week||1,b=MT_VK.find(x=>w<=x[0]);return'vk-'+(b?b[1]:'81')},mtL=()=>typeof MB!=='undefined'&&MB?'puhelin':'kone';
+const mtLt=()=>typeof window!=='undefined'?/** @type {any} */(window).LATAUS:null;
 const mtId=t=>String(t==null?'':t).replace(/[^\w-]/g,'').slice(0,32)||'x';
 // eteneminen: viikot, opastus, saavutukset, matkat, loppu
-on('ready',()=>{mtLaske('avaus/'+(S&&(S.week>1||S.tracks&&S.tracks.length)?'jatko/'+mtVk():'uusi'),true);mtLaske('kieli/'+(EN?'en':'fi'),true)});
+on('ready',()=>{mtLaske('avaus/'+(S&&(S.week>1||S.tracks&&S.tracks.length)?'jatko/'+mtVk():'uusi'),true);mtLaske('kieli/'+(EN?'en':'fi'),true);
+ const lt=mtLt();if(lt&&lt.jono)for(const x of lt.jono())mtLaske('alku/'+x,true)}); // K100: kielen valinta ja latauksen loppu (saundimetsa.html)
 on('week',()=>{if(!S)return;if(MT_VKT.includes(S.week))mtKerran('vk'+S.week,'viikko/'+S.week);if(S.money<0)mtKerran('miinus','miinus/'+mtVk());if(S.ending)mtKerran('loppu','loppu/'+mtId(S.ending)+'/'+mtVk())});
 on('opastus',t=>mtKerran('opastus','opastus/'+mtId(t)));
 on('achievement',a=>{if(a&&!meNoTl)mtLaske('saavutus/'+mtId(a.id),true)});
@@ -108,9 +110,9 @@ on('week',()=>{if(!mtUra())return;if([5,12,30,52].includes(S.week)){const p='til
 let mtOs=null;
 function mtOstot(s,alku){if(!s)return;const n={koti:+s.homeLv||0};for(const k in s.gear||{})n['laite-'+k]=+s.gear[k]||0;for(const k in s.own||{})n[k]=s.own[k]?1:0;
  if(!alku&&mtOs&&mtUra())for(const k in n)if(n[k]>(mtOs[k]||0))mtLaske('osto/'+mtId(k)+'/'+n[k],true);mtOs=n}
-// Näkymä, jossa pelaaja on nyt
+// Näkymä, jossa pelaaja on nyt. Latausruutu ja kielen valinta peittävät valikon, joten ne erotellaan siitä (K100).
 const mtRu=()=>String(screen);
-function mtNak(){if(typeof window!=='undefined'&&window.MB_PYSTY&&mtRu()!=='dj')return'kaanna-pyynto';if(meView)return'valikko-'+mtId(meView);
+function mtNak(){const lt=mtLt();if(lt&&lt.kysyy)return'kielivalinta';if(typeof window!=='undefined'&&window.MB_PYSTY&&mtRu()!=='dj')return'kaanna-pyynto';if(lt&&lt.auki)return'lataus';if(meView)return'valikko-'+mtId(meView);
  const r=mtRu();return r==='inside'&&SI?'sisalla-'+mtId(SI.id):r==='turkki'&&TK_G?'turkki-'+mtId(TK_G.k):r==='party'&&P?'party-'+mtId(P.mode):mtId(r)}
 // Aika näkymittäin ja puhelimen asento näkymittäin (kun näkymässä on oltu yhteensä 10 s), latausaika, ikkunan korkeus, jumissa olo
 const mtNa={},MT_NA=[[10,'10s'],[60,'1min'],[300,'5min'],[900,'15min'],[2700,'45min']],mtKr=new Set();

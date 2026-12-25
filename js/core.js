@@ -8,12 +8,13 @@ const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 // ---------- Kieli (fi/en) ----------
 // LL('suomeksi','in English') palauttaa tekstin valitulla kielellä. Kieli luetaan kerran latauksessa; vaihto tallentaa ja lataa sivun uudelleen,
 // joten myös latausvaiheessa rakennetut taulukot (tapahtumat, tuotteet…) tulevat oikealla kielellä. Nimet pysyvät suomeksi.
-const LANG=(()=>{try{const l=localStorage.getItem('sm_lang');return l==='en'?'en':'fi'}catch(e){return'fi'}})();
+// SM_KIELI = arvattu kieli, kun pelaaja ei ole vielä valinnut (latausruutu, saundimetsa.html, K100).
+const LANG=(()=>{try{const l=localStorage.getItem('sm_lang')||/** @type {any} */(window).SM_KIELI;return l==='en'?'en':'fi'}catch(e){return'fi'}})();
 const EN=LANG==='en';
 /** Kaksikielinen teksti: suomi aina, englanti kun EN-kieli on valittu.
  * @param {any} fi @param {any} [en] @returns {any} (yleensä merkkijono; joskus luku tai funktio) */
 function LL(fi,en){return EN&&en!=null?en:fi}
-function setLang(l){try{localStorage.setItem('sm_lang',l==='en'?'en':'fi')}catch(e){}try{if(typeof save==='function')save()}catch(e){}try{location.reload()}catch(e){}}
+function setLang(l){try{localStorage.setItem('sm_lang',l==='en'?'en':'fi')}catch(e){}try{if(typeof save==='function')save()}catch(e){}try{sessionStorage.setItem('sm_uud','1')}catch(e){}try{location.reload()}catch(e){}}
 // K20: kaikki font-size:Npx kerrotaan tekstikokokertoimella --fk (1 / 1.15 / 1.3, body.me-f1/-f2 asettaa); kerroin 1 = ennallaan
 const FK_RE=/font-size:\s*([0-9.]+)px/g;
 function addCss(css){const s=document.createElement('style');s.textContent=String(css).replace(FK_RE,'font-size:calc($1px*var(--fk,1))');document.head.appendChild(s)}
