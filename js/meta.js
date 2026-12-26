@@ -1129,6 +1129,7 @@ on('hud',()=>{
   if((k==='j'||k==='J')&&!inp&&!dlg&&!e.repeat&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&S&&!PANELS[screen]&&mePauseOk()){if(meJournalOpen()){e.stopPropagation();e.preventDefault()}return}
   // K16: minipelit, joissa Esc = lopeta/ulos (ohjeteksti lupaa sen), käsittelevät Escin itse ennen taukovalikkoa
   if(k==='Escape'&&!inp&&!dlg&&!e.repeat&&ME_ESCOWN.includes(screen)){try{const sc=SCREENS[screen];if(sc&&sc.key&&sc.key(k,e)){e.stopPropagation();e.preventDefault();return}}catch(x){}}
+  if(k==='Escape'&&!dlg&&typeof stEscKiinni==='function'&&stEscKiinni()){e.stopPropagation();e.preventDefault();return}
   if(k==='Escape'&&!inp&&!dlg&&!e.repeat&&mePauseOk()){mePause();e.stopPropagation();e.preventDefault()}
  },true);
  try{document.addEventListener('visibilitychange',()=>meAmbSync())}catch(e){}
