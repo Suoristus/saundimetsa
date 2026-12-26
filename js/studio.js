@@ -320,7 +320,7 @@ const NA=['Sienimetsän'/*nimi*/,'Saunatontun'/*nimi*/,'Kumisaappaan'/*nimi*/,'M
 const NB=['Salainen Sauna'/*nimi*/,'Kosminen Polkka'/*nimi*/,'Vinksahtanut Valssi'/*nimi*/,'Viimeinen Lautta'/*nimi*/,'Tanssiva Kanto'/*nimi*/,'Hapanjuuri'/*nimi*/,'Aamuhumppa'/*nimi*/,'Taikaämpäri'/*nimi*/,'Revontulidisko'/*nimi*/,'Sammalpeti'/*nimi*/,'Kvanttikiuas'/*nimi*/,'Pörinä'/*nimi*/,'Yöjuna Kuuhun'/*nimi*/,'Naapurin Traktori'/*nimi*/,'Löylykierre'/*nimi*/,'Kelopuun Kuiskaus'/*nimi*/,'Ufo Laiturilla'/*nimi*/,'Sähkökatko'/*nimi*/,'Pilkkikisa Avaruudessa'/*nimi*/,'Kuudes Aisti'/*nimi*/,'Munniharppu Mars'/*nimi*/,'Kellonsoitto Kellarissa'/*nimi*/,'Väännetty Vesuri'/*nimi*/,'Käki Kuolee Kahdelta'/*nimi*/,'Lehmänkellokuoro'/*nimi*/,'Puolikas Pulla'/*nimi*/,'Kuikan Kosminen Kutsu'/*nimi*/,'Laiturin Loppu'/*nimi*/,'Kanteleen Kauhu'/*nimi*/,'Pihlajanmarja Pumppu'/*nimi*/,'Vuorokauden Vaihde'/*nimi*/,'Hapankaali-Hurmos'/*nimi*/,'Sammakon Serenadi'/*nimi*/,'Yhdeksän Kärpästä'/*nimi*/];
 function emptyPat(n){const p={};ROWS.forEach(r=>p[r.id]=Array(n||32).fill(0));return p}
 function newStudio(){const snd={};for(const k in ST_SND)snd[k]=stSndCopy(k,0);
- return{p:emptyPat(64),bpm:148,w:55,bar:0,name:rnd(NA)+' '+rnd(NB),key:0,sc:'frd',sw:0,arr:[{b:0,t:'drop'}],snd,mute:{},solo:{},col:{},loop:'bar',tab:'lead',mood:'',undo:[],redo:[],swp:['off','off','off','off'],mst:'bal',smp:'',story:''}}
+ return{p:emptyPat(64),bpm:148,w:55,bar:0,name:rnd(NA)+' '+rnd(NB),key:0,sc:'frd',sw:0,arr:[{b:0,t:'drop'}],arrO:0,snd,mute:{},solo:{},col:{},loop:'bar',tab:'lead',mood:'',undo:[],redo:[],swp:['off','off','off','off'],mst:'bal',smp:'',story:''}}
 let ST=newStudio();
 // stNorm: täydentää puuttuvat kentät (myös vanhan muotoinen ST: {p,bpm,w,bar,name})
 function stNorm(st){
@@ -389,7 +389,7 @@ function barEmpty(p,off){for(const k in p){const a=p[k];if(Array.isArray(a))for(
 function patLen(p){p=p||{};const n=Math.floor(((p.kick&&p.kick.length)||32)/16);for(let b=n-1;b>0;b--)if(!barEmpty(p,b*16))return(b+1)*16;return 16}
 // ---------- Kumoa ----------
 let stSnapTag='',stSnapT=0;
-const stSnapJ=()=>JSON.stringify({p:ST.p,arr:ST.arr,snd:ST.snd,swp:ST.swp,sv:ST.sv||null,pmp:ST.pmp|0,key:ST.key,sc:ST.sc,sw:ST.sw,bpm:ST.bpm,w:ST.w,odd:ST.odd|0,smp:ST.smp||'',mst:ST.mst||'bal'});
+const stSnapJ=()=>JSON.stringify({p:ST.p,arr:ST.arr,arrO:ST.arrO|0,snd:ST.snd,swp:ST.swp,sv:ST.sv||null,pmp:ST.pmp|0,key:ST.key,sc:ST.sc,sw:ST.sw,bpm:ST.bpm,w:ST.w,odd:ST.odd|0,smp:ST.smp||'',mst:ST.mst||'bal'});
 function stSnap(tag){const now=Date.now();if(tag&&tag===stSnapTag&&now-stSnapT<1500){stSnapT=now;return}stSnapTag=tag||'';stSnapT=now;
  ST.undo=ST.undo||[];ST.undo.push(stSnapJ());if(ST.undo.length>40)ST.undo.shift();ST.redo=[]}
 function stUndo(){const u=ST.undo&&ST.undo.pop();if(!u)return false;stSfx('scratch',.5);(ST.redo=ST.redo||[]).push(stSnapJ());if(ST.redo.length>40)ST.redo.shift();Object.assign(ST,JSON.parse(u));stSnapTag='';renderStudio();return true}
@@ -418,10 +418,18 @@ function stMut(){stSnap();let n=0;for(let k=0;k<6&&!n;k++)n=stMutBar(ST.p,ST.bar
 function stRandAll(){stSnap();for(const sec in PRE)if(stSecOk(sec)&&(sec==='drums'||sec==='bass'||sec==='lead'||Math.random()<.6)){
   const o={};ROWS.filter(r=>r.sec===sec).forEach(r=>o[r.id]=Array(16).fill(0));stPut(Object.assign(o,stRandBar(sec)))}renderStudio()}
 // ---------- Sovitus ----------
-function stSlot(i,k,v){const a=ST.arr[i];if(!a)return;if(k==='b'){v=+v;if(!(v>=0&&v<stNB(ST))||!stU(ST_PATREQ[v]))return}else if(!ST_SECT[v]||!stU(ST_SECT[v].req))return;stSnap();a[k]=v;renderStudio()}
-function stSlotAdd(){if(ST.arr.length>=stMaxSlots())return;stSnap();const l=ST.arr[ST.arr.length-1];ST.arr.push({b:l.b,t:l.t});renderStudio()}
-function stSlotDel(i){if(ST.arr.length<2||!ST.arr[i])return;stSnap();ST.arr.splice(i,1);renderStudio()}
-function stSlotMove(i,d){const j=i+d;if(!ST.arr[i]||!ST.arr[j])return;stSnap();const t=ST.arr[i];ST.arr[i]=ST.arr[j];ST.arr[j]=t;renderStudio()}
+// K104: uusi tahti tulee biisin loppuun itsestään, kunnes pelaaja järjestää osat itse (st.arrO=1). Ennen julkaistussa biisissä toistui vain A, vaikka B oli tehty.
+function stArrTayd(st){if(st.arrO)return 0;if(st.arr.some((a,i)=>a.t!=='drop'||i&&a.b<=st.arr[i-1].b)){st.arrO=1;return 0} // osat on järjestetty käsin
+ const on=stBL().filter(b=>stU(ST_PATREQ[b])&&!barEmpty(st.p,b*16)).slice(0,stMaxSlots()),n=on.length?on:[0],o=st.arr.map(a=>a.b);
+ if(n.join()===o.join())return 0;st.arr=n.map(b=>({b,t:'drop'}));return n.filter(b=>!o.includes(b)).length||-1}
+let stTyhja=-1,stUudel=0; // viimeksi tyhjänä nähty tahti; 1 = osalista piirretään uudelleen, kun sormi nousee
+function stArrKat(){const n=stArrTayd(ST),b=ST.bar,on=!barEmpty(ST.p,b*16),uusi=on&&stTyhja===b;stTyhja=on?-1:b;
+ const t=!uusi?'':n>0&&ST.arr.length>1?LL('Tahti '+ST_AB[b]+' tuli biisin loppuun.','Bar '+ST_AB[b]+' was added to the end of the track.'):ST.arrO&&!ST.arr.some(a=>a.b===b)?LL('Tahti '+ST_AB[b]+' ei soi vielä biisissä. Lisää se kohdassa Sovitus.','Bar '+ST_AB[b]+' is not in the track yet. Add it under Arrangement.'):'';
+ if(t&&typeof meToast==='function')meToast('<span>'+t+'</span>');return n}
+function stSlot(i,k,v){const a=ST.arr[i];if(!a)return;if(k==='b'){v=+v;if(!(v>=0&&v<stNB(ST))||!stU(ST_PATREQ[v]))return}else if(!ST_SECT[v]||!stU(ST_SECT[v].req))return;stSnap();ST.arrO=1;a[k]=v;renderStudio()}
+function stSlotAdd(){if(ST.arr.length>=stMaxSlots())return;stSnap();ST.arrO=1;const l=ST.arr[ST.arr.length-1];ST.arr.push({b:l.b,t:l.t});renderStudio()}
+function stSlotDel(i){if(ST.arr.length<2||!ST.arr[i])return;stSnap();ST.arrO=1;ST.arr.splice(i,1);renderStudio()}
+function stSlotMove(i,d){const j=i+d;if(!ST.arr[i]||!ST.arr[j])return;stSnap();ST.arrO=1;const t=ST.arr[i];ST.arr[i]=ST.arr[j];ST.arr[j]=t;renderStudio()}
 // Ehdota rakenne: kokeilee useita pohjia, valitsee kullekin osalle tahdin, jossa osa oikeasti soi
 // (dropit täyteläisimmistä tahdeista, intro/väliosa/nousu kevyemmistä), ja pitää sen, jonka tuottajakorva arvioi parhaaksi.
 const ST_ARRT={4:[['intro','drop','break','drop'],['build','drop','break','drop'],['intro','drop','mini','drop'],['intro','drop','drop','outro']],
@@ -442,8 +450,8 @@ function stArrPlan(tpl,pats,en){const ok=t=>stU(ST_SECT[t].req),hi=pats.slice().
  for(let i=2;i<out.length;i++)if(out[i].b===out[i-1].b&&out[i].t===out[i-1].t&&out[i].b===out[i-2].b&&out[i].t===out[i-2].t&&hi.length>1)out[i].b=hi.find(b=>b!==out[i].b);
  return out}
 function stArrAuto(len){stNorm(ST);const mx=stMaxSlots(),n=stArrN(len>0?Math.min(mx,len):Math.min(mx,8)),pats=stBL().filter(b=>stU(ST_PATREQ[b])&&!barEmpty(ST.p,b*16));
- if(!pats.length){stSnap();ST.arr=ST_ARRT[n][0].map(t=>({b:ST.bar,t:stU(ST_SECT[t].req)?t:'drop'}));renderStudio();return} // tyhjä biisi: pelkkä runko
- stSnap();const en={};pats.forEach(b=>en[b]=stBarM(ST.p,b*16,null).vo);
+ if(!pats.length){stSnap();ST.arrO=1;ST.arr=ST_ARRT[n][0].map(t=>({b:ST.bar,t:stU(ST_SECT[t].req)?t:'drop'}));renderStudio();return} // tyhjä biisi: pelkkä runko
+ stSnap();ST.arrO=1;const en={};pats.forEach(b=>en[b]=stBarM(ST.p,b*16,null).vo);
  const old=ST.arr;let best=null,bs=-1;
  ST_ARRT[n].forEach(tpl=>{const arr=stArrPlan(tpl,pats,en);ST.arr=arr;let s=0;try{s=scoreTrack(ST).raw}catch(e){s=0}if(s>bs){bs=s;best=arr}});
  ST.arr=best||old;renderStudio()}
@@ -1021,7 +1029,7 @@ function stWhy(a,z){try{const e=x=>x&&ST_PEXP[x.id]?esc(ST_PEXP[x.id]):'';if(!a|
 // stVCtx: julkaisuhetken biisin piirteet palautteeseen (studio nollataan ennen dialogia)
 function stVCtx(st){try{const s=st.snd&&st.snd.lead||{},b=st.snd&&st.snd.bass||{};return{bpm:+st.bpm||148,odd:st.odd?1:0,sc:st.sc,mood:st.mood||'',snd:s.x||b.x||''}}catch(e){return{}}}
 function release(){
- stNorm(ST);
+ stNorm(ST);stArrTayd(ST);
  if(stNoteCount(ST)<1){stSfx('bad');const eT=LL('Biisi on vielä tyhjä','The track is still empty'),eX=LL('Julkaistavaksi tarvitaan ainakin muutama nuotti. Valitse ”🎼 Tyylipohja” tai Nuottipaketti, tai maalaa itse potku ja basso. Viikkoa ei kulunut.','You need at least a few notes to release. Pick a “🎼 Style template” or a note pack, or paint a kick and bass yourself. No week passed.');
   // studio on HTML-paneeli: #dlg istuu piilotetussa #stagessa eikä näkyisi, mutta auki jäänyt dlg lukitsisi ruudukon napautukset -> ilmoitus toastina
   if(screen==='studio'&&typeof meToast==='function'){meToast('<span><b>'+eT+'</b><br>'+eX+'</span>');return false}
@@ -1160,6 +1168,7 @@ function stMHead(){const b=(k,l,x)=>'<button class="st-mt'+(stMTab===k?' sel':''
   '<button class="st-mr" onclick="release()">'+LL('Julkaise','Release')+'</button></div>'}
 function stMTools(st){const G=stMGrp,rows=ROWS.filter(r=>r.sec===G&&stU(r.req)),gm=rows.every(r=>st.mute[r.id]),gs=rows.every(r=>st.solo[r.id]),bl=stBL().filter(b=>stU(ST_PATREQ[b])),B=(t,fn,lab,c)=>'<button class="'+(c||'')+'" onclick="'+fn+'" aria-label="'+lab+'">'+t+'</button>';
  return'<div class="st-mtool">'+(bl.length>4?'<select onchange="setBar(this.value)" aria-label="'+LL('Tahti','Bar')+'">'+bl.map(b=>stOpt(b,LL('Tahti ','Bar ')+ST_AB[b],st.bar===b)).join('')+'</select>':bl.map(b=>B(ST_AB[b],'setBar('+b+')',LL('Tahti ','Bar ')+ST_AB[b],st.bar===b?'sel':'')).join(''))+
+  (st.arr.length>1?B(LL('🔁 Koko biisi','🔁 Whole track'),'stLoop(\''+(st.loop==='song'?'bar':'song')+'\')',LL('Soita koko biisi tai vain tämä tahti','Play the whole track or only this bar'),st.loop==='song'?'sel':''):'')+
   (PRE[G]&&stSecOk(G)?'<select class="st-mpk" onchange="applyPre(\''+G+'\',this.value)"><option value="">'+LL('Valmis kuvio…','Ready pattern…')+'</option>'+PRE[G].map((p,i)=>stOpt(i,p.n,0,!stU(p.req))).join('')+'</select>':'')+
   '<button onclick="stUndo()" aria-label="'+LL('Kumoa','Undo')+'"'+(st.undo.length?'':' disabled')+'>↶</button><button onclick="stRedo()" aria-label="'+LL('Tee uudelleen','Redo')+'"'+(st.redo.length?'':' disabled')+'>↷</button>'+
   (G==='mix'?'':B(LL('Hiljaa','Mute'),'stMSG(\''+G+'\',\'mute\')',LL('Mykistä soitin','Mute the instrument'),gm?'sel':'')+B(LL('Soolo','Solo'),'stMSG(\''+G+'\',\'solo\')',LL('Kuuntele vain tätä soitinta','Hear only this instrument'),gs?'sel':''))+
@@ -1169,7 +1178,7 @@ function stMRail(st,off){return'<div class="st-rail">'+ST_MORD.map(id=>{const G=
  return'<button class="st-rb g-'+id+(stMGrp===id?' sel':'')+(ok?'':' lock')+(on?' has':'')+'" onclick="stMPick(\''+id+'\')"><i>'+(ok?ST_MIC[id]:'🔒')+'</i>'+(ST_PREN[id]||G.n)+'</button>'}).join('')+'</div>'}
 function renderStudio(){
  if(stDraftFor!==S){stDraftFor=S;stDraftRestore()}
- const st=stNorm(ST),off=st.bar*16,I=stInfo(st),AB=ST_AB;stSlotNow=-1;
+ const st=stNorm(ST),off=st.bar*16,I=stInfo(st),AB=ST_AB;stSlotNow=-1;stUudel=0;stArrKat();
  let sy=0,sx=0;try{const pe=$('panel'),ge=$('stg');sy=pe&&pe.scrollTop||0;sx=ge&&ge.parentNode&&ge.parentNode.scrollLeft||0}catch(e){}
  let g='<div class="st-gw'+(stPaintMode?' paint':'')+LL('" id="stgw"><div class="grid stg" id="stg"><div class="lbl st-phl">Tahti ','" id="stgw"><div class="grid stg" id="stg"><div class="lbl st-phl">Bar ')+AB[st.bar]+'</div>';
  for(let i=0;i<16;i++)g+='<div class="st-ph'+(i%4?'':' q')+'" data-i="'+i+'">'+(i%4?'·':i/4+1)+'</div>';
@@ -1202,7 +1211,7 @@ function renderStudio(){
   '<select onchange="stKnob(\'wv\',this.value)">'+ST_WV.map(x=>stOpt(x[0],x[1],s.wv===x[0])).join('')+'</select>'+kn(LL('Suodin','Filter'),'cut')+kn(LL('Resonanssi','Resonance'),'res')+kn(LL('Häntä','Decay'),'dec')+
   (k==='bass'?'':stU({fx:1})?kn(LL('Kaiku','Echo'),'dly'):LL('<small>🔒 Kaiun säätö: ','<small>🔒 Echo control: ')+stReq({fx:1})+'</small>')+'<button onclick="stAudit(\''+(k==='lead'?'l3':k==='bass'?'b0':'a1')+LL('\')">🔊 Kokeile</button></div>','\')">🔊 Try it</button></div>')+
   laSwpRow(st)+'</div>';
- const mx=stMaxSlots(),arr=LL('<div class="st-box"><b>'+(asIcon('compact-disc',15,'st-bi')||'💿')+' Sovitus</b> <small>osat soivat järjestyksessä · ','<div class="st-box"><b>'+(asIcon('compact-disc',15,'st-bi')||'💿')+' Arrangement</b> <small>sections play in order · ')+st.arr.length+'/'+mx+LL(' paikkaa',' slots')+' · '+laMs(laSec(st.arr.length,st.bpm))+(mx<8?LL(' (lisää avautuu julkaisemalla)',' (more unlock by releasing tracks)'):mx<24&&kpAuki()?' (🔒 '+LL('pidempi biisi: ','a longer track: ')+(stSpOk('seq')?ST_SPN.seq2:ST_SPN.seq)+')':'')+'</small><div class="st-arr">'+
+ const mx=stMaxSlots(),arr=LL('<div class="st-box"><b>'+(asIcon('compact-disc',15,'st-bi')||'💿')+' Sovitus</b> <small>osat soivat järjestyksessä'+(st.arrO?'':', ja uusi tahti tulee loppuun itsestään')+' · ','<div class="st-box"><b>'+(asIcon('compact-disc',15,'st-bi')||'💿')+' Arrangement</b> <small>sections play in order'+(st.arrO?'':', and a new bar is added to the end by itself')+' · ')+st.arr.length+'/'+mx+LL(' paikkaa',' slots')+' · '+laMs(laSec(st.arr.length,st.bpm))+(mx<8?LL(' (lisää avautuu julkaisemalla)',' (more unlock by releasing tracks)'):mx<24&&kpAuki()?' (🔒 '+LL('pidempi biisi: ','a longer track: ')+(stSpOk('seq')?ST_SPN.seq2:ST_SPN.seq)+')':'')+'</small><div class="st-arr">'+
   st.arr.map((a,i)=>'<div class="st-slot t-'+a.t+'" title="'+ST_SECT[a.t].n+': '+ST_SECT[a.t].d+'"><select onchange="stSlot('+i+',\'b\',this.value)">'+stBL().map(b=>stOpt(b,LL('Tahti ','Bar ')+AB[b],a.b===b,!stU(ST_PATREQ[b]))).join('')+'</select>'+
    '<select onchange="stSlot('+i+',\'t\',this.value)">'+Object.keys(ST_SECT).map(t=>stOpt(t,ST_SECT[t].n,a.t===t,!stU(ST_SECT[t].req))).join('')+'</select>'+
    '<div class="st-sb"><button onclick="stSlotMove('+i+',-1)"'+(i?'':' disabled')+'>◀</button><button onclick="stSlotMove('+i+',1)"'+(i<st.arr.length-1?'':' disabled')+'>▶</button><button onclick="stSlotDel('+i+')"'+(st.arr.length>1?'':' disabled')+'>✕</button></div></div>').join('')+
@@ -1528,7 +1537,7 @@ function stTipTopic(t){return/kangastus|mirage/i.test(t)?'kangas':/ehon/i.test(t
 function stCellSet(el,v){const r=el.dataset.r,c=+el.dataset.i,i=ST.bar*16+c,o=ST_ROW[r];if(!o||!ST.p[r]||!(c>=0&&c<16))return;
  if(v&&(o.type==='bass'||o.type==='acid'))ROWS.forEach(x=>{if(x.type===o.type&&x.id!==r&&ST.p[x.id][i]){ST.p[x.id][i]=0;const e=document.querySelector('.stg .cell[data-r="'+x.id+'"][data-i="'+c+'"]');if(e)e.classList.remove('on')}});
  ST.p[r][i]=v?1:0;el.classList.toggle('on',!!v);
- if(v&&!timer)stAudit(r);if(stCollab&&v&&r==='glit')stQuip('glit');updScore()}
+ if(v&&!timer)stAudit(r);if(stCollab&&v&&r==='glit')stQuip('glit');if(stArrKat())stUudel=1;updScore()}
 function tog(el){stSnap();const r=el.dataset.r;stCellSet(el,ST.p[r]&&ST.p[r][ST.bar*16+ +el.dataset.i]?0:1)}
 let stPaint=null;
 const stCellAt=e=>{const t=e&&e.target;return t&&t.closest?t.closest('.stg .cell'):null};
@@ -1582,9 +1591,9 @@ document.addEventListener('pointermove',e=>{const P=stPaint;if(!P||screen!=='stu
  if(P.pend){if(Math.abs(e.clientX-P.x)<8)return;stSnap();stCellSet(P.pend,P.v);P.pend=null}
  const t=document.elementFromPoint(e.clientX,e.clientY),c=t&&t.closest?t.closest('.stg .cell'):null;
  if(c&&c.dataset.g===P.g&&ST_ROW[c.dataset.r]&&!!ST.p[c.dataset.r][ST.bar*16+ +c.dataset.i]!==!!P.v)stCellSet(c,P.v)});
-document.addEventListener('pointerup',()=>{const P=stPaint;stPaint=null;if(P&&P.pend&&screen==='studio'){stSnap();stCellSet(P.pend,P.v)}});
+document.addEventListener('pointerup',()=>{const P=stPaint;stPaint=null;if(screen==='studio'){if(P&&P.pend){stSnap();stCellSet(P.pend,P.v)}if(stUudel)renderStudio()}});
 document.addEventListener('pointercancel',()=>{stPaint=null});
-document.addEventListener('click',e=>{if(screen!=='studio'||dlg||e.detail!==0)return;const el=stCellAt(e);if(el&&el.dataset&&ST_ROW[el.dataset.r]){tog(el);return}
+document.addEventListener('click',e=>{if(screen!=='studio'||dlg||e.detail!==0)return;const el=stCellAt(e);if(el&&el.dataset&&ST_ROW[el.dataset.r]){tog(el);if(stUudel)renderStudio();return}
  const sc=stSubAt(e);if(sc&&sc.dataset){const d=sc.dataset;stSnap();stSubCell(sc,(d.sk==='0'?ST.p[d.sr][ST.bar*16+ +d.si]:(ST.p.sh[d.sr][ST.bar*16+ +d.si]>>(+d.sk-1))&1)?0:1)}});
 function stMS(el,r,k){ST[k][r]=ST[k][r]?0:1;stSfx('uiToggle',.5);if(el&&el.classList)el.classList.toggle('on',!!ST[k][r])}
 function stMSG(sec,k){const rows=ROWS.filter(r=>r.sec===sec&&stU(r.req)),all=rows.every(r=>ST[k][r.id]);rows.forEach(r=>ST[k][r.id]=all?0:1);stSfx('uiToggle',.5);renderStudio()}
@@ -1772,7 +1781,7 @@ function stRcGo(){const n=stRowCopy(stRcS,stRcD,stRcAll);
  renderStudio();return n}
 // ---------- A/B-vertailu: tallenna nykyinen versio vertailukohdaksi, muokkaa, ja vaihda versioiden välillä ----------
 let stCmp=null,stCmpMsg='';
-const ST_CMPF=['p','arr','snd','swp','sv','pmp','bpm','w','sw','key','sc','mood','odd'];
+const ST_CMPF=['p','arr','arrO','snd','swp','sv','pmp','bpm','w','sw','key','sc','mood','odd'];
 function stCmpClone(st){const o={};ST_CMPF.forEach(k=>{if(st[k]!==undefined)o[k]=JSON.parse(JSON.stringify(st[k]))});return o}
 function stCmpSave(){stNorm(ST);stCmp=stCmpClone(ST);stCmpMsg=LL('Vertailukohta tallennettu. Muokkaa biisiä ja vaihda A/B nähdäksesi kumpi on parempi.','Comparison point saved. Edit the track, then swap A/B to see which is better.');renderStudio();return true}
 function stCmpSwap(){if(!stCmp)return false;stSnap();const cur=stCmpClone(ST);ST_CMPF.forEach(k=>{if(stCmp[k]!==undefined)ST[k]=JSON.parse(JSON.stringify(stCmp[k]))});stCmp=cur;stNorm(ST);
@@ -1852,14 +1861,14 @@ function stStoryHTML(t){const s=stStoryClean(t&&t.story);return s?'<i>”'+esc(s
 function stNoteCount(st){let n=0;try{const p=st&&st.p||{};for(const k in p){if(k==='acc')continue;const a=p[k];if(Array.isArray(a))for(let i=0;i<a.length;i++)if(a[i]===1||a[i]===true)n++}}catch(e){}return n}
 // ---------- Luonnoksen tallennus: keskeneräinen biisi säilyy sivun uudelleenlatauksen yli (S.stDraft) ----------
 let stDraftFor=null,stDraftTimer=0;
-const ST_DKEYS=['p','arr','snd','swp','sv','pmp','bpm','w','sw','key','sc','mood','odd','name','ded','bar','loop','tab','mst','smp','story'];
+const ST_DKEYS=['p','arr','arrO','snd','swp','sv','pmp','bpm','w','sw','key','sc','mood','odd','name','ded','bar','loop','tab','mst','smp','story'];
 const stDraftEmpty=st=>!st||(stNoteCount(st)<1&&(!st.arr||st.arr.length<2)&&!st.story);
 function stDraftSoon(){if(stDraftTimer||typeof setTimeout!=='function')return;stDraftTimer=setTimeout(()=>{stDraftTimer=0;stDraftSave()},1500)}
 function stDraftSave(){try{if(typeof S!=='object'||!S)return false;
  if(stDraftEmpty(ST)){if(S.stDraft){delete S.stDraft;save()}return false}
  const o={wk:S.week|0};ST_DKEYS.forEach(k=>{if(ST[k]!==undefined)o[k]=JSON.parse(JSON.stringify(ST[k]))});S.stDraft=o;save();return true}catch(e){return false}}
 function stDraftRestore(){try{const d=typeof S==='object'&&S&&S.stDraft;if(!d||typeof d!=='object'||!d.p||typeof d.p!=='object'||!stDraftEmpty(ST))return false;
- const n=newStudio();ST_DKEYS.forEach(k=>{if(d[k]!==undefined&&d[k]!==null)n[k]=JSON.parse(JSON.stringify(d[k]))});stNorm(n);stColSan(n);if(stDraftEmpty(n))return false;
+ const n=newStudio();ST_DKEYS.forEach(k=>{if(d[k]!==undefined&&d[k]!==null)n[k]=JSON.parse(JSON.stringify(d[k]))});if(d.arrO==null&&Array.isArray(d.arr)&&d.arr.length>1)n.arrO=1;stNorm(n);stColSan(n);if(stDraftEmpty(n))return false;
  ST=n;stInspMsg='<b>'+LL('📝 Keskeneräinen biisi palautettu: ','📝 Unfinished track restored: ')+'</b>'+esc(n.name||'')+'<br><small>'+LL('Studio muistaa luonnoksesi, vaikka sulkisit pelin. Julkaisu tai uusi biisi tyhjentää sen.','The studio remembers your draft even if you close the game. Releasing or starting over clears it.')+'</small>';return true}catch(e){return false}}
 on('screen',n=>{if(n!=='studio'){try{if(timer&&cur===ST)stop()}catch(e){}if(stDraftFor===S)stDraftSave()}});
 // ---------- Yhteistyökaverit: oma soundi-allekirjoitus, "tykkää"-ehto (+2 laatua), kerran 4 viikossa; tilat luetaan suojatusti ----------

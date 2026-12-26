@@ -18,7 +18,8 @@ function djMb(){if(DJ_MB!=null)return !!DJ_MB;try{return !!MB}catch(e){return fa
 // Asettelu: osumaviiva (HY), kaistat (X0, LW), nuottien lähtö ja matka (TOP, LEN), keskikohta (CX, MY), kosketusnappien yläreuna (MBY), hengen napin alku-x (STX), kaistanapin alareuna (PB).
 // Työpöydällä kiinteä 800×520. Kosketuksella (K94) yksikkö on ruudun CSS-pikseli (mobile.js fit: VW×VH, VZ), kaista on samalla nappi, ja pystyssä (PY) ja vaakana on oma asettelu.
 let DJ_X0=250,DJ_LW=75,DJ_HY=440,DJ_MBY=452,DJ_STX=560,DJ_W=800,DJ_H=520,DJ_Z=1,DJ_CX=400,DJ_MY=300,DJ_TOP=40,DJ_LEN=400,DJ_PB=486,DJ_PY=false;
-function djLayout(){const cl=(v,a,b)=>Math.max(a,Math.min(b,v));
+function djLayout(){djMitat();if(DJ&&DJ.harj&&!DJ_PY){DJ_TOP=66;DJ_LEN=DJ_HY-DJ_TOP;DJ_MY=DJ_TOP+DJ_LEN*.5}} // K103: soundcheckin ohje on kaistojen yläpuolella
+function djMitat(){const cl=(v,a,b)=>Math.max(a,Math.min(b,v));
  if(!djMb()){DJ_X0=250;DJ_LW=75;DJ_HY=440;DJ_MBY=452;DJ_STX=560;DJ_W=W;DJ_H=H;DJ_Z=1;DJ_CX=400;DJ_MY=300;DJ_TOP=40;DJ_LEN=400;DJ_PB=486;DJ_PY=false;return}
  const w=DJ_W=VW>0?VW:W,h=DJ_H=VH>0?VH:H;DJ_Z=VZ>0?VZ:1;DJ_PY=h>w;DJ_CX=w/2;
  if(DJ_PY){DJ_LW=Math.min(150,w/4);DJ_MBY=Math.round(h-cl(h*.1,62,86)-10);DJ_PB=DJ_MBY-5;DJ_HY=Math.round(DJ_PB-cl(h*.1,62,88)-20);DJ_TOP=h<620?112:126;DJ_STX=w*.64}
@@ -74,6 +75,15 @@ function djArc(list){const n=list.length,e=list.map(djEnergy);let up=0,jump=0;
  return{b,e,up,jump,peak,wish,txt}}
 
 // ---------- Sisääntulo ja settilista ----------
+// Setin alkutila. Soundcheck käyttää samaa DJ-oliota (3D-lava on kiinni siinä) ja palauttaa tämän lopuksi.
+const djNolla=()=>({
+ ph:'pick',harj:null,bq:[],tapsX:0,
+  t:-.05,vt:0,a0:0,sync:0,k:0,segs:[],notes:[],ni:0,end:1e9,t1:1e9,trav:DJ_TRAVEL,lvl:0,dl:0,easy:false,gain:1,save:0,
+  held:[0,0,0,0],press:[0,0,0,0],lf:[0,0,0,0],lfc:['#fff','#fff','#fff','#fff'],jt:null,pos:[0,1,2,3],perm:[0,1,2,3],sway:0,warn:null,swT:3,sp:0,spFx:0,ptr:{},lastPtr:null,
+  fx:[],pt:[],sm:[],spec:[0,0,0,0,0,0,0,0],si:-1,banner:null,shake:0,flash:0,smT:2,
+  hype:40,fSum:0,fT:0,gone:0,goneMax:0,sc:0,max:0,cnt:0,pts:0,combo:0,maxC:0,nP:0,nG:0,nM:0,early:0,late:0,lastOff:null,ghost:0,
+  mix:null,mixN:0,mixSum:0,mixOk:0,wrecks:0,dropN:0,dropOk:0,req:null,rqT:5,reqOk:0,reqFail:0,setB:0,fin:0,
+  star:0,su:.02,starOn:0,starN:0,starPts:0,starRdy:0,drop:0,rg:[],ember:[],th:[0,0,0],tn:[0,0,0],wishHit:0,vu:[0,0],vp:[0,0],ev:null,evT:1e9,evN:0,evOk:0,dropT:0,dropPts:0,cpop:0});
 function startSet(){
  if(!P)return;const st0=djStats();djLayout();
  // mobiili: ensimmäisen setin helppo tila ja +40 ms ajoitus oletuksena (pelaaja voi vaihtaa)
@@ -86,13 +96,7 @@ function startSet(){
   if(pc&&fans>=700)crowd.filter(c=>!c.sg).slice(0,Math.min(8,Math.floor(fans/350))).forEach(c=>{c.tee=1})} // logopaidat isoilla fanimäärillä
  crowd.sort((a,b)=>a.y-b.y);
  for(const k in KEYS)KEYS[k]=0;
- DJ={ph:'pick',pool,list:pool.slice(0,Math.min(3,pool.length)),wish:pool.length>2?rnd(pool):null,ven,V,crowd,
-  t:-.05,vt:0,a0:0,sync:0,k:0,segs:[],notes:[],ni:0,end:1e9,t1:1e9,trav:DJ_TRAVEL,lvl:0,dl:0,easy:false,gain:1,save:0,
-  held:[0,0,0,0],press:[0,0,0,0],lf:[0,0,0,0],lfc:['#fff','#fff','#fff','#fff'],jt:null,pos:[0,1,2,3],perm:[0,1,2,3],sway:0,warn:null,swT:3,sp:0,spFx:0,ptr:{},lastPtr:null,
-  fx:[],pt:[],sm:[],spec:[0,0,0,0,0,0,0,0],si:-1,banner:null,shake:0,flash:0,smT:2,
-  hype:40,fSum:0,fT:0,gone:0,goneMax:0,sc:0,max:0,cnt:0,pts:0,combo:0,maxC:0,nP:0,nG:0,nM:0,early:0,late:0,lastOff:null,ghost:0,
-  mix:null,mixN:0,mixSum:0,mixOk:0,wrecks:0,dropN:0,dropOk:0,req:null,rqT:5,reqOk:0,reqFail:0,setB:0,fin:0,
-  star:0,su:.02,starOn:0,starN:0,starPts:0,starRdy:0,drop:0,rg:[],ember:[],th:[0,0,0],tn:[0,0,0],wishHit:0,vu:[0,0],vp:[0,0],ev:null,evT:1e9,evN:0,evOk:0,dropT:0,dropPts:0,cpop:0};
+ DJ=Object.assign(djNolla(),{pool,list:pool.slice(0,Math.min(3,pool.length)),wish:pool.length>2?rnd(pool):null,ven,V,crowd});
  setScreen('dj');djSetDlg()}
 // Pelaajan hahmo (suojattu): artistinimi ja logo kuuluttajaan, huutoihin ja tulosdialogiin
 function djArt(){try{return typeof pcArtist==='function'?String(pcArtist()||'')||LL('sinä','you'):LL('sinä','you')}catch(e){return LL('sinä','you')}}
@@ -105,19 +109,20 @@ function djKaannaDlg(){const D=DJ,voi=djVoi();
    {t:LL('Soita vaakana','Play sideways'),sub:LL('voit vaihtaa asentoa settilistasta','you can change this in the set list'),fn:()=>{D.kys=1;djAsento('v');djSetDlg()}}]});D.kd=dlg}
 function djSetDlg(){const D=DJ;D.kd=null;
  if(djVaaka()&&!D.kys&&SETTINGS.keikka!=='v'){if(SETTINGS.keikka==='p'&&djVoi()){D.kys=1;djKaanna('portrait')}else return djKaannaDlg()}
+ if(D.harj)return;if(djHarjTarvis())return djHarjAlku(); // K103: ensimmäistä keikkaa ennen kokeillaan napit
  const st=djStats(),mb=djMb(),n=D.pool.length,a=djArc(D.list),full=D.list.length>=4;
  const nm=tr=>esc(String(tr.name||LL('Nimetön','Unnamed')).slice(0,34));
  const lg=djLogoHtml(42)+'<img alt="" width="96" height="64" style="display:block;margin:auto" src="'+pxKuva('laitteet','decks')+'">';
  // Ensiohje luetaan ennen soittoa, jolloin se ei peitä alareunan nappeja.
  const hint=SETTINGS.hints&&S.me&&S.me.hs&&!S.me.hs.dj&&typeof meHintTxt==='function'?meHintTxt('dj'):null;
- openDlg({title:LL('🎧 Settilista','🎧 Set list'),text:(lg?'<div style="float:right;margin:0 0 4px 10px">'+lg+'</div>':'')+'<b>📣 '+LL('Seuraavana lavalla: '+esc(djArt())+'!','Up next on stage: '+esc(djArt())+'!')+'</b><br>'+(hint?'<p>'+hint.d+'</p>':'')+(S.tracks.some(t=>djBars(t)>=DJ_SOLO)?LL('🚂 <b>Pitkä biisi</b> ('+DJ_SOLO+'+ tahtia) riittää yksinkin setiksi, eikä silloin tarvita yhtään vaihtoa.<br>','🚂 <b>A long track</b> ('+DJ_SOLO+'+ bars) is enough for a whole set on its own, with no transitions at all.<br>'):'')+(n>1?LL('Valitse 2–4 biisiä soittojärjestyksessä (valinta lisää biisin listan loppuun, uusi valinta poistaa sen). Hyvä setti nousee loppua kohti (alku → nousu → huippu), ja kaaresta saa pienen bonuksen. Yli 10 BPM:n hypyt ovat hankalia miksata. Biisien välissä tahdistat levyt ja '+(mb?'napautat <b>keltaista nappia</b> iskulla.':'painat <b>välilyöntiä</b> iskulle.'),'Pick 2–4 tracks in playing order (picking adds the track to the end of the list, picking again removes it). A good set builds toward the end (intro → build → peak), and the arc earns a small bonus. Jumps of more than 10 BPM are hard to mix. Between tracks you beatmatch the decks and '+(mb?'tap the <b>yellow button</b> on the beat.':'press <b>Space</b> on the beat.')):LL('Soitat ainoan biisisi. Useammalla julkaisulla pääset miksaamaan.','You are playing your only track. With more releases you get to mix.'))
+ openDlg({title:LL('🎧 Settilista','🎧 Set list'),text:(lg?'<div style="float:right;margin:0 0 4px 10px">'+lg+'</div>':'')+'<b>📣 '+LL('Seuraavana lavalla: '+esc(djArt())+'!','Up next on stage: '+esc(djArt())+'!')+'</b><br>'+(hint?'<p>'+hint.d+'</p>':'')+(S.tracks.some(t=>djBars(t)>=DJ_SOLO)?LL('🚂 <b>Pitkä biisi</b> ('+DJ_SOLO+'+ tahtia) riittää yksinkin setiksi.<br>','🚂 <b>A long track</b> ('+DJ_SOLO+'+ bars) is enough for a whole set.<br>'):'')+(n>1?LL('Valitse 2–4 biisiä soittojärjestyksessä. Hyvä setti nousee loppua kohti. Biisien välissä tahdistat levyt ja '+(mb?'napautat <b>keltaista nappia</b> iskulla.':'painat <b>välilyöntiä</b> iskulle.'),'Pick 2–4 tracks in playing order. A good set builds toward the end. Between tracks you beatmatch the decks and '+(mb?'tap the <b>yellow button</b> on the beat.':'press <b>Space</b> on the beat.')):LL('Soitat ainoan biisisi. Useammalla julkaisulla pääset miksaamaan.','You are playing your only track. With more releases you get to mix.'))
    +(D.wish&&n>1?LL('<br>Eturivi huutaa: ”Soita <b>'+nm(D.wish)+'</b>!”','<br>The front row shouts: “Play <b>'+nm(D.wish)+'</b>!”'):'')
-   +LL('<br><b>🌲 Metsän henki:</b> jokainen osuma lataa mittaria – täydellinen kaksi kertaa niin paljon kuin hyvä, ja ohi menneet eivät sitä tyhjennä. Kun mittari on yli '+Math.round(DJ_STAR_MIN*100)+' %, paina '+(mb?'<b>vihreää nappia</b>':'<b>E</b> (tai <b>Enter</b>/<b>Shift</b>)')+' – henki herää ja <b>pisteet tuplaantuvat</b>, kunnes mittari tyhjenee (täysi kestää n. 14 s). Droppi ja onnistunut miksaus lataavat myös. Älä jemmaa liian pitkään: dropissa henki loistaa parhaiten.',
- '<br><b>🌲 Forest Spirit:</b> every hit charges the meter – a perfect charges twice as much as a good, and misses do not drain it. Once the meter is above '+Math.round(DJ_STAR_MIN*100)+' %, press '+(mb?'<b>the green button</b>':'<b>E</b> (or <b>Enter</b>/<b>Shift</b>)')+' – the spirit awakens and <b>your points double</b> until the meter runs out (a full meter lasts about 14 s). A drop and a successful mix charge it too. Don\'t hoard it too long: the spirit shines brightest in the drop.')
+   +(hint?'':LL('<br><b>🌲 Metsän henki:</b> osumat lataavat mittaria. Kun se on yli kolmanneksen, paina '+(mb?'<b>vihreää nappia</b>':'<b>E</b>')+', niin pisteet tuplaantuvat hetkeksi.','<br><b>🌲 Forest Spirit:</b> hits charge the meter. When it is over a third, press '+(mb?'<b>the green button</b>':'<b>E</b>')+' and your points double for a while.'))
    +LL('<br><b>Setti:</b> ','<br><b>Set:</b> ')+(D.list.map((tr,i)=>(i+1)+'. '+nm(tr)).join(' → ')||LL('<i>tyhjä</i>','<i>empty</i>'))+LL('<br><b>Energian kaari:</b> ','<br><b>Energy arc:</b> ')+a.txt+djPlanTxt(D),
   opts:[{t:LL('Aloita setti!','Start the set!'),sub:D.list.length+LL(' biisiä · ',' tracks · ')+(P.gig?.n?esc(P.gig.n):DJ.V.n)+(P.gig?.loc?' · '+esc(P.gig.loc):''),dis:!djSetOk(D),fn:djBegin},
    ...(n>1?D.pool.map(tr=>{const i=D.list.indexOf(tr);return{t:(i>=0?'✔ '+(i+1)+'. ':'＋ ')+nm(tr),sub:djBpm(tr)+' BPM · '+laMs(laSec(djBars(tr),djBpm(tr)))+LL(' · laatu ',' · quality ')+(tr.q??'?')+LL(' · energia ',' · energy ')+Math.round(djEnergy(tr))+(djHitStr(tr)>=.3?LL(' · 🎤 hitti – yleisö tunnistaa',' · 🎤 hit – the crowd knows it'):'')+(i>=0?LL(' · poista setistä',' · remove from set'):full?LL(' · setti täynnä',' · set is full'):''),dis:i<0&&full,
     fn:()=>{i>=0?D.list.splice(i,1):D.list.push(tr);djSetDlg()}}}):[]),
+   {t:LL('🎛️ Soundcheck','🎛️ Sound check'),sub:LL('kokeile napit läpi ennen settiä, noin puoli minuuttia','try out the controls before the set, about half a minute'),fn:()=>djHarjAlku()},
    {t:LL('Ajoitus: ','Timing: ')+((st.off||0)>0?'+':(st.off||0)<0?'−':'')+Math.abs(st.off||0)+' ms',sub:LL('korjaa viivettä (−40…+80, 20 ms askelin). Jos osut aina myöhässä, nosta arvoa – puhelimilla yleensä +40…+60','compensates for latency (−40…+80, in 20 ms steps). If you always hit late, raise the value – on phones usually +40…+60'),fn:()=>{const i=DJ_OFFS.indexOf(st.off||0);st.off=DJ_OFFS[(i+1)%DJ_OFFS.length];djSetDlg()}},
    {t:LL('Nuottinopeus: ','Note speed: ')+DJ_SPEEDS[st.speed][0],sub:LL('vaihda (vaikuttaa vain siihen, kuinka nopeasti nuotit liukuvat)','change (only affects how fast the notes slide)'),fn:()=>{st.speed=(st.speed+1)%DJ_SPEEDS.length;djSetDlg()}},
    {t:LL('Helppo tila: ','Easy mode: ')+(st.easy?LL('päällä','on'):LL('pois','off')),sub:LL('leveämmät osumaikkunat, harvemmat nuotit, ei kaistanvaihtoja – palkkiokerroin enintään ×1,2','wider hit windows, fewer notes, no lane swaps – pay multiplier at most ×1.2')+(st.autoEasy?LL(' · päällä ensimmäisellä kerralla kosketuslaitteella',' · on by default the first time on a touch device'):''),fn:()=>{st.easy=!st.easy;st.easyPref=1;st.autoEasy=0;djSetDlg()}},
@@ -287,7 +292,7 @@ function djReadTick(dt){const D=DJ,t=D.t;
  if(D.hype<30){if(!D.rdLo)D.rdLo=t}
  else if(D.rdLo){if(D.hype>=55){if(t-D.rdLo<=18&&D.rdN<3){D.rdN++;D.hype=Math.min(100,D.hype+5);D.pts+=400;djBanner(LL('LATTIA KÄÄNNETTY! Väki palaa tanssimaan','FLOOR TURNED AROUND! The crowd is back'),'#7dff6a',1.6);djRing(DJ_CX,DJ_MY,'#7dff6a',480,1);djBurst(DJ_CX,DJ_MY-140,'#7dff6a',26,1);djSfx('pop',.9)}D.rdLo=0}
   else if(t-D.rdLo>18)D.rdLo=0}}
-function djReadDraw(){const D=DJ,g=cx;if(!D||D.ph!=='play')return;if(djMb())return;/* kosketuksella djHudM */const r=djRead();if(!r)return;
+function djReadDraw(){const D=DJ,g=cx;if(!D||D.ph!=='play'||D.harj)return;if(djMb())return;/* kosketuksella djHudM */const r=djRead();if(!r)return;
  g.save();g.setTransform(1,0,0,1,0,0);g.globalAlpha=.9;g.fillStyle='rgba(8,6,14,.72)';g.beginPath();g.roundRect(588,134,194,38,8);g.fill();g.strokeStyle=r.c;g.lineWidth=1.5;g.stroke();g.globalAlpha=1;
  g.font='700 10px system-ui,sans-serif';g.textAlign='left';g.textBaseline='middle';g.fillStyle=r.c;g.fillText(LL('LATTIALUKU ','FLOOR READ ')+r.e,596,145);
  g.font='600 10px system-ui,sans-serif';g.fillStyle='#e6e0ff';const lines=[''];
@@ -313,31 +318,14 @@ function djFxUpd(dt){const D=DJ;D.singT=Math.max(0,(D.singT||0)-dt);
  j=0;for(const f of D.fx)if((f.t-=dt)>0)D.fx[j++]=f;D.fx.length=j;
  j=0;for(const q of D.pt)if((q.t-=dt)>0){q.x+=q.vx*dt;q.y+=q.vy*dt;q.vy+=q.g*dt;D.pt[j++]=q}D.pt.length=j;
  j=0;for(const s of D.sm)if((s.a-=dt*.12)>0){s.x+=s.vx*dt;s.y+=s.vy*dt;s.r+=dt*14;D.sm[j++]=s}D.sm.length=j}
-function updDJ(dt){const D=DJ,p=P;p.time+=dt;D.vt+=dt;djFxUpd(dt);
- if(D.ph==='pick'){if(D.kd&&dlg===D.kd&&!djVaaka()){D.kys=1;djAsento('p');djSetDlg()}if(!dlg)djSetDlg();return} // puhelin käännettiin pystyyn: ehdotus vaihtuu settilistaksi
- if(D.ph==='res'){if(!dlg)djFinish();return}
- // kello: AudioContext kun se käy, muuten dt-kertymä
- if(ac&&ac.state==='running'){const a=ac.currentTime-D.a0;if(!D.sync&&Math.abs(a-D.t)>.25)D.a0=ac.currentTime-D.t;D.sync=1;D.t=ac.currentTime-D.a0}else{D.sync=0;D.t+=dt}
- const t=D.t,tj=t-djOff(),[wp,wg]=djWin();
- p.sek=Math.max(0,p.sek-dt*.8);D.sway=p.sek>25?Math.min(10,(p.sek-25)/5):0;
- // biisin vaihto: seuraava biisi lähtee tasan edellisen viimeiseltä iskulta
- let sg=D.segs[D.k];
- if(D.k<D.segs.length-1&&t>=sg.tb-.05){sg=D.segs[++D.k];vol=1;play(sg.tr);D.a0=nextT-sg.t0;D.gain=djGain(sg);D.si=-1}
- // spektri askelista
- const si=Math.floor((t-sg.t0)/sg.d);
+// Kello: AudioContext kun se käy, muuten dt-kertymä
+function djKello(dt){const D=DJ;if(ac&&ac.state==='running'){const a=ac.currentTime-D.a0;if(!D.sync&&Math.abs(a-D.t)>.25)D.a0=ac.currentTime-D.t;D.sync=1;D.t=ac.currentTime-D.a0}else{D.sync=0;D.t+=dt}}
+// Spektri askelista
+function djSpektri(sg){const D=DJ,si=Math.floor((D.t-sg.t0)/sg.d);
  if(si!==D.si&&si>=0){D.si=si;const sc=sg.sc,i=si%sc.len,S8=D.spec;if(sc.K[i])S8[0]=1;if(sc.B[i]){S8[1]=1;S8[2]=Math.max(S8[2],.6)}
-  if(sc.L[i]>=0){const b=2+Math.min(3,sc.L[i]>>1);S8[b]=1;S8[b+1]=Math.max(S8[b+1],.5)}if(sc.S[i])S8[6]=1;if(sc.H[i])S8[7]=Math.max(S8[7],.8);if(sc.X[i])S8[5]=1}
- // miksaus: tahdista tuleva levy (kaistanäppäimet), sitten välilyönti vaihtoiskulle
- if(!D.mix&&!sg.mx&&t>=sg.tm&&D.segs[D.k+1]){sg.mx=1;const nx=D.segs[D.k+1],db=Math.abs(nx.bpm-sg.bpm),sgn=Math.random()<.5?-1:1,ez=D.easy?.6:1;
-  D.mix={tb:sg.tb,bl:sg.d*4,off:sgn*Math.min(.46,.2+.04*D.lvl+db*.02)*ez,drift:sgn*(.012+db*.005+.006*D.lvl)*ez,done:0,q:0,nx,tick:0};
-  D.warn=null;djBanner(LL('Miksaus: tahdista levyt!','Mix: beatmatch the decks!'),'#4fc3ff',1.1)}
- if(D.mix){const m=D.mix;
-  if(!m.done){const nd=(D.held[2]||D.held[3]?1:0)-(D.held[0]||D.held[1]?1:0);
-   m.off=Math.max(-.5,Math.min(.5,m.off+(m.drift+(p.sek>40?Math.sin(t*2.3)*(p.sek-40)/60*.1:0)+nd*.5)*dt));
-   const tk=Math.floor((t-m.tb)/m.bl-m.off);if(tk!==m.tick){m.tick=tk;djSnd(tt=>ohatS(tt))}
-   if(tj>m.tb+wg*1.6)djMixJudge(null)}
-  else if(t>m.tb+1)D.mix=null}
- // nuottien ohitukset, pidot, rullaukset, pyyhkäisyt
+  if(sc.L[i]>=0){const b=2+Math.min(3,sc.L[i]>>1);S8[b]=1;S8[b+1]=Math.max(S8[b+1],.5)}if(sc.S[i])S8[6]=1;if(sc.H[i])S8[7]=Math.max(S8[7],.8);if(sc.X[i])S8[5]=1}}
+// Nuottien ohitukset, pidot, rullaukset, pyyhkäisyt
+function djNuotit(dt,tj,wg){const D=DJ;
  while(D.ni<D.notes.length&&D.notes[D.ni].h)D.ni++;
  for(let i=D.ni;i<D.notes.length;i++){const n=D.notes[i];if(n.t>tj+.05)break;if(n.h)continue;
   if(n.ty==='t'){if(tj>n.t+wg)djScore(n,0)}
@@ -350,7 +338,29 @@ function updDJ(dt){const D=DJ,p=P;p.time+=dt;D.vt+=dt;djFxUpd(dt);
     else if(Math.random()<dt*20)djBurst(djLx(n.l)+DJ_LW/2,DJ_HY,DJ_COL[n.l],1)}}
   else if(n.ty==='r'){if(tj>n.e+wg){const fr=n.cnt/n.need;djScore(n,fr>=1?1:fr>=.5?.6:0,null,fr>=1?LL('RULLAUS!','ROLL!'):fr>=.5?LL('rullaus jäi vajaaksi','roll fell short'):LL('RULLAUS OHI','ROLL MISSED'))}}
   else if(n.ty==='w'){if(D.sp&&tj>=n.t&&tj<=n.e){n.acc+=dt;if(Math.random()<dt*14)djSnd(tt=>fxS(tt))}
-   if(tj>=n.e){const fr=n.acc/((n.e-n.t)*.8);djScore(n,fr>=1?1:fr>=.45?.6:0,null,fr>=1?LL('SUODIN AUKI!','FILTER OPEN!'):fr>=.45?LL('suodin puolittain','filter half open'):LL('SUODIN UNOHTUI','FILTER FORGOTTEN'))}}}
+   if(tj>=n.e){const fr=n.acc/((n.e-n.t)*.8);djScore(n,fr>=1?1:fr>=.45?.6:0,null,fr>=1?LL('SUODIN AUKI!','FILTER OPEN!'):fr>=.45?LL('suodin puolittain','filter half open'):LL('SUODIN UNOHTUI','FILTER FORGOTTEN'))}}}}
+function updDJ(dt){const D=DJ,p=P;p.time+=dt;D.vt+=dt;djFxUpd(dt);
+ if(D.ph==='pick'){if(D.kd&&dlg===D.kd&&!djVaaka()){D.kys=1;djAsento('p');djSetDlg()}if(!dlg)djSetDlg();return} // puhelin käännettiin pystyyn: ehdotus vaihtuu settilistaksi
+ if(D.ph==='res'){if(!dlg)djFinish();return}
+ if(D.harj)return djHarjUpd(dt);
+ djKello(dt);
+ const t=D.t,tj=t-djOff(),[wp,wg]=djWin();
+ p.sek=Math.max(0,p.sek-dt*.8);D.sway=p.sek>25?Math.min(10,(p.sek-25)/5):0;
+ // biisin vaihto: seuraava biisi lähtee tasan edellisen viimeiseltä iskulta
+ let sg=D.segs[D.k];
+ if(D.k<D.segs.length-1&&t>=sg.tb-.05){sg=D.segs[++D.k];vol=1;play(sg.tr);D.a0=nextT-sg.t0;D.gain=djGain(sg);D.si=-1}
+ djSpektri(sg);
+ // miksaus: tahdista tuleva levy (kaistanäppäimet), sitten välilyönti vaihtoiskulle
+ if(!D.mix&&!sg.mx&&t>=sg.tm&&D.segs[D.k+1]){sg.mx=1;const nx=D.segs[D.k+1],db=Math.abs(nx.bpm-sg.bpm),sgn=Math.random()<.5?-1:1,ez=D.easy?.6:1;
+  D.mix={tb:sg.tb,bl:sg.d*4,off:sgn*Math.min(.46,.2+.04*D.lvl+db*.02)*ez,drift:sgn*(.012+db*.005+.006*D.lvl)*ez,done:0,q:0,nx,tick:0};
+  D.warn=null;djBanner(LL('Miksaus: tahdista levyt!','Mix: beatmatch the decks!'),'#4fc3ff',1.1)}
+ if(D.mix){const m=D.mix;
+  if(!m.done){const nd=(D.held[2]||D.held[3]?1:0)-(D.held[0]||D.held[1]?1:0);
+   m.off=Math.max(-.5,Math.min(.5,m.off+(m.drift+(p.sek>40?Math.sin(t*2.3)*(p.sek-40)/60*.1:0)+nd*.5)*dt));
+   const tk=Math.floor((t-m.tb)/m.bl-m.off);if(tk!==m.tick){m.tick=tk;djSnd(tt=>ohatS(tt))}
+   if(tj>m.tb+wg*1.6)djMixJudge(null)}
+  else if(t>m.tb+1)D.mix=null}
+ djNuotit(dt,tj,wg);
  // lattia: hiipuu itsestään, tyhjä lattia = ihmiset lähtevät
  if(t>D.t1&&!D.mix){D.hype=Math.max(0,D.hype-dt*(.45+.1*D.lvl));D.fSum+=D.hype*dt;D.fT+=dt;
   const ti=Math.max(0,Math.min(2,Math.floor((t-D.t1)/Math.max(1,D.end-D.t1)*3)));D.th[ti]+=D.hype*dt;D.tn[ti]+=dt} // setin kolmannekset: alku, nousu, huippu
@@ -422,7 +432,7 @@ function djResults(){const D=DJ,p=P,st=djStats(),n=D.segs.length,c01=v=>isFinite
   +row(LL('Pisin kombo','Longest combo'),D.maxC+' / '+D.cnt)+row(LL('Ajoitus','Timing'),D.early+LL(' aikaista · ',' early · ')+D.late+LL(' myöhäistä',' late'))
   +(n>1?row(LL('Miksaukset','Mixes'),D.mixOk+' / '+D.mixN+LL(' saumatonta',' seamless')+(D.wrecks?' · '+D.wrecks+LL(' junaonnettomuutta',' train wrecks'):'')):'')
   +(D.dropN?row(LL('Dropit','Drops'),D.dropOk+' / '+D.dropN+(D.dropPts>0?' <small>(+'+Math.round(D.dropPts).toLocaleString(LL('fi','en'))+LL(' droppibonusta)',' drop bonus)'):'')):'')+(D.evN?row(LL('Yleisön hetket','Crowd moments'),D.evN+(D.evOk?' <small>('+D.evOk+LL(' onnistui)',' nailed)'):'')):'')+(D.reqOk+D.reqFail?row(LL('Yleisön pyynnöt','Crowd requests'),D.reqOk+' / '+(D.reqOk+D.reqFail)):'')
-  +row(LL('🌲 Metsän henki','🌲 Forest Spirit'),D.starN?D.starN+LL(' × herätetty · +',' × awakened · +')+Math.round(D.starPts).toLocaleString(LL('fi','en'))+LL(' bonuspistettä',' bonus points'):LL('ei herätetty <small>(osumat lataavat mittaria, herätys: E)</small>','not awakened <small>(hits charge the meter, awaken with E)</small>'))
+  +row(LL('🌲 Metsän henki','🌲 Forest Spirit'),D.starN?D.starN+LL(' × herätetty · +',' × awakened · +')+Math.round(D.starPts).toLocaleString(LL('fi','en'))+LL(' bonuspistettä',' bonus points'):(djMb()?LL('ei herätetty <small>(osumat lataavat mittaria, herätys: vihreä nappi)</small>','not awakened <small>(hits charge the meter, awaken with the green button)</small>'):LL('ei herätetty <small>(osumat lataavat mittaria, herätys: E)</small>','not awakened <small>(hits charge the meter, awaken with E)</small>')))
   +(D.hitN||D.rdN||D.rdMix?row(LL('Lattialuku','Floor reading'),(D.hitN?LL('🎤 '+D.hitN+' hittiä tunnistettiin','🎤 '+D.hitN+' hit'+(D.hitN>1?'s':'')+' recognised'):'')+(D.hitN&&(D.rdN||D.rdMix)?' · ':'')+(D.rdN?LL('lattia käännetty '+D.rdN+' ×','floor turned '+D.rdN+' ×'):'')+(D.rdN&&D.rdMix?' · ':'')+(D.rdMix?LL('biisivalinta osui '+D.rdMix+' ×','track choice landed '+D.rdMix+' ×'):'')):'')
   +row(LL('Lattia keskimäärin','Average floor'),pc(floor)+(D.goneMax>.15?LL(' <small>(väkeä valui pois)</small>',' <small>(people drained away)</small>'):''))
   +(D.tn[2]>1?row(LL('Setin kaari','Set arc'),'<span style="letter-spacing:2px">'+th.map(v=>'▁▂▃▄▅▆▇█'[Math.round(v*7)]).join(' ')+'</span> <small>'+(arc>=.8?LL('kaari kunnossa ✓','arc in good shape ✓'):arc>=.4?LL('melkein kaari','almost an arc'):LL('litteä tai laskeva','flat or falling'))+(arcB>=.005?' · +'+arcB.toFixed(2).replace('.',LL(',','.'))+LL(' kertoimeen',' to the multiplier'):'')+'</small>'):'')
@@ -432,6 +442,67 @@ function djResults(){const D=DJ,p=P,st=djStats(),n=D.segs.length,c01=v=>isFinite
   +(ng&&GT[ng]!=null&&!D.easy?row(LL('Seuraava arvosana','Next grade'),ng+' <small>('+LL('vielä +','still +')+Math.max(0,GT[ng]-perf).toFixed(2).replace('.',LL(',','.'))+LL(' kertoimeen)',' to the multiplier)')+'</small>'):'')+'</table>'+djTips(D,p,acc,floor,arc),
   opts:[{t:LL('Kumarra ja poistu lavalta','Take a bow and leave the stage'),fn:djFinish}]})}
 function djFinish(){const D=DJ;if(!D||D.fin)return;D.fin=1;try{cv.style.touchAction=''}catch(e){}endParty('set')}
+
+// ---------- K103: soundcheck ennen ensimmäistä keikkaa ----------
+// Napit kokeillaan soittamalla, ei lukemalla. Nuotti, jolla on od:1, jää odottamaan kehykseen, kunnes pelaaja painaa oikeaa nappia, joten jumiin tai pieleen ei voi jäädä.
+// D.harj={i: vaihe, tila, uus: uusintoja, T: aika vaiheessa}. S.dj.harj: 1 soitettu läpi, 2 ohitettu. Uudelleen settilistan 🎛️-rivistä. Pisteet, tilastot ja keikka eivät muutu.
+let DJ_HARJ=null; // testikoukku: false = soundcheck ei ala itsestään (tools/smoke.js)
+const DJ_HV=/** @type {{v:number,n?:any[][],uus?:number,henki?:number}[]} */([ // v = osa 1–4, n = nuotit [isku, laji, kaista, pituus iskuina, odottaa]
+ {v:1,n:[[0,'t',0,0,1]]},{v:1,n:[[0,'t',2,0,1]]},{v:1,n:[[0,'t',0],[2,'t',1],[4,'t',2],[6,'t',3]]},
+ {v:2,n:[[0,'h',1,4,1]],uus:1},{v:3,n:[[0,'w',-1,4,1],[5,'x',-1,0,1]],uus:1},
+ {v:4,henki:1},{v:4,n:[[0,'t',1],[2,'t',2],[4,'t',0],[6,'t',3],[7,'t',2],[8,'t',1]]}]);
+function djHarjTarvis(){const st=djStats();return DJ_HARJ!==false&&SETTINGS.hints!==false&&!st.sets&&!st.harj}
+function djHarjAlku(){const D=DJ;if(!D||D.harj)return;const tr=D.list[0]||D.pool[0],bpm=djBpm(tr);
+ Object.assign(D,djNolla(),{ph:'play',harj:{i:-1,tila:'',uus:0,T:0},hype:45,gone:.88,easy:true,trav:DJ_TRAVEL/.75,su:.018,t1:0,segs:[{tr,sc:djScan(tr),bpm,d:60/bpm/4,t0:0,bars:1e6,ns:0,ne:1e6,tb:1e9,tm:1e9,mx:1,hit:0}]});
+ for(const k in KEYS)KEYS[k]=0;try{cv.style.touchAction='none'}catch(e){}
+ stop();vol=1;play(tr);D.a0=nextT;emit('osa','soundcheck','alku');djHarjSeur()}
+// Seuraava vaihe: nuotit alkavat iskulta, kun ne ovat ehtineet liukua kehykseen
+function djHarjSeur(sama){const D=DJ,h=D.harj,bl=D.segs[0].d*4;if(!sama){h.i++;h.uus=0}h.T=0;D.notes=[];D.ni=0;const V=DJ_HV[h.i];
+ if(!V){h.tila='loppu';D.star=0;D.starOn=0;djBanner(LL('Soundcheck valmis! Väki saa tulla.','Sound check done! Let the people in.'),'#7dff6a',1.8);djBurst(DJ_CX,DJ_MY,'#7dff6a',30,1);djSfx('fame',.7);return}
+ if(V.henki){h.tila='henki';return}
+ h.tila='nuotit';const t0=Math.ceil((D.t+D.trav*.95)/bl)*bl;
+ D.notes=V.n.map(([b,ty,l,len,od])=>({ty,l,t:t0+b*bl,e:len?t0+(b+len)*bl:undefined,w:ty==='t'?1:2,od:od||0,h:0,...(ty==='w'?{acc:0}:{})}))}
+function djHarjUpd(dt){const D=DJ,h=D.harj;djKello(dt);const tj=D.t-djOff(),wg=djWin()[1];h.T+=dt;djSpektri(D.segs[0]);D.hype=Math.max(45,Math.min(70,D.hype));
+ if(h.tila==='loppu'){if(h.T>1.7)djHarjLoppu(1);return}
+ if(h.tila==='henki'){if(D.starOn)return djHarjSeur();D.star=Math.min(1,D.star+dt*.9);if(D.star>=DJ_STAR_MIN)D.starRdy=1;return}
+ // odottava nuotti jää kehykseen, ja sen jälkeiset siirtyvät yhtä paljon
+ const o=D.notes.find(n=>!n.h&&n.od);
+ if(o&&tj>o.t){if(o.ty==='h'&&o.hd||o.ty==='w'&&D.sp)o.od=0;else{const d=tj-o.t,a=o.t;for(const n of D.notes)if(!n.h&&n.t>=a){n.t+=d;if(n.e!=null)n.e+=d}}}
+ djNuotit(dt,tj,wg);
+ if(D.notes.every(n=>n.h)&&!D.held.some(Boolean)&&!D.sp){const V=DJ_HV[h.i],huti=V.uus&&D.notes.some(n=>n.ty!=='x'&&(n.q||0)<.6);if(huti&&h.uus<2){h.uus++;djHarjSeur(1)}else djHarjSeur()}}
+function djHarjLoppu(v){const D=DJ;if(!D||!D.harj)return;const st=djStats();st.harj=v===1?1:st.harj||2;if(v===1&&S.me&&S.me.hs)S.me.hs.dj=1; // osaa jo napit: settilistassa ei tarvita ensiohjetta
+ Object.assign(D,djNolla());vol=.4;try{cv.style.touchAction=''}catch(e){}emit('osa','soundcheck',v===1?'lapi':'kesken');djSetDlg()}
+// Mitä nyt pitää tehdä: ohje ja nuolen kohde (kaista 0–3, 'k' keltainen, 'h' henki)
+function djHarjOhje(){const D=DJ,h=D.harj,mb=djMb(),n=D.notes.find(m=>!m.h),K=l=>mb?LL('kaistaa ','lane ')+(l+1):LKEY[l];
+ if(h.tila==='loppu')return{t:'',k:null};
+ if(h.tila==='henki')return{k:'h',nyt:D.star>=DJ_STAR_MIN,t:mb?LL('Osumat lataavat Metsän henkeä. Nyt se on valmis: paina vihreää nappia!','Hits charge the Forest Spirit. Now it is ready: press the green button!'):LL('Osumat lataavat Metsän henkeä. Nyt se on valmis: paina E!','Hits charge the Forest Spirit. Now it is ready: press E!')};
+ const nyt=!!n&&(n.od||n.ty==='h'&&n.hd||n.ty==='w')&&D.t-djOff()>=n.t-.05,k=!n?null:n.l>=0?n.l:'k';
+ if(h.i===6)return{k:null,t:LL('Metsän henki tuplaa pisteet. Soita mukana!','The Forest Spirit doubles your points. Play along!')};
+ if(h.i===2)return{k,t:LL('Hyvä! Nyt neljä nuottia peräkkäin rytmissä.','Good! Now four notes in a row, in rhythm.')};
+ if(!n)return{k:null,t:mb?LL('Nosta sormi.','Lift your finger.'):LL('Päästä irti.','Let go.')};
+ if(n.ty==='h')return{k,nyt,t:mb?LL('Pitkä nuotti: pidä '+K(n.l)+' pohjassa, kunnes palkki loppuu.','A long note: hold '+K(n.l)+' down until the bar ends.'):LL('Pitkä nuotti: pidä '+K(n.l)+' pohjassa, kunnes palkki loppuu.','A long note: hold '+K(n.l)+' down until the bar ends.')};
+ if(n.ty==='w')return{k,nyt,t:mb?LL('Sininen alue on suodin: pidä keltaista nappia pohjassa.','The blue area is the filter: hold the yellow button down.'):LL('Sininen alue on suodin: pidä välilyöntiä pohjassa.','The blue area is the filter: hold Space down.')};
+ if(n.ty==='x')return{k,nyt:nyt&&!D.sp,t:D.sp?(mb?LL('Nosta sormi: droppi tulee…','Lift your finger: the drop is coming…'):LL('Päästä irti: droppi tulee…','Let go: the drop is coming…')):mb?LL('Droppi! Napauta keltaista nappia, kun viiva on kehyksessä.','The drop! Tap the yellow button when the line is in the frame.'):LL('Droppi! Paina välilyöntiä, kun viiva on kehyksessä.','The drop! Press Space when the line is in the frame.')};
+ return{k,nyt,t:mb?LL('Napauta '+K(n.l)+', kun nuotti on kehyksessä.','Tap '+K(n.l)+' when the note is in the frame.'):LL('Paina '+K(n.l)+', kun nuotti on kehyksessä.','Press '+K(n.l)+' when the note is in the frame.')}}
+// Ohita-nappi ylhäällä vasemmalla
+function djHarjNappi(){return djMb()&&!DJ_PY?[6,6,Math.max(88,DJ_X0-14),46]:[8,8,112,46]}
+function djHarjOhi(x,y){const[a,b,w,h]=djHarjNappi();return x>=a-6&&x<=a+w+6&&y>=b-8&&y<=b+h+6}
+// Ohjepaneeli, Ohita-nappi ja nuoli. kx, hx = keltaisen napin ja henkinapin keskikohta, by = nuolen kärki niiden päällä
+function djHarjHud(kx,hx,by,rfx){const g=cx,D=DJ,h=D.harj,o=djHarjOhje(),mb=djMb(),V=DJ_HV[h.i],[a,b,w,H1]=djHarjNappi(),os=LL('Soundcheck ','Sound check ')+(V?V.v:4)+'/4',CX=DJ_CX;
+ g.fillStyle='rgba(20,13,44,.94)';g.beginPath();g.roundRect(a,b,w,H1,12);g.fill();g.strokeStyle='#9a8fc4';g.lineWidth=1.5;g.stroke();djTx(LL('Ohita ▸','Skip ▸'),a+w/2,b+H1/2,16,'#f0eaff','center',w-10);
+ const pts=D.starOn?D.pts.toLocaleString(LL('fi','en'))+LL(' p',' pts'):'';
+ if(mb&&DJ_PY){djTx('🎧 '+os,132,31-(pts?9:0),17,'#ffd84a','left',DJ_W-196);if(pts)djTx(pts,132,43,15,'#7dff6a','left',DJ_W-196)}
+ else if(mb){djTx('🎧 '+os,a+w/2,b+H1+20,13.5,'#ffd84a','center',w);if(pts)djTx(pts,a+w/2,b+H1+42,15,'#7dff6a','center',w)}
+ else{djTx('🎧 '+os,64,74,14,'#ffd84a','center',124);if(pts)djTx(pts,64,96,14,'#7dff6a','center',124);djTx(LL('🌲 Metsän henki','🌲 Forest Spirit'),64,124,12.5,'#b6ff9a','center',124);djBar(8,136,112,11,D.star,'#7dff6a')}
+ if(o.t){const pw=mb?DJ_PY?DJ_W-16:DJ_LW*4-8:520,ph=mb&&DJ_PY?DJ_TOP-62:52,x=CX-pw/2,y=mb&&DJ_PY?58:6;
+  g.fillStyle='rgba(20,13,44,.95)';g.beginPath();g.roundRect(x,y,pw,ph,12);g.fill();g.strokeStyle='#ffd84a';g.lineWidth=2;g.stroke();
+  const z=mb&&!DJ_PY&&pw<430?14.5:16;g.font='700 '+z+'px system-ui,sans-serif';const kaksi=(+g.measureText(o.t).width||0)>pw-20;djWr(o.t,CX,y+ph/2-(kaksi?(z+3)/2:0),z,'#fff','center',pw-16,2)}
+ // nuoli kohteen päällä: pomppii, kun on aika painaa
+ if(o.k==='h'&&!mb){const y=330-(o.nyt&&!rfx?Math.abs(Math.sin(D.vt*6))*10:0);g.globalAlpha=o.nyt?1:.45;g.fillStyle='rgba(20,13,44,.95)';g.strokeStyle='#7dff6a';g.lineWidth=4;g.beginPath();g.roundRect(CX-34,y-34,68,68,14);g.fill();g.stroke();djTx('E',CX,y+2,38,'#7dff6a');g.globalAlpha=1} // koneella henki herää näppäimestä, joten näytetään näppäin
+ else if(o.k!=null){const lane=typeof o.k==='number',x=lane?djLx(o.k)+DJ_LW/2:o.k==='h'?hx:kx,y=(lane?DJ_HY-(mb?26:20):by)-(o.nyt&&!rfx?Math.abs(Math.sin(D.vt*6))*12:0),c=lane?DJ_COL[o.k]:o.k==='h'?'#7dff6a':'#ffd84a',k=o.nyt?1.25:.85;
+  g.save();g.globalAlpha=o.nyt?1:.6;g.translate(x,y);g.scale(k,k);g.fillStyle=c;g.strokeStyle='#120b24';g.lineWidth=4;g.lineJoin='round';g.beginPath();g.moveTo(0,0);g.lineTo(-17,-18);g.lineTo(-7,-18);g.lineTo(-7,-38);g.lineTo(7,-38);g.lineTo(7,-18);g.lineTo(17,-18);g.closePath();g.stroke();g.fill();g.restore();
+  if(!mb&&o.nyt&&!lane)djTx(LL('VÄLILYÖNTI','SPACE'),x,y-66,24,c)}
+ if(D.banner){const m=D.banner;g.globalAlpha=Math.min(1,m.t*3);djWr(m.s,CX,DJ_MY-20-(1-m.t/m.T)*14,m.s.length>28?17:23,m.c,'center',DJ_LW*4-16,2);g.globalAlpha=1}}
 
 // ---------- Piirto: esirenderöidyt spritet ----------
 function djSprites(){if(DJ_SPR.vig)return;
@@ -479,6 +550,7 @@ function djHudM(D,p,sg,pulse,rfx){const g=cx,w=DJ_W,h=DJ_H,t=D.t,py=DJ_PY,sek=p.
  btn(x1,w1,'#ffd84a',sp?.85:hot?(rfx?.42:.3+.3*pulse):.12,D.mix?LL('⇆ VAIHTO','⇆ SWITCH'):LL('★ DROPPI','★ DROP'),D.mix?LL('napauta iskulla','tap on the beat'):LL('suodin: pidä','filter: hold'),sp);
  btn(x2,w2,'#7dff6a',D.starOn?.5:rdy?(rfx?.34:.2+.26*pulse):.06,LL('🌲 HENKI','🌲 SPIRIT'),D.starOn?LL('PÄÄLLÄ ×2','ON ×2'):Math.round(D.star*100)+' %'+(rdy?LL(' · PAINA',' · TAP'):''));
  {const y=h-12,k=Math.max(0,Math.min(1,D.star));djBar(x2+12,y-3,w2-24,5,k,'#7dff6a')}
+ if(D.harj)return djHarjHud(x1+w1/2,x2+w2/2,B-2,rfx);
  // tilanne: sekavuus, suoja tai selvä pää
  const st=sek>=20?[LL('Sekavuus ','Confusion ')+Math.round(sek)+(sek>80?LL(' – haamunuotteja!',' – ghost notes!'):sek>60?LL(' – kaistat vaihtelevat',' – lanes swapping'):sek>45?LL(' – nuotit huojuvat',' – notes swaying'):sek>25?LL(' – kaistat heiluvat',' – lanes wobbling'):''),sek>45?'#ff7a8a':'#ffb347']:(p.fiilis||0)<30?[LL('Fiilis alhaalla: nuotit näkyvät myöhään','Vibe low: notes show up late'),'#ffb347']:D.save>0?[LL('Fiilissuoja ×','Vibe shield ×')+D.save,'#7dff6a']:[LL('Selvä pää: tarkkuusbonus','Sober: accuracy bonus'),'#7dff6a'],
   mx=D.segs.length>1?LL('Vaihdot ','Mixes ')+D.mixOk+'/'+(D.segs.length-1):'',nm=String(sg.tr.name||LL('Nimetön','Unnamed')),bpm=Math.round(sg.bpm)+' BPM · '+D.V.n+(D.easy?LL(' · helppo',' · easy'):''),
@@ -504,7 +576,7 @@ function djHudM(D,p,sg,pulse,rfx){const g=cx,w=DJ_W,h=DJ_H,t=D.t,py=DJ_PY,sek=p.
 // ---------- Piirto ----------
 function drawDJ(){
  const D=DJ,g=cx,p=P,t=D.t,play=D.ph==='play',sg=D.segs[D.k],bl=sg?sg.d*4:.405,bp=play?(t-(sg?sg.t0:0))/bl:D.vt/.405,bf=bp-Math.floor(bp),pulse=1-bf,
-  jump=Math.abs(Math.sin(bp*Math.PI)),hy=D.hype/100,sek=p.sek||0,wob=sek>45?Math.min(1,(sek-45)/45):0;
+  jump=Math.abs(Math.sin(bp*Math.PI)),hy=D.hype/100,sek=D.harj?0:p.sek||0,wob=sek>45?Math.min(1,(sek-45)/45):0;
  djSprites();djLayout();
  g.setTransform(1,0,0,1,0,0);g.globalAlpha=1;g.globalCompositeOperation='source-over';g.filter='none';
  const mb=djMb(),rfx=djRfx(),CX=DJ_CX;
@@ -530,10 +602,10 @@ function drawDJ(){
   label(LKEY[l],x+LW/2,HY+30,15,c)}
  if(D.warn){const xa=djLx(D.warn.a)+LW/2,xb=djLx(D.warn.b)+LW/2;label(LL('⇄ KAISTAT VAIHTUVAT','⇄ LANES SWAPPING'),(xa+xb)/2,HY-(mb?64:52),13,'#ff5f7a');g.strokeStyle='#ff5f7a';g.lineWidth=2;g.beginPath();g.moveTo(xa,HY-38);g.lineTo(xb,HY-38);g.stroke()}
  if(play){
-  const lowF=(p.fiilis||0)<30;
+  const lowF=!D.harj&&(p.fiilis||0)<30;
   const NB=(x,y,c)=>{g.fillStyle=c;if(mb){g.beginPath();g.roundRect(x+8,y-13,LW-16,26,8);g.fill();g.fillStyle='rgba(255,255,255,.55)';g.beginPath();g.roundRect(x+14,y-10,LW-28,5,2.5);g.fill()}else g.fillRect(x+10,y-9,LW-20,18)}, // nuotin pää
    TY=mb?Math.max(14,DJ_TOP+18):14;
-  if(mb&&DJ_PY){g.save();g.beginPath();g.rect(0,DJ_TOP-4,DJ_W,DJ_H);g.clip()} // pystyssä nuotit eivät nouse mittarien päälle
+  const leik=mb&&DJ_PY||!!D.harj;if(leik){g.save();g.beginPath();g.rect(0,DJ_TOP-4,DJ_W,DJ_H);g.clip()} // pystyssä nuotit eivät nouse mittarien päälle
   for(let i=D.ni;i<D.notes.length;i++){const n=D.notes[i],dt=n.t-t;if(dt>trav+.05)break;if(n.h)continue;
    const y=yOf(n.t),c=n.l>=0?DJ_COL[n.l]:'#fff',x=n.l>=0?djLx(n.l):X0;
    g.globalAlpha=lowF?Math.max(.12,Math.min(1,(1.15-dt/trav)*1.6)):mb?Math.max(.1,Math.min(1,(1.05-dt/trav)*9)):1;
@@ -559,7 +631,7 @@ function drawDJ(){
    else if(n.ty==='w'){const y1=Math.max(-20,yOf(n.e)),y0=Math.min(y,HY);if(y0>y1){g.fillStyle=D.sp&&dt<0?'rgba(79,195,255,.42)':'rgba(79,195,255,.2)';g.fillRect(X0-4,y1,LW*4+8,y0-y1);
      g.strokeStyle='#4fc3ff';g.lineWidth=2;g.strokeRect(X0-4,y1,LW*4+8,y0-y1);label(mb?LL('SUODIN: pidä keltaista nappia','FILTER: hold the yellow button'):LL('SUODIN: pidä VÄLILYÖNTI pohjassa','FILTER: hold SPACE down'),CX,Math.max(TY,Math.min(y0-12,(y0+y1)/2)),mb?16:12,'#bfeaff')}}
    else if(n.ty==='x'){g.fillStyle='#ffd84a';g.beginPath();g.roundRect(X0-6,y-8,LW*4+12,16,6);g.fill();g.fillStyle='rgba(255,255,255,.6)';g.fillRect(X0,y-5,LW*4,3);label(mb?LL('★ DROPPI – keltainen nappi ★','★ DROP – yellow button ★'):LL('★ DROPPI – VÄLILYÖNTI ★','★ DROP – SPACE ★'),CX,y-20,mb?17:13,'#ffd84a')}}
-  g.globalAlpha=1;if(mb&&DJ_PY)g.restore();
+  g.globalAlpha=1;if(leik)g.restore();
   // miksauspaneeli
   if(mixing){const m=D.mix,y=yOf(m.tb),ok=Math.abs(m.off)<.06,near=Math.abs(m.off)<.14,col=ok?'#7dff6a':near?'#ffd84a':'#ff5f7a';
    if(!m.done&&y>-10){g.fillStyle='#4fc3ff';g.beginPath();g.roundRect(X0-6,y-8,LW*4+12,16,6);g.fill();label(mb?LL('⇆ VAIHDA – keltainen nappi ⇆','⇆ SWITCH – yellow button ⇆'):LL('⇆ MIKSAA – VÄLILYÖNTI ⇆','⇆ MIX – SPACE ⇆'),CX,y-20,mb?17:13,'#4fc3ff')}
@@ -596,6 +668,7 @@ function drawDJ(){
  if(D.flash>0&&!rfx){g.fillStyle='rgba(255,255,255,'+(D.flash*.5).toFixed(2)+')';g.fillRect(0,0,DJ_W,DJ_H)}
  g.setTransform(DJ_Z,0,0,DJ_Z,0,0);
  if(mb){djHudM(D,p,sg,pulse,rfx);return}
+ if(D.harj){djHarjHud(400,400,486,rfx);return}
  // HUD (työpöytä)
  for(const x of [8,568]){const h=x===8?(D.req?196:136):(D.dropT>0?136:118);
   g.fillStyle='rgba(12,7,30,.82)';g.fillRect(x,4,224,h);g.fillStyle=x===8?'#97ea78':'#54d4ee';g.fillRect(x,3,224,2);
@@ -640,7 +713,7 @@ SCREENS.dj={runInDlg:true,help:LL('DJ-setti: D F J K (tai ← ↓ ↑ →) kun n
   if(k==='e'||k==='E'||k==='Enter'||k==='Shift'){if(!e||!e.repeat)djStar();return true}
   return false},
  pointer(x,y){const D=DJ;if(!D||D.ph!=='play')return;D.lastPtr=null;djLayout();
-  const mb=djMb();
+  const mb=djMb();if(D.harj&&djHarjOhi(x/DJ_Z,y/DJ_Z))return djHarjLoppu(2);
   if(!mb&&(x<DJ_X0-12||x>DJ_X0+4*DJ_LW+12))return;
   if(mb){x/=DJ_Z;y/=DJ_Z} // canvasin pikselit → CSS-pikselit
   const nap=mb&&y>=DJ_MBY&&(DJ_PY||x<DJ_X0||x>=DJ_STX);

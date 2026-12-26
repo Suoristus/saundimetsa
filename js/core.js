@@ -262,13 +262,18 @@ function renderDlg(){const e=$('dlg');dlgHost(e,!!dlg);if(!dlg){if(dlgShown)dlgR
  // numeronäppäimet 1–9; yli yhdeksännet valinnat saavat pisteen numeron tilalle (ei pikanäppäintä)
  // kasvokuva (kasvot.js): d.por = avain (tai false = ei kuvaa); puuttuessa päätellään otsikosta. Tekstin kanssa kuva kelluu vasemmalla, muuten pieni otsikon vieressä.
  let pi='',pis='';try{if(typeof kvImg==='function'){if(dlg.text)pi=kvImg(dlg,false);else pis=kvImg(dlg,true)}}catch(err){pi=pis=''}
- e.innerHTML=pxEmo('<h3>'+pis+(dlg.title==null?'':dlg.title)+'</h3>'+(dlg.text?(pi?'<div class="kvb">'+pi+'<p>'+dlg.text+'</p></div>':'<p>'+dlg.text+'</p>'):'')+dlg.opts.map((o,i)=>'<button '+(o.dis?'disabled':'')+(dlgIsBack(o)?' class="bk"':'')+' onclick="pickC('+i+')"><b class="k">'+(i<9?(i+1):'•')+'</b> '+(o.t==null?'':o.t)+dlgStatus(o)+(o.sub?'<small>'+o.sub+'</small>':'')+'</button>').join(''));
+ e.innerHTML=pxEmo('<h3>'+pis+(dlg.title==null?'':dlg.title)+'</h3>'+(dlg.text?(pi?'<div class="kvb">'+pi+'<p>'+dlg.text+'</p></div>':'<p>'+dlg.text+'</p>'):'')+dlg.opts.map((o,i)=>'<button '+(o.dis?'disabled':'')+(dlgIsBack(o)?' class="bk"':'')+' onclick="pickC('+i+')"><b class="k">'+(i<9?(i+1):'•')+'</b> '+(o.t==null?'':o.t)+dlgStatus(o)+(o.sub?'<small>'+o.sub+'</small>':'')+'</button>').join(''))+'<i class="dlg-vi" aria-hidden="true" onclick="dlgAlas()">▼</i>';dlgVih();
  if(dlg!==dlgShown){dlgShown=dlg;dlgT=(typeof performance!=='undefined'&&performance.now)?performance.now():0;e.scrollTop=0;
   // K14: avautumisääni (ei taukoruudulle eikä heti valinnan perään ketjutetuille dialogeille)
   try{if(!(typeof ME_HOLD!=='undefined'&&dlg===ME_HOLD)&&(!dlgT||!dlgPickT||dlgT-dlgPickT>260))uiSnd('open',.5,200)}catch(err){}
   // sisääntuloanimaatio (CSS .dlg-in): käynnistetään uudelleen jokaiselle uudelle dialogille
   try{e.classList.remove('dlg-in');void e.offsetWidth;e.classList.add('dlg-in')}catch(err){}
   dlgFocus(e)}}
+// K104: pitkässä dialogissa näkyy alhaalla ▼, kun tekstiä tai nappeja on vielä alempana (puhelimessa ei näy vierityspalkkia)
+function dlgVih(){try{const e=$('dlg');e.classList.toggle('dlg-lis',!!dlg&&e.scrollHeight-e.scrollTop-e.clientHeight>18)}catch(err){}}
+function dlgAlas(){try{const e=$('dlg');e.scrollBy({top:e.clientHeight*.8,behavior:'smooth'})}catch(err){}}
+try{$('dlg').addEventListener('scroll',dlgVih,{passive:true});addEventListener('resize',dlgVih)}catch(err){}
+try{addCss('#dlg .dlg-vi{display:none}#dlg.dlg-lis .dlg-vi{display:block;position:sticky;bottom:calc(-1*var(--dp,14px));height:44px;margin:-44px 0 0;line-height:56px;text-align:center;font-style:normal;font-size:20px;color:#ffe066;cursor:pointer;background:linear-gradient(180deg,rgba(17,12,36,0),rgba(17,12,36,.96) 70%)}')}catch(err){}
 // K20: fokus dialogin ensimmäiseen valittavaan nappiin (ei kirjoittaessa; ei kosketuslaitteilla, MB = mobile.js:n kosketustila). Aiempi fokus muistetaan ja palautetaan suljettaessa.
 let dlgPrevF=null;
 function dlgFocus(e){try{if(typeof document==='undefined'||!e||!e.querySelector)return;

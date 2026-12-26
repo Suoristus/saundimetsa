@@ -117,7 +117,7 @@ function jkParse(u){
  const A=typeof x.a==='string'&&/^([0-7][0-9])+$/.test(x.a)?x.a.match(/../g).slice(0,JK_MAXA).map(q=>({b:+q[0],t:JK_SECT[+q[1]]||'drop'})):null;
  if(A&&A.some(a=>a.b>3))ROWS.forEach(r=>{while(p[r.id].length<128)p[r.id].push(0)});
  if(p.kick.length>64)sn.swp=sn.swp.concat(jkSwD(x.w,4));sn.sv=Array.isArray(x.sv)?Object.fromEntries(ST_SVG.map((g,i)=>[g,jkSwD(x.sv[i],8)])):null;sn.pmp=jkInt(x.pu,0,3,0);
- sn.p=p;sn.arr=A||arr;stNorm(sn);
+ sn.p=p;sn.arr=A||arr;sn.arrO=1;stNorm(sn);
  if(!jkNotes(sn.p).size)throw jkErr('nonotes');
  return sn}
 
