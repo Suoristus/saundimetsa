@@ -71,6 +71,7 @@ function jkEncode(src){
  if(st.p.bd&&st.p.bd.on)x.bd=stBdNorm(st.p.bd);
  if(st.p.ak&&+st.p.ak.on>0){const a=stAkNorm(st.p.ak);delete a.sl;x.ak=a}
  {const p2=st.p.kick.length>64?jkP2e(st.p):'',A=st.arr.slice(0,JK_MAXA);if(p2)x.p2=p2;if(A.length>8||A.some(a=>a.b>3))x.a=A.map(a=>''+a.b+Math.max(0,JK_SECT.indexOf(a.t))).join('');
+  if(A.some(a=>Array.isArray(a.x)))x.k=A.map(a=>{const o=stOff(a);return ST_KAN.reduce((m,c,i)=>m|(o[c]?1<<i:0),0).toString(16).padStart(2,'0')}).join(''); // K106: osien suljetut kanavat
   if((p2||x.a)&&SW.slice(4).some(v=>v!=='off'))x.w=jkSw(SW.slice(4));if(st.sv&&ST_SVG.some(g=>st.sv[g].some(v=>v!=='off')))x.sv=ST_SVG.map(g=>jkSw(st.sv[g]));if(st.pmp>0)x.pu=st.pmp}
  const xb=jkU8e(JSON.stringify(x));if(xb.length>JK_MAXX)throw jkErr('len');put(xb.length);put(xb.length>>8);xb.forEach(put);
  const s=jkSum(o,o.length);put(s[0]);put(s[1]);
@@ -117,7 +118,7 @@ function jkParse(u){
  const A=typeof x.a==='string'&&/^([0-7][0-9])+$/.test(x.a)?x.a.match(/../g).slice(0,JK_MAXA).map(q=>({b:+q[0],t:JK_SECT[+q[1]]||'drop'})):null;
  if(A&&A.some(a=>a.b>3))ROWS.forEach(r=>{while(p[r.id].length<128)p[r.id].push(0)});
  if(p.kick.length>64)sn.swp=sn.swp.concat(jkSwD(x.w,4));sn.sv=Array.isArray(x.sv)?Object.fromEntries(ST_SVG.map((g,i)=>[g,jkSwD(x.sv[i],8)])):null;sn.pmp=jkInt(x.pu,0,3,0);
- sn.p=p;sn.arr=A||arr;sn.arrO=1;stNorm(sn);
+ sn.p=p;sn.arr=A||arr;if(typeof x.k==='string'&&/^([0-9a-f]{2})+$/.test(x.k)&&x.k.length===sn.arr.length*2)sn.arr.forEach((a,i)=>{const m=parseInt(x.k.substr(i*2,2),16),X=ST_KAN.filter((c,k)=>m>>k&1);if(X.join()!==ST_KAN.filter(c=>ST_SECT[a.t].off[c]).join())a.x=X});sn.arrO=1;stNorm(sn);
  if(!jkNotes(sn.p).size)throw jkErr('nonotes');
  return sn}
 

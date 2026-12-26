@@ -4,7 +4,7 @@
 const LA_GEAR=[
  {id:'hyd',e:'🐉',p:500,n:LL('Nelipää-suodin','Four-Headed Filter'),d:LL('Oma suodinpyyhkäisy liidille, hapolle, bassolle ja padille','A separate filter sweep for the lead, acid, bass and pad'),
   x:LL('"Neljä suodinta, neljä mielipidettä", myyjä sanoo. "Aiemmin kaikki kääntyivät samasta nupista. Se oli diktatuuri."','"Four filters, four opinions," the shopkeeper says. "Before this, one knob turned them all. That was a dictatorship."')},
- {id:'seq',e:'🎞️',p:600,n:LL('Jonottaja 16','Queuemaster 16'),d:LL('Pidemmät biisit: 8 sovituspaikkaa lisää, enintään 16 tahtia','Longer tracks: 8 more arrangement slots, up to 16 bars'),
+ {id:'seq',e:'🎞️',p:600,n:LL('Jonottaja 16','Queuemaster 16'),d:LL('Pidemmät biisit: 8 paikkaa lisää biisin osille, enintään 16','Longer tracks: 8 more slots for sections, up to 16'),
   x:LL('Harmaa laatikko, jossa on kuusitoista valoa. Ne syttyvät järjestyksessä, ja se on yllättävän koskettavaa.','A grey box with sixteen lights. They come on in order, which is surprisingly moving.')},
  {id:'seq2',e:'🃏',p:1200,rq:'seq',n:LL('Jonottajan jatkokortti','Queuemaster expansion card'),d:LL('Vielä 8 paikkaa: enintään 24 tahtia','Another 8 slots: up to 24 bars'),
   x:LL('Kortin mukana tulee ohje: "Paina, kunnes naksahtaa. Jos ei naksahda, hyräile."','The card comes with instructions: "Press until it clicks. If it does not click, hum."')},

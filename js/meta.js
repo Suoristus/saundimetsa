@@ -288,6 +288,7 @@ function meTutText(){
  const m=S&&S.me;if(!m||m.tut<0||S.won)return'';const s=m.tut,sc=screen;
  if(sc==='dj')return'';
  if(s===0)return sc==='studio'?'':(wkPos()===WK_JOULU?LL('<b>Hyvää joulua!</b> ','<b>Merry Christmas!</b> '):'')+LL('<b>Tervetuloa metsään!</b> Kävele kotiin 🏠 ('+meK('WASD / nuolet tai napauta karttaa','liiku ohjainsauvalla tai napauta karttaa')+') ja '+meK('paina <b>E</b>','paina <b>E</b>-nappia')+'. Valitse sieltä <b>Studioon</b>.','<b>Welcome to the forest!</b> Walk home 🏠 ('+meK('WASD / arrows or tap the map','move with the joystick or tap the map')+') and '+meK('press <b>E</b>','press the <b>E</b> button')+'. Pick <b>To the studio</b> there.');
+ if(typeof stOpAuki==='function'&&stOpAuki())return''; // K106: studiossa on oma opastus
  if(s===1)return sc==='studio'?typeof MB!=='undefined'&&MB?LL('Valitse jokaiselle soittimelle <b>valmis kuvio</b> tai napauta omat nuotit. Kuuntele ja <b>julkaise</b>.','Pick a <b>ready pattern</b> for each instrument or tap your own notes. Listen and <b>release</b>.'):LL('<b>Studio.</b> Aloita valmispaketeista tai naputtele ruudukkoon: potku joka iskulle, basso väleihin, liidi päälle. Kuuntele, lue vinkit ja <b>julkaise</b>, kun kuulostaa sopivan vinksahtaneelta.','<b>The studio.</b> Start from the ready-made packs or tap the grid: kick on every beat, bass in the gaps, lead on top. Listen, read the tips and <b>release</b> it when it sounds pleasantly warped.'):LL('Biisi jäi kesken – palaa kotiin 🏠 ja viimeistele se studiossa.','Your track is unfinished – go home 🏠 and finish it in the studio.');
  if(s===2)return sc==='party'?LL('<b>Keikkailta!</b> Etsi muistitikku 💾, väistele liian puheliaita tuttuja ja ehdi DJ-koppiin ajoissa. Mitä selvempänä, sen parempi setti.','<b>Gig night!</b> Find the USB stick 💾, dodge the overly chatty acquaintances and make it to the DJ booth on time. The more sober you are, the better the set.'):
   LL((meTutFail?'Se ei mennyt ihan putkeen. Ei hätää – ':'<b>Ensimmäinen biisi on ulkona!</b> ')+(S.energy<30?'Energia ei riitä keikkaan, joten käy ensin saunassa 🛖. Sitten Bileaukiolle 🎪.':'Kävele Bileaukiolle 🎪 ja '+meK('valitse','napauta vaihtoehtoa')+' <b>Keikalle</b>.'),
@@ -322,7 +323,7 @@ function meHintTxt(s){try{const H=ME_HINT[s];if(H)return H();const sc=SCREENS[s]
 function meHintSync(){try{
  const el=meDom.hint;if(!el)return;const m=S&&S.me;
  if(meHint&&(meHint.s!==screen||!m||!SETTINGS.hints))meHint=null;
- if(!meHint&&m&&m.hs&&SETTINGS.hints&&!m.hs[screen]&&!ME_HSKIP.includes(screen)&&!(screen==='studio'&&m.tut>=0&&m.tut<2)){ // studion alku on jo opastuksessa
+ if(!meHint&&m&&m.hs&&SETTINGS.hints&&!m.hs[screen]&&!ME_HSKIP.includes(screen)&&!(screen==='studio'&&m.tut>=0&&m.tut<2)&&!(typeof stOpAuki==='function'&&stOpAuki())){ // studion alku on jo opastuksessa
   const h=meHintTxt(screen);if(h)meHint={s:screen,h,shown:0};else m.hs[screen]=1}
  const vis=!!meHint&&!dlg&&!meView;
  if(vis&&!meHint.shown){meHint.shown=Date.now();m.hs[screen]=1;

@@ -70,6 +70,17 @@ const ST_SECT={
  build:{n:LL('Nousu','Riser'),d:LL('ei potkua eikä bassoa','no kick or bass'),off:{kick:1,bass:1},req:{tr:1}},
  mini:{n:LL('Riisuttu','Stripped'),d:LL('vain rummut, basso ja tehosteet','only drums, bass and FX'),off:{lead:1,acid:1,pad:1},req:{tr:2}},
  outro:{n:LL('Outro','Outro'),d:LL('ei liidiä, happoa eikä perkussioita','no lead, acid or percussion'),off:{lead:1,acid:1,perc:1},req:{tr:2}}};
+// K106: pelaaja valitsee itse, mitkä kanavat osassa soivat. a.x = suljetut kanavat (esim. ['kick','bass']); ilman sitä pätee valmis osatyyppi a.t (vanhat biisit ja ehdotukset).
+// a.t päätellään suljetuista kanavista pisteytystä varten; pelaaja ei näe osatyyppien nimiä.
+const ST_KAN=['kick','drums','bass','lead','acid','pad','fx','perc'],ST_KANN={kick:LL('Potku','Kick'),drums:LL('Rummut','Drums'),bass:LL('Basso','Bass'),lead:LL('Liidi','Lead'),acid:LL('Happo','Acid'),pad:LL('Padi','Pad'),fx:LL('Tehosteet','FX'),perc:LL('Perkussiot','Percussion')},stOffC={};
+function stOff(a){const x=a&&a.x;if(!Array.isArray(x))return(ST_SECT[a&&a.t]||ST_SECT.drop).off;const k=x.join();return stOffC[k]||(stOffC[k]=Object.fromEntries(x.map(c=>[c,1])))}
+function stTyyppi(o){const k=ST_KAN.filter(c=>o[c]).join();for(const t in ST_SECT)if(ST_KAN.filter(c=>ST_SECT[t].off[c]).join()===k)return t;return o.kick?(o.drums?'break':'build'):o.bass?'intro':o.lead?'mini':'drop'}
+const ST_SECK={drop:LL('Kaikki soi','Everything plays'),intro:LL('Ilman bassoa','Without bass'),break:LL('Ilman potkua ja rumpuja','Without kick and drums'),build:LL('Ilman potkua','Without kick'),mini:LL('Ilman liidiä','Without lead'),outro:LL('Ilman liidiä ja perkussioita','Without lead and percussion')};
+const stSoiP=(p,c,b)=>ROWS.some(r=>{const a=ST_MG[r.id]===c&&r.type!=='slide'&&r.id!=='acc'&&p[r.id];if(!a)return false;for(let i=b*16;i<b*16+16;i++)if(a[i]||p.sh&&p.sh[r.id]&&p.sh[r.id][i]&7)return true;return false});
+// stTyypit: osien luonne pisteytykseen ja vinkkeihin sen mukaan, mikä oikeasti soi (myös tahti, josta kanavan nuotit puuttuvat, mutta kanava soi muualla biisissä)
+function stTyypit(p,A){const m={},on=(c,b)=>{const k=c+b;return m[k]===undefined?(m[k]=stSoiP(p,c,b)):m[k]},L=A.map(a=>{const o=stOff(a);return ST_KAN.filter(c=>!o[c]&&on(c,a.b))}),K=ST_KAN.filter(c=>L.some(x=>x.indexOf(c)>=0));
+ return A.map((a,i)=>{if(a.t!=='drop')return a.t;const o={};K.forEach(c=>{if(L[i].indexOf(c)<0)o[c]=1});if(o.lead&&L[i].indexOf('acid')>=0)delete o.lead;return stTyyppi(o)})}
+const stOsaKop=a=>Object.assign({b:a.b,t:a.t},Array.isArray(a.x)?{x:a.x.slice()}:{}),stOsaAvain=a=>a.b+a.t+(a.x?a.x.join():'');
 const ST_PATREQ=[null,null,{tr:1},{tr:2},stSpq('mem'),stSpq('mem'),stSpq('mem'),stSpq('mem')],ST_AB='ABCDEFGH';
 // K82: tahtien määrä 4 (A–D) tai 8 (A–H, Muistipala). Kahdeksan tahdin biisi pysyy sellaisena, vaikka laitetta ei olisi (kaverin koodi).
 const stNB=st=>{const k=st&&st.p&&st.p.kick;return(Array.isArray(k)&&k.length>64)||stSpOk('mem')?8:4},stBL=()=>stNB(ST)>4?[0,1,2,3,4,5,6,7]:[0,1,2,3];
@@ -143,11 +154,11 @@ function stAkFlat(a,arr,len){const o=Object.assign({},a),n=arr.length;delete o.s
 const ST_AKG=['lead','acid','pad','bass','fx','perc','drums','kick'],ST_AKGN={lead:LL('Liidit','Leads'),acid:LL('Happo','Acid'),pad:LL('Padit','Pads'),bass:LL('Basso','Bass'),fx:LL('Tehosteet','FX'),perc:LL('Perkussiot','Percussion'),drums:LL('Rummut (ilman potkua)','Drums (no kick)'),kick:LL('Potku','Kick')};
 const stAkRowsOf=g=>ST_SNDR.filter(id=>ST_MG[id]===g);
 const ST_AKPRE={
- goa:{n:LL('Aamukaste','Morning dew'),d:LL('Leijuva, kirkas ja leveä: pisteellinen kahdeksasosa kiertää liidejä ja happoa, väliosat aukeavat.','Floating, bright and wide: a dotted eighth circles the leads and acid, breakdowns bloom open.'),
+ goa:{n:LL('Aamukaste','Morning dew'),d:LL('Leijuva, kirkas ja leveä: pisteellinen kahdeksasosa kiertää liidejä ja happoa, kevyet osat aukeavat.','Floating, bright and wide: a dotted eighth circles the leads and acid, the light sections bloom open.'),
   v:{iv:3,fb:.5,hp:220,lp:6500,w:.85,mod:.35,mix:.35},g:{lead:.6,acid:.5,pad:.2,fx:.5},sec:{intro:{mix:1.2},break:{mix:1.4,fb:1.15},build:{fb:1.15},drop:{mix:.85},outro:{mix:1.3}}},
  kanta:{n:LL('Kantabaarin kellari','Pub cellar'),d:LL('Tumma ja kostea: neljäsosaviive, vaimea yläpää ja kapea kuva. Lyömäsoittimet kaikuvat kellarin seinistä.','Dark and damp: a quarter-note delay, a muffled top end and a narrow image. The percussion rings off the cellar walls.'),
   v:{iv:4,fb:.55,hp:160,lp:2600,w:.4,mod:.15,mix:.4},g:{lead:.35,perc:.5,fx:.4},r:{snare:.3,clap:.3},sec:{break:{mix:1.4},intro:{mix:1.1},drop:{mix:.8}}},
- ukko:{n:LL('Ukko-myrsky','Ukko storm'),d:LL('Triolikaiku, paljon palautetta ja täysi leveys: ukkonen jyrisee. Nousut ja väliosat revitään auki.','Triplet echoes, lots of feedback and full width: thunder rolls. Risers and breakdowns are torn open.'),
+ ukko:{n:LL('Ukko-myrsky','Ukko storm'),d:LL('Triolikaiku, paljon palautetta ja täysi leveys: ukkonen jyrisee. Osat, joissa potku on kiinni, revitään auki.','Triplet echoes, lots of feedback and full width: thunder rolls. Sections without the kick are torn open.'),
   v:{iv:1.33,fb:.72,hp:300,lp:4200,w:1,mod:.6,mix:.45},g:{lead:.7,acid:.6,fx:.8,perc:.4},r:{snare:.35,clap:.35},sec:{break:{mix:1.5,fb:1.1},build:{mix:1.25,fb:1.1},intro:{on:0},drop:{mix:.8}}}};
 function stAkDefSnd(){const o={};ST_AKG.forEach(g=>{const v={lead:.5,acid:.4,fx:.4,perc:.25}[g];if(v)stAkRowsOf(g).forEach(id=>{if(stU(ST_ROW[id].req))o[id]=v})});return o}
 // pistebonus (maltillinen): kohtuullinen käyttö +1…+1,6, ylilyönti (liikaa märkää/palautetta, basso- tai potkulähetys) −0,5…−1,5
@@ -320,7 +331,7 @@ const NA=['Sienimetsän'/*nimi*/,'Saunatontun'/*nimi*/,'Kumisaappaan'/*nimi*/,'M
 const NB=['Salainen Sauna'/*nimi*/,'Kosminen Polkka'/*nimi*/,'Vinksahtanut Valssi'/*nimi*/,'Viimeinen Lautta'/*nimi*/,'Tanssiva Kanto'/*nimi*/,'Hapanjuuri'/*nimi*/,'Aamuhumppa'/*nimi*/,'Taikaämpäri'/*nimi*/,'Revontulidisko'/*nimi*/,'Sammalpeti'/*nimi*/,'Kvanttikiuas'/*nimi*/,'Pörinä'/*nimi*/,'Yöjuna Kuuhun'/*nimi*/,'Naapurin Traktori'/*nimi*/,'Löylykierre'/*nimi*/,'Kelopuun Kuiskaus'/*nimi*/,'Ufo Laiturilla'/*nimi*/,'Sähkökatko'/*nimi*/,'Pilkkikisa Avaruudessa'/*nimi*/,'Kuudes Aisti'/*nimi*/,'Munniharppu Mars'/*nimi*/,'Kellonsoitto Kellarissa'/*nimi*/,'Väännetty Vesuri'/*nimi*/,'Käki Kuolee Kahdelta'/*nimi*/,'Lehmänkellokuoro'/*nimi*/,'Puolikas Pulla'/*nimi*/,'Kuikan Kosminen Kutsu'/*nimi*/,'Laiturin Loppu'/*nimi*/,'Kanteleen Kauhu'/*nimi*/,'Pihlajanmarja Pumppu'/*nimi*/,'Vuorokauden Vaihde'/*nimi*/,'Hapankaali-Hurmos'/*nimi*/,'Sammakon Serenadi'/*nimi*/,'Yhdeksän Kärpästä'/*nimi*/];
 function emptyPat(n){const p={};ROWS.forEach(r=>p[r.id]=Array(n||32).fill(0));return p}
 function newStudio(){const snd={};for(const k in ST_SND)snd[k]=stSndCopy(k,0);
- return{p:emptyPat(64),bpm:148,w:55,bar:0,name:rnd(NA)+' '+rnd(NB),key:0,sc:'frd',sw:0,arr:[{b:0,t:'drop'}],arrO:0,snd,mute:{},solo:{},col:{},loop:'bar',tab:'lead',mood:'',undo:[],redo:[],swp:['off','off','off','off'],mst:'bal',smp:'',story:''}}
+ return{p:emptyPat(64),bpm:148,w:55,bar:0,name:rnd(NA)+' '+rnd(NB),key:0,sc:'frd',sw:0,arr:[{b:0,t:'drop'}],arrO:0,jat:0,arrV:null,slot:0,apu:null,snd,mute:{},solo:{},col:{},loop:'bar',tab:'lead',mood:'',undo:[],redo:[],swp:['off','off','off','off'],mst:'bal',smp:'',story:''}}
 let ST=newStudio();
 // stNorm: täydentää puuttuvat kentät (myös vanhan muotoinen ST: {p,bpm,w,bar,name})
 function stNorm(st){
@@ -333,7 +344,7 @@ function stNorm(st){
  st.odd=st.odd?1:0;
  st.bpm=Math.max(100,Math.min(200,+st.bpm||148));st.w=st.w==null||!isFinite(+st.w)?55:Math.max(0,Math.min(100,+st.w));st.bar=st.bar>0&&st.bar<NB?st.bar|0:0;st.key=((st.key|0)%12+12)%12;st.sc=ST_SC[st.sc]?st.sc:'frd';st.sw=Math.max(0,Math.min(60,st.sw|0));
  if(!Array.isArray(st.arr)||!st.arr.length){st.arr=[{b:0,t:'drop'}];if(!barEmpty(st.p,16))st.arr.push({b:1,t:'drop'})}
- st.arr.forEach(a=>{a.b=a.b>0&&a.b<NB?a.b|0:0;if(!ST_SECT[a.t])a.t='drop'});
+ st.arr.forEach(a=>{a.b=a.b>0&&a.b<NB?a.b|0:0;if(!ST_SECT[a.t])a.t='drop';if(a.x!=null){if(Array.isArray(a.x))a.x=ST_KAN.filter(c=>a.x.indexOf(c)>=0);else delete a.x}});
  st.snd=st.snd||{};for(const k in ST_SND)st.snd[k]=Object.assign(stSndCopy(k,0),st.snd[k]);
  st.mute=st.mute||{};st.solo=st.solo||{};st.col=st.col||{};st.loop=st.loop==='song'?'song':'bar';st.tab=ST_SND[st.tab]?st.tab:'lead';st.mood=st.mood||'';st.ded=ST_DED[st.ded]?st.ded:'';st.undo=Array.isArray(st.undo)?st.undo:[];st.redo=Array.isArray(st.redo)?st.redo:[];
  st.mst=ST_MST[st.mst]?st.mst:'bal';st.smp=typeof st.smp==='string'&&ST_SMP[st.smp]?st.smp:'';st.story=typeof st.story==='string'?st.story.slice(0,140):'';
@@ -383,13 +394,13 @@ const stBits=m=>(m&1)+((m>>1)&1)+((m>>2)&1);
 function stRtClr(k,off,n){const a=stShA(ST.p,k);if(a)for(let i=0;i<(n||16);i++)a[off+i]=0}
 function stPut(o){const off=ST.bar*16;for(const k in o)if(ST.p[k]&&stU(ST_ROW[k].req)){for(let i=0;i<16;i++)ST.p[k][off+i]=o[k][i];stRtClr(k,off)}}
 function applyPre(sec,idx){if(idx===''||idx==null)return;const pr=PRE[sec]&&PRE[sec][+idx];if(!pr||!stSecOk(sec)||!stU(pr.req))return;
- stNorm(ST);stSnap();stPut(presetBar(sec,+idx));renderStudio()}
+ stNorm(ST);stSnap();const u=stUusiT();stPut(presetBar(sec,+idx));if(u)stJatka(sec,1);renderStudio()}
 function barEmpty(p,off){for(const k in p){const a=p[k];if(Array.isArray(a))for(let i=off;i<off+16&&i<a.length;i++)if(a[i])return false}
  for(const r of ST_DRR)for(let i=off;i<off+16;i++)if(stSub(p,r,i))return false;return true}
 function patLen(p){p=p||{};const n=Math.floor(((p.kick&&p.kick.length)||32)/16);for(let b=n-1;b>0;b--)if(!barEmpty(p,b*16))return(b+1)*16;return 16}
 // ---------- Kumoa ----------
 let stSnapTag='',stSnapT=0;
-const stSnapJ=()=>JSON.stringify({p:ST.p,arr:ST.arr,arrO:ST.arrO|0,snd:ST.snd,swp:ST.swp,sv:ST.sv||null,pmp:ST.pmp|0,key:ST.key,sc:ST.sc,sw:ST.sw,bpm:ST.bpm,w:ST.w,odd:ST.odd|0,smp:ST.smp||'',mst:ST.mst||'bal'});
+const stSnapJ=()=>JSON.stringify({p:ST.p,arr:ST.arr,arrO:ST.arrO|0,arrV:ST.arrV||null,apu:ST.apu||null,snd:ST.snd,swp:ST.swp,sv:ST.sv||null,pmp:ST.pmp|0,key:ST.key,sc:ST.sc,sw:ST.sw,bpm:ST.bpm,w:ST.w,odd:ST.odd|0,smp:ST.smp||'',mst:ST.mst||'bal'});
 function stSnap(tag){const now=Date.now();if(tag&&tag===stSnapTag&&now-stSnapT<1500){stSnapT=now;return}stSnapTag=tag||'';stSnapT=now;
  ST.undo=ST.undo||[];ST.undo.push(stSnapJ());if(ST.undo.length>40)ST.undo.shift();ST.redo=[]}
 function stUndo(){const u=ST.undo&&ST.undo.pop();if(!u)return false;stSfx('scratch',.5);(ST.redo=ST.redo||[]).push(stSnapJ());if(ST.redo.length>40)ST.redo.shift();Object.assign(ST,JSON.parse(u));stSnapTag='';renderStudio();return true}
@@ -397,11 +408,14 @@ function stUndo(){const u=ST.undo&&ST.undo.pop();if(!u)return false;stSfx('scrat
 function stRedo(){const u=ST.redo&&ST.redo.pop();if(!u)return false;ST.undo=ST.undo||[];ST.undo.push(stSnapJ());if(ST.undo.length>40)ST.undo.shift();Object.assign(ST,JSON.parse(u));stSnapTag='';renderStudio();return true}
 // ---------- Tahtityökalut ----------
 function setBar(b){b=+b;if(!(b>=0&&b<stNB(ST))||!stU(ST_PATREQ[b]))return;ST.bar=b;stSfx('uiSelect',.4);renderStudio()}
+function stKopT(k,to){ROWS.forEach(r=>{for(let i=0;i<16;i++)ST.p[r.id][to*16+i]=ST.p[r.id][k*16+i]});ST_DRR.forEach(r=>{const a=stShA(ST.p,r);if(a)for(let i=0;i<16;i++)a[to*16+i]=a[k*16+i]});
+ ['b','d'].forEach(w=>{const c=ST.p.fc[w][k];ST.p.fc[w][to]=c?c.slice():null})}
+// K106: kun toiminto korvaa jo tehtyä, ilmoitus kertoo siitä ja kumoamisesta
+function stKerro(fi,en){if(stOnStudio()&&typeof meToast==='function')meToast('<span>'+LL(fi,en)+LL(' ↶ Kumoa palauttaa.',' ↶ Undo restores it.')+'</span>')}
 function stCopy(to){to=+to;if(!(to>=0&&to<stNB(ST))||to===ST.bar||!stU(ST_PATREQ[to]))return;stSnap();
- stNorm(ST);ROWS.forEach(r=>{for(let i=0;i<16;i++)ST.p[r.id][to*16+i]=ST.p[r.id][ST.bar*16+i]});ST_DRR.forEach(r=>{const a=stShA(ST.p,r);if(a)for(let i=0;i<16;i++)a[to*16+i]=a[ST.bar*16+i]});
- ['b','d'].forEach(w=>{const c=ST.p.fc[w][ST.bar];ST.p.fc[w][to]=c?c.slice():null});ST.bar=to;renderStudio()}
+ stNorm(ST);const k=ST.bar,oli=!barEmpty(ST.p,to*16);stKopT(k,to);ST.bar=to;renderStudio();if(oli)stKerro('Tahdin '+ST_AB[to]+' nuotit korvattiin tahdilla '+ST_AB[k]+'.','The notes of bar '+ST_AB[to]+' were replaced with bar '+ST_AB[k]+'.')}
 function copyAB(){ST.bar=0;stCopy(1)}
-function clrBar(){stSnap();stNorm(ST);ROWS.forEach(r=>{for(let i=0;i<16;i++)ST.p[r.id][ST.bar*16+i]=0});ST_DRR.forEach(r=>stRtClr(r,ST.bar*16));renderStudio()}
+function clrBar(){const oli=!barEmpty(ST.p,ST.bar*16);stSnap();stNorm(ST);ROWS.forEach(r=>{for(let i=0;i<16;i++)ST.p[r.id][ST.bar*16+i]=0});ST_DRR.forEach(r=>stRtClr(r,ST.bar*16));ST.jat|=1<<ST.bar;renderStudio();if(oli)stKerro('Tahti '+ST_AB[ST.bar]+' tyhjennettiin.','Bar '+ST_AB[ST.bar]+' was cleared.')}
 function stShift(d){stSnap('shift');stNorm(ST);const o=ST.bar*16;ROWS.forEach(r=>{const a=ST.p[r.id],s=a.slice(o,o+16);for(let i=0;i<16;i++)a[o+((i+d+16)%16)]=s[i]});
  ST_DRR.forEach(r=>{const a=stShA(ST.p,r);if(a){const s=a.slice(o,o+16);for(let i=0;i<16;i++)a[o+((i+d+16)%16)]=s[i]}});renderStudio()}
 function stMutBar(p,off){let n=0;
@@ -415,19 +429,30 @@ function stMutBar(p,off){let n=0;
    else{const ni=Math.floor(R(0,16));if(!bad(ni)&&!(mono?busy(ni):p[rows[ri]][off+ni])){p[rows[ri]][off+ni]=1;n++}}}});
  return n}
 function stMut(){stSnap();let n=0;for(let k=0;k<6&&!n;k++)n=stMutBar(ST.p,ST.bar*16);renderStudio();return n}
-function stRandAll(){stSnap();for(const sec in PRE)if(stSecOk(sec)&&(sec==='drums'||sec==='bass'||sec==='lead'||Math.random()<.6)){
-  const o={};ROWS.filter(r=>r.sec===sec).forEach(r=>o[r.id]=Array(16).fill(0));stPut(Object.assign(o,stRandBar(sec)))}renderStudio()}
+function stRandAll(){const oli=!barEmpty(ST.p,ST.bar*16);stSnap();for(const sec in PRE)if(stSecOk(sec)&&(sec==='drums'||sec==='bass'||sec==='lead'||Math.random()<.6)){
+  const o={};ROWS.filter(r=>r.sec===sec).forEach(r=>o[r.id]=Array(16).fill(0));stPut(Object.assign(o,stRandBar(sec)))}renderStudio();if(oli)stKerro('Tahti '+ST_AB[ST.bar]+' arvottiin uusiksi.','Bar '+ST_AB[ST.bar]+' was randomised.')}
 // ---------- Sovitus ----------
 // K104: uusi tahti tulee biisin loppuun itsestään, kunnes pelaaja järjestää osat itse (st.arrO=1). Ennen julkaistussa biisissä toistui vain A, vaikka B oli tehty.
-function stArrTayd(st){if(st.arrO)return 0;if(st.arr.some((a,i)=>a.t!=='drop'||i&&a.b<=st.arr[i-1].b)){st.arrO=1;return 0} // osat on järjestetty käsin
+function stArrTayd(st){if(st.arrO)return 0;if(st.arr.some((a,i)=>a.t!=='drop'||a.x&&a.x.length||i&&a.b<=st.arr[i-1].b)){st.arrO=1;return 0} // osat on järjestetty käsin
  const on=stBL().filter(b=>stU(ST_PATREQ[b])&&!barEmpty(st.p,b*16)).slice(0,stMaxSlots()),n=on.length?on:[0],o=st.arr.map(a=>a.b);
  if(n.join()===o.join())return 0;st.arr=n.map(b=>({b,t:'drop'}));return n.filter(b=>!o.includes(b)).length||-1}
+// K105: uusi tahti jatkaa edellistä. Kun tyhjään tahtiin tulee ensimmäinen nuotti, muut soittimet kopioidaan edelliseltä tahdilta; ennen rummut ja basso vaikenivat B:n ajaksi.
+// Suodinkäyriä ei kopioida: niille on oma "jatka edellisestä" (stFcCont). ST.jat: bitti jokaiselle tahdille, jossa on jo ollut nuotteja tai jonka pelaaja on tyhjentänyt (niitä ei täydennetä itsestään)
+let stJatT='';
+const stUusiT=()=>!(ST.jat>>ST.bar&1)&&barEmpty(ST.p,ST.bar*16);
+const stSoiS=(sec,b)=>ROWS.some(r=>r.sec===sec&&ST.p[r.id]&&(ST.p[r.id].slice(b*16,b*16+16).some(x=>x)||ST_DRR.indexOf(r.id)>=0&&[...Array(16)].some((_,i)=>stSub(ST.p,r.id,b*16+i))));
+function stEdel(b){while(--b>=0)if(!barEmpty(ST.p,b*16))return b;return -1}
+function stPuutt(ohi){const b=ST.bar,k=stEdel(b);return k<0?[]:ST_GRP.filter(G=>G.id!==ohi&&stU(G.req)&&stSoiS(G.id,k)&&!stSoiS(G.id,b)).map(G=>G.id)}
+function stJatka(ohi,itse){const b=ST.bar,k=stEdel(b),L=stPuutt(ohi);if(itse)ST.jat|=1<<b;if(!L.length)return 0;if(!itse)stSnap();
+ ROWS.forEach(r=>{if(L.indexOf(r.sec)<0)return;for(let i=0;i<16;i++)ST.p[r.id][b*16+i]=ST.p[r.id][k*16+i];const a=ST_DRR.indexOf(r.id)>=0&&stShA(ST.p,r.id);if(a)for(let i=0;i<16;i++)a[b*16+i]=a[k*16+i]});
+ if(itse)stJatT=LL('Muut soittimet jatkuvat tahdista '+ST_AB[k]+'.','The other instruments carry on from bar '+ST_AB[k]+'.');else renderStudio();return L.length}
+const stJatN=(st,c)=>stPuutt().length?'<button class="'+(c||'')+'" onclick="stJatka()" title="'+LL('Kopioi puuttuvat soittimet edelliseltä tahdilta','Copy the missing instruments from the previous bar')+'">'+LL('Täydennä '+ST_AB[stEdel(st.bar)]+':sta','Fill in from '+ST_AB[stEdel(st.bar)])+'</button>':'';
 let stTyhja=-1,stUudel=0; // viimeksi tyhjänä nähty tahti; 1 = osalista piirretään uudelleen, kun sormi nousee
-function stArrKat(){const n=stArrTayd(ST),b=ST.bar,on=!barEmpty(ST.p,b*16),uusi=on&&stTyhja===b;stTyhja=on?-1:b;
- const t=!uusi?'':n>0&&ST.arr.length>1?LL('Tahti '+ST_AB[b]+' tuli biisin loppuun.','Bar '+ST_AB[b]+' was added to the end of the track.'):ST.arrO&&!ST.arr.some(a=>a.b===b)?LL('Tahti '+ST_AB[b]+' ei soi vielä biisissä. Lisää se kohdassa Sovitus.','Bar '+ST_AB[b]+' is not in the track yet. Add it under Arrangement.'):'';
- if(t&&typeof meToast==='function')meToast('<span>'+t+'</span>');return n}
-function stSlot(i,k,v){const a=ST.arr[i];if(!a)return;if(k==='b'){v=+v;if(!(v>=0&&v<stNB(ST))||!stU(ST_PATREQ[v]))return}else if(!ST_SECT[v]||!stU(ST_SECT[v].req))return;stSnap();ST.arrO=1;a[k]=v;renderStudio()}
-function stSlotAdd(){if(ST.arr.length>=stMaxSlots())return;stSnap();ST.arrO=1;const l=ST.arr[ST.arr.length-1];ST.arr.push({b:l.b,t:l.t});renderStudio()}
+function stArrKat(){const n=stArrTayd(ST),b=ST.bar,on=!barEmpty(ST.p,b*16),uusi=on&&stTyhja===b,j=stJatT;stTyhja=on?-1:b;stJatT='';stBL().forEach(x=>{if(!barEmpty(ST.p,x*16))ST.jat|=1<<x});
+ const t=!uusi?'':n>0&&ST.arr.length>1?LL('Tahti '+ST_AB[b]+' tuli biisin loppuun.','Bar '+ST_AB[b]+' was added to the end of the track.'):ST.arrO&&!ST.arr.some(a=>a.b===b)?LL('Tahti '+ST_AB[b]+' ei soi vielä biisissä. Lisää se ＋-napista.','Bar '+ST_AB[b]+' is not in the track yet. Add it with the ＋ button.'):'';
+ if((t||j)&&typeof meToast==='function')meToast('<span>'+[t,j].filter(Boolean).join(' ')+'</span>');return n}
+function stSlot(i,k,v){const a=ST.arr[i];if(!a)return;if(k==='b'){v=+v;if(!(v>=0&&v<stNB(ST))||!stU(ST_PATREQ[v]))return}else if(!ST_SECT[v]||!stU(ST_SECT[v].req))return;stSnap();ST.arrO=1;a[k]=v;if(k==='t')delete a.x;renderStudio()}
+function stSlotAdd(){if(ST.arr.length>=stMaxSlots())return;stSnap();ST.arrO=1;ST.arr.push(stOsaKop(ST.arr[ST.arr.length-1]));renderStudio()}
 function stSlotDel(i){if(ST.arr.length<2||!ST.arr[i])return;stSnap();ST.arrO=1;ST.arr.splice(i,1);renderStudio()}
 function stSlotMove(i,d){const j=i+d;if(!ST.arr[i]||!ST.arr[j])return;stSnap();ST.arrO=1;const t=ST.arr[i];ST.arr[i]=ST.arr[j];ST.arr[j]=t;renderStudio()}
 // Ehdota rakenne: kokeilee useita pohjia, valitsee kullekin osalle tahdin, jossa osa oikeasti soi
@@ -449,19 +474,99 @@ function stArrPlan(tpl,pats,en){const ok=t=>stU(ST_SECT[t].req),hi=pats.slice().
   const m=ok('mini')?pats.filter(b=>live(b,'mini')>=3):[];out.push(m.length?{b:m[0],t:'mini'}:{b:hi[0],t:'drop'})});
  for(let i=2;i<out.length;i++)if(out[i].b===out[i-1].b&&out[i].t===out[i-1].t&&out[i].b===out[i-2].b&&out[i].t===out[i-2].t&&hi.length>1)out[i].b=hi.find(b=>b!==out[i].b);
  return out}
+// K106: stArrKand palauttaa ehdotukset parhaasta alkaen [{arr,s,q}] koskematta biisiin; stArrAuto ottaa parhaan heti (tyylipohjat, simulaattori). Pelaajan nappi on stEhdota.
+function stArrKand(len){stNorm(ST);const n=stArrN(len>0?Math.min(stMaxSlots(),len):Math.min(stMaxSlots(),8)),pats=stBL().filter(b=>stU(ST_PATREQ[b])&&!barEmpty(ST.p,b*16)),old=ST.arr,ov=ST.apu,en={},L=[];if(!pats.length)return L;
+ pats.forEach(b=>en[b]=stBarM(ST.p,b*16,null).vo);
+ try{ST_ARRT[n].forEach(tpl=>{const arr=stArrPlan(tpl,pats,en),j=JSON.stringify(arr);if(L.some(x=>x.j===j))return;ST.arr=arr;ST.apu=Object.assign({},ov,{r:j});let r={raw:0,q:0};try{r=scoreTrack(ST)}catch(e){}L.push({arr,j,s:r.raw,q:r.q})})}finally{ST.arr=old;ST.apu=ov}
+ return L.sort((a,b)=>b.s-a.s)}
 function stArrAuto(len){stNorm(ST);const mx=stMaxSlots(),n=stArrN(len>0?Math.min(mx,len):Math.min(mx,8)),pats=stBL().filter(b=>stU(ST_PATREQ[b])&&!barEmpty(ST.p,b*16));
  if(!pats.length){stSnap();ST.arrO=1;ST.arr=ST_ARRT[n][0].map(t=>({b:ST.bar,t:stU(ST_SECT[t].req)?t:'drop'}));renderStudio();return} // tyhjä biisi: pelkkä runko
- stSnap();ST.arrO=1;const en={};pats.forEach(b=>en[b]=stBarM(ST.p,b*16,null).vo);
- const old=ST.arr;let best=null,bs=-1;
- ST_ARRT[n].forEach(tpl=>{const arr=stArrPlan(tpl,pats,en);ST.arr=arr;let s=0;try{s=scoreTrack(ST).raw}catch(e){s=0}if(s>bs){bs=s;best=arr}});
- ST.arr=best||old;renderStudio()}
+ const L=stArrKand(len);stSnap();ST.arrO=1;if(L.length)ST.arr=L[0].arr;renderStudio()}
+// ---------- K106: biisinauha ----------
+// Biisi näkyy aina ruudukon yläpuolella osina (.st-slot). Napautus avaa osan nuotit, toinen napautus tai ⋯ rakenteen: rivit = kanavat, sarakkeet = osat, ruutu = soi / ei soi.
+// ST.slot = valittu osa; ST.arrV = rakenne ennen ehdotusta (palautettavissa); stNAuki = avoin laatikko '' | 'osa' | 'uusi' | 'ehd'; stKoe = kuunneltava ehdotus; stKys = kysymys {t,x,o:[[teksti,fn]]}
+let stNAuki='',stNFor=null,stEhd=null,stKoe=null,stMTk=0,stKys=null;
+const stOsaI=st=>{const i=st.slot|0;return st.arr[i]&&st.arr[i].b===st.bar?i:st.arr.findIndex(a=>a.b===st.bar)},stOsaT=()=>ST.arr.length<stMaxSlots(),
+ stLst=L=>L.length<2?String(L[0]||''):L.slice(0,-1).join(', ')+LL(' ja ',' and ')+L[L.length-1],stMuut=()=>stBL().filter(b=>!barEmpty(ST.p,b*16)&&!ST.arr.some(a=>a.b===b)),
+ stSoiK=(c,b)=>stSoiP(ST.p,c,b),
+ stKanat=()=>ST_KAN.filter(c=>stU((ST_GRP.find(G=>G.id===(c==='kick'?'drums':c))||{}).req)),
+ stPipI=a=>{const o=stOff(a);return ST_KAN.filter(c=>stSoiK(c,a.b)).map(c=>'<u class="g-'+c+(o[c]?' x':'')+'"></u>').join('')};
+function stNKiinni(){stNAuki='';if(stKoe)stop();stKoe=null;renderStudio()}
+function stOsaVal(i){const a=ST.arr[i];if(!a)return;ST.slot=i;ST.bar=a.b;if(timer&&cur===ST&&!stKoe&&ST.loop==='song')stepIdx=i*16;stSfx('uiSelect',.4);renderStudio()}
+function stOsa(i){if(!ST.arr[i])return;if(i!==stOsaI(ST)){if(stNAuki!=='osa')stNAuki='';stOsaVal(i)}else if(stMob())stMGo('r');else{stNAuki=stNAuki==='osa'?'':'osa';stSfx('uiSelect',.4);renderStudio();try{if(stNAuki)$('panel').scrollTop=0}catch(e){}}}
+// kanava auki tai kiinni osassa
+function stKan(i,c){const a=ST.arr[i];if(!a||ST_KAN.indexOf(c)<0)return;if(!stSoiK(c,a.b)){if(typeof meToast==='function')meToast('<span>'+LL('Tahdissa '+ST_AB[a.b]+' ei ole vielä nuotteja kanavalla '+ST_KANN[c]+'.','Bar '+ST_AB[a.b]+' has no notes yet on the '+ST_KANN[c]+' channel.')+'</span>');return}
+ stSnap();ST.arrO=1;const o=Object.assign({},stOff(a));if(o[c])delete o[c];else o[c]=1;a.x=ST_KAN.filter(k=>o[k]);a.t=stTyyppi(o);ST.slot=i;ST.bar=a.b;stSfx('uiSelect',.4);renderStudio()}
+function stOsaTahti(b){const i=stOsaI(ST);if(i<0)return;ST.slot=i;stSlot(i,'b',b);if(ST.bar!==ST.arr[i].b){ST.bar=ST.arr[i].b;renderStudio()}}
+function stOsaSiirra(d){const i=stOsaI(ST);if(i<0||!ST.arr[i+d])return;ST.slot=i+d;stSlotMove(i,d)}
+function stOsaMon(){const i=stOsaI(ST);if(i<0||!stOsaT())return;stSnap();ST.arrO=1;ST.arr.splice(i+1,0,stOsaKop(ST.arr[i]));ST.slot=i+1;renderStudio()}
+function stOsaPois(){const i=stOsaI(ST);if(i<0||ST.arr.length<2)return;const b=ST.arr[i].b;stSlotDel(i);ST.slot=Math.min(i,ST.arr.length-1);ST.bar=ST.arr[ST.slot].b;stNAuki='';renderStudio();
+ stKerro('Osa poistettiin.'/*nimi*/+(ST.arr.some(a=>a.b===b)?'':' Tahdin '+ST_AB[b]+' nuotit ovat tallessa.'/*nimi*/),'The section was removed.'+(ST.arr.some(a=>a.b===b)?'':' The notes of bar '+ST_AB[b]+' are kept.'))}
+// uusi osa biisin loppuun: tapa 'kopio' = uusi tahti nykyisen pohjalta, 'tyhja' = tyhjä tahti, muuten tehty tahti sellaisenaan
+function stOsaLis(b,tapa){b=+b;if(!stOsaT()||!(b>=0&&b<stNB(ST))||!stU(ST_PATREQ[b]))return;stNorm(ST);stSnap();if(tapa==='kopio')stKopT(ST.bar,b);else if(tapa==='tyhja')ST.jat|=1<<b;
+ ST.arrO=1;ST.arr.push({b,t:'drop'});ST.slot=ST.arr.length-1;ST.bar=b;stNAuki='';stTyhja=-1;stSfx('uiSelect',.4);renderStudio()}
+const stYlos=()=>{try{const p=$('panel');if(p)p.scrollTop=0}catch(e){}};
+function stNAvaa(k){if(stKoe)stop();stNAuki=stNAuki===k?'':k;if(stNAuki==='ehd')stEhd={k:0,L:stArrKand()};stSfx('uiSelect',.4);renderStudio();stYlos()}
+// ehdotus näytetään oman rakenteen vieressä; biisi vaihtuu vasta, kun pelaaja hyväksyy, ja oma rakenne jää talteen (ST.arrV)
+function stEhdota(n){if(stKoe)stop();stEhd={k:0,n:n||0,L:stArrKand(n)};stNAuki='ehd';renderStudio()}
+function stEhdSeur(){if(stKoe)stop();if(stEhd&&stEhd.L.length)stEhd.k=(stEhd.k+1)%stEhd.L.length;renderStudio()}
+function stEhdKoe(arr){const oli=stKoe;if(oli)stop();else if(arr){play(ST);stKoe=arr}renderStudio()}
+function stArrVaihda(arr){stop();stSnap();ST.arrV=ST.arr.map(stOsaKop);ST.arrO=1;ST.arr=arr.map(stOsaKop);ST.slot=0;ST.bar=ST.arr[0].b;stNAuki='';stSfx('unlock',.5);renderStudio()}
+function stEhdOta(){const e=stEhd&&stEhd.L[stEhd.k];if(!e)return;stArrVaihda(e.arr);ST.apu=Object.assign({},ST.apu,{r:e.j});renderStudio();stYlos();if(typeof meToast==='function')meToast('<span>'+LL('Rakenne vaihtui. Aiempi rakenteesi on tallessa kohdassa 🪄 Ehdota.','The structure was changed. Your previous one is kept under 🪄 Suggest.')+'</span>')}
+function stEhdPal(){if(Array.isArray(ST.arrV)&&ST.arrV.length){stArrVaihda(ST.arrV.slice(0,stMaxSlots()));stYlos()}}
+// kysymys studion päällä (pelin oma dialogi jäisi HTML-paneelin alle)
+function stKysy(t,x,o){stNFor=ST;stKys={t,x,o};renderStudio()}
+function stKysV(i){const k=stKys&&stKys.o[i];stKys=null;if(k&&k[1])k[1]();renderStudio()}
+const stKysH=()=>stKys?'<div class="st-ky" role="alertdialog" aria-modal="true"><div><b>'+stKys.t+'</b><p>'+stKys.x+'</p><div class="st-nrv">'+stKys.o.map((o,i)=>'<button class="'+(o[2]||'')+'" onclick="stKysV('+i+')">'+o[0]+'</button>').join('')+'</div></div></div>':'';
+// Arvo tahti ja Mutatoi: varoitus oman työn pyyhkimisestä ja pienestä pistevähennyksestä
+function stArvo(k){const b=ST.bar,on=!barEmpty(ST.p,b*16),mut=k==='mut',go=()=>{if(mut){const e=stSig(ST.p,b);if(!stMut())return;const j=stSig(ST.p,b),A=Object.assign({},ST.apu,{m:(ST.apu&&ST.apu.m|0)+1}),o=A.b&&A.b[b];if(o){const u={};ROWS.forEach(r=>{const x=(o[r.id]|0)^(e[r.id]|0)^(j[r.id]|0);if(x)u[r.id]=x});A.b=Object.assign({},A.b,{[b]:u})}ST.apu=A}else{stRandAll();ST.apu=Object.assign({},ST.apu,{b:Object.assign({},ST.apu&&ST.apu.b,{[b]:stSig(ST.p,b)})})}renderStudio()};
+ if(mut&&!on){if(typeof meToast==='function')meToast('<span>'+LL('Tahti on vielä tyhjä: tee ensin muutama nuotti.','The bar is still empty: make a few notes first.')+'</span>');return}
+ if(!on||ST.eik&&ST.eik[k]){go();return}
+ stKysy(mut?LL('🧬 Mutatoidaanko tahti '+ST_AB[b]+'?','🧬 Mutate bar '+ST_AB[b]+'?'):LL('🎲 Arvotaanko tahti '+ST_AB[b]+' uusiksi?','🎲 Randomise bar '+ST_AB[b]+'?'),
+  mut?LL('Kone siirtää, lisää tai poistaa jokaiselta soittimelta nuotin tai kaksi. Jokainen kerta vie biisistä pisteen ★, enintään kolme.','The machine moves, adds or removes a note or two on every instrument. Each time costs the track one point ★, three at most.'):LL('Tämä pyyhkii tahdin nuotit ja tekee tilalle satunnaiset. Arvottu tahti vie biisistä 3 pistettä ★, kunnes muokkaat sitä itse.','This wipes the notes of the bar and makes random ones. A random bar costs the track 3 points ★ until you edit it yourself.'),
+  [[LL('Peruuta','Cancel'),null,''],[mut?LL('Mutatoi','Mutate'):LL('Pyyhi ja arvo','Wipe and randomise'),go,'main'],[LL('Kyllä, äläkä kysy enää tässä biisissä','Yes, and do not ask again for this track'),()=>{ST.eik=Object.assign({},ST.eik,{[k]:1});go()},'']])}
+// tyylipohja korvaa koko biisin: kysytään ensin, jos biisissä on jo jotain
+function stTplKysy(id){if(!ST_TPL[id])return;const go=()=>{stTplApply(id);ST.apu=null;ST.slot=0;ST.bar=ST.arr[0].b;renderStudio()};if(stBL().every(b=>barEmpty(ST.p,b*16))){go();return}
+ stKysy(LL('🎼 Vaihdetaanko biisi pohjaan?','🎼 Replace the track with a template?'),LL('”'+ST_TPL[id].n+'” pyyhkii nuotit, rakenteen, soundit, tempon ja asteikon.','"'+ST_TPL[id].n+'" wipes the notes, structure, sounds, tempo and scale.'),[[LL('Pidä oma biisi','Keep my track'),null,''],[LL('Vaihda pohjaan','Use the template'),go,'main']])}
+const stNB2=(t,fn,c,dis,ti)=>'<button class="'+(c||'')+'"'+(dis?' disabled':' onclick="'+fn+'"')+(ti?' title="'+ti+'"':'')+'>'+t+'</button>';
+const stNmin=(arr,koe)=>{const K=stKanat();return'<div class="st-nm'+(koe?' koe':'')+'">'+arr.map(a=>{const o=stOff(a);return'<span class="p'+a.b+'"><b>'+ST_AB[a.b]+'</b>'+K.map(c=>'<u class="g-'+c+(o[c]?' x':stSoiK(c,a.b)?'':' ei')+'"></u>').join('')+'</span>'}).join('')+'</div>'};
+const stNkB=(st,c)=>'<button class="st-nk'+(c||'')+(st.loop==='song'?' sel':'')+'" onclick="stLoop(\''+(st.loop==='song'?'bar':'song')+'\')" title="'+LL('Vaihda, soiko koko biisi vai vain valittu tahti','Switch between the whole track and the selected bar')+'"><small>'+LL('Soi','Plays')+'</small>'+(st.loop==='song'?LL('Koko biisi','Whole track'):LL('Tahti ','Bar ')+ST_AB[st.bar])+'</button>';
+function stNauha(st){const I=stOsaI(st),ty=LL('tyhjä','empty');
+ return'<div class="st-nauha">'+stNkB(st)+'<div class="st-nl" id="stnl">'+
+  st.arr.map((a,i)=>{const o=stOff(a),soi=ST_KAN.filter(c=>stSoiK(c,a.b)&&!o[c]).map(c=>ST_KANN[c]);return'<div class="st-slot p'+a.b+(i===I?' sel':a.b===st.bar?' sama':'')+'"><button onclick="stOsa('+i+')" aria-label="'+LL('Osa ','Section ')+(i+1)+LL(', tahti ',', bar ')+ST_AB[a.b]+LL('. Soi: ','. Plays: ')+(soi.join(', ')||'–')+'"><b>'+ST_AB[a.b]+'</b><i class="st-pi2">'+(barEmpty(st.p,a.b*16)?ty:stPipI(a))+'</i></button>'+(i===I?'<button class="st-ne" onclick="stOsa('+i+')" aria-label="'+LL('Avaa rakenne','Open the structure')+'">⋯</button>':'')+'</div>'}).join('')+
+  stMuut().concat(I<0&&barEmpty(st.p,st.bar*16)?[st.bar]:[]).map(b=>'<button class="st-nx p'+b+(b===st.bar?' sel':'')+'" onclick="setBar('+b+')"><b>'+ST_AB[b]+'</b><span>'+LL('ei soi','not in track')+'</span></button>').join('')+
+  '</div><button class="st-nu st-nu1'+(stNAuki==='uusi'?' sel':'')+'" onclick="stNAvaa(\'uusi\')"><b>＋</b><span>'/*nimi*/+LL('Osa','Add')+'</span></button><button class="st-nu'+(stNAuki==='ehd'?' sel':'')+'" onclick="stNAvaa(\'ehd\')"><b>🪄</b><span>'+LL('Ehdota','Suggest')+'</span></button></div>'}
+// rakenne ruudukkona: rivit ovat kanavia, sarakkeet osia
+function stRak(st){const I=stOsaI(st),K=stKanat(),a=st.arr[I],T=stBL().filter(b=>a&&b===a.b||!barEmpty(st.p,b*16)),muu=a?st.arr.map((q,k)=>q.b===a.b?k+1:0).filter(k=>k):[];
+ return'<div class="st-rw"><div class="st-rg" style="--n:'+st.arr.length+';--k:'+K.length+'">'+stNkB(st,' st-rk')+st.arr.map((q,i)=>'<button class="st-rh p'+q.b+(i===I?' sel':'')+'" onclick="stOsaVal('+i+')" aria-label="'+LL('Osa ','Section ')+(i+1)+LL(', tahti ',', bar ')+ST_AB[q.b]+'"><small>'+(i+1)+'</small><b>'+ST_AB[q.b]+'</b></button>').join('')+
+  '<button class="st-nu st-nu1" onclick="stNAvaa(\'uusi\')"'/*nimi*/+' aria-label="'+LL('Lisää osa','Add a section')+'"><b>＋</b></button>'+
+  K.map(c=>'<div class="st-rl g-'+c+'">'+ST_KANN[c]+'</div>'+st.arr.map((q,i)=>{const on=!stOff(q)[c],so=stSoiK(c,q.b);return'<button class="st-rc g-'+c+(so?on?' on':'':' ei')+(i===I?' sel':'')+'" data-o="'+i+'" data-c="'+c+'" onclick="stKan('+i+',\''+c+'\')" aria-pressed="'+(so&&on)+'" aria-label="'+LL('Osa ','Section ')+(i+1)+', '+ST_KANN[c]+': '+(so?on?LL('soi','plays'):LL('ei soi','silent'):LL('ei nuotteja','no notes'))+'"></button>'}).join('')+'<i></i>').join('')+'</div></div>'+
+  '<small class="st-nd">'+LL('Napauta ruutua: kanava soi tai vaikenee siinä osassa. Piste = tahdissa ei ole vielä sen kanavan nuotteja.','Tap a square: the channel plays or goes silent in that section. A dot = the bar has no notes for that channel yet.')+'</small>'+
+  (a?'<div class="st-nrv"><span class="st-dim">'+LL('Osa ','Section ')+(I+1)+'</span>'+T.map(b=>stNB2(LL('Tahti ','Bar ')+ST_AB[b],'stOsaTahti('+b+')','p'+b+(a.b===b?' sel':''))).join('')+stNB2('◀','stOsaSiirra(-1)','',!I,LL('Siirrä aiemmaksi','Move earlier'))+stNB2('▶','stOsaSiirra(1)','',I>=st.arr.length-1,LL('Siirrä myöhemmäksi','Move later'))+stNB2(LL('Monista','Duplicate'),'stOsaMon()','',!stOsaT())+stNB2(LL('Poista osa','Remove'),'stOsaPois()','',st.arr.length<2)+stNB2(LL('🪄 Ehdota','🪄 Suggest'),"stNAvaa('ehd')")+'</div>'+
+   (muu.length>1?'<small class="st-nd">'+LL('Tahti '+ST_AB[a.b]+' soi osissa '+stLst(muu)+'. Kun muutat sen nuotteja, muutos kuuluu niissä kaikissa.','Bar '+ST_AB[a.b]+' plays in sections '+stLst(muu)+'. When you change its notes, all of them change.')+'</small>':''):'')}
+function stNBox(st){const x='<button class="st-nz" onclick="stNKiinni()" aria-label="'+LL('Sulje','Close')+'">✕</button>',mx=stMaxSlots(),H=(k,t)=>'<div class="st-box st-nb st-nb-'+k+'">'+x+t+'</div>',R=(l,t)=>'<div class="st-nrv"><span class="st-dim">'+l+'</span>'+t+'</div>';
+ if(stNAuki==='osa')return stMob()?'':H('osa','<b>'+LL('Rakenne','Structure')+'</b>'+stRak(st));
+ if(stNAuki==='uusi'){const T=stBL().filter(b=>!barEmpty(st.p,b*16)),n=stBL().find(b=>stU(ST_PATREQ[b])&&barEmpty(st.p,b*16)&&!st.arr.some(a=>a.b===b)),lk=stBL().find(b=>!stU(ST_PATREQ[b])),on=!barEmpty(st.p,st.bar*16);
+  return H('uusi','<b>'+LL('Lisää osa biisin loppuun','Add a section to the end')+'</b> <small>'+st.arr.length+'/'+mx+LL(' paikkaa käytössä',' slots used')+'</small>'+
+   (!stOsaT()?'<p>'+LL('Kaikki paikat ovat käytössä. Poista jokin osa'+(mx<8?' tai julkaise biisejä, niin paikkoja tulee lisää':'')+'.','All slots are in use. Remove a section'+(mx<8?' or release tracks to get more slots':'')+'.')+'</p>':
+    (n!=null?R(LL('Uusi tahti','New bar'),(on?stNB2(LL('Tahti '+ST_AB[n]+', pohjana '+ST_AB[st.bar],'Bar '+ST_AB[n]+', based on '+ST_AB[st.bar]),'stOsaLis('+n+',\'kopio\')','main'):'')+stNB2(LL('Tahti '+ST_AB[n]+', tyhjä','Bar '+ST_AB[n]+', empty'),'stOsaLis('+n+',\'tyhja\')')):'')+
+    (T.length?R(LL('Toista','Repeat'),T.map(b=>stNB2(LL('Tahti ','Bar ')+ST_AB[b],'stOsaLis('+b+')','p'+b)).join('')):''))+
+   (lk!=null&&n==null?'<small>🔒 '+LL('Tahti ','Bar ')+ST_AB[lk]+LL(' vaatii: ',' requires: ')+stReq(ST_PATREQ[lk])+'</small>':''))}
+ if(stNAuki==='ehd'){const E=stEhd||{k:0,L:[]},e=E.L[E.k],q=scoreTrack(st).q,sama=e&&e.j===JSON.stringify(st.arr),pal=Array.isArray(st.arrV)&&st.arrV.length&&JSON.stringify(st.arrV)!==JSON.stringify(st.arr);
+  return H('ehd','<b>'+LL('🪄 Ehdotus rakenteeksi','🪄 Suggested structure')+'</b><p class="st-nv">'+(st.arrO?LL('Ehdotus pyyhkii rakenteen, jonka olet itse tehnyt. ','A suggestion wipes the structure you made yourself. '):'')+LL('Valmis rakenne vie biisistä 4 pistettä ★, kunnes muokkaat sitä itse. Mikään ei vaihdu ennen kuin hyväksyt.','A ready structure costs the track 4 points ★ until you edit it yourself. Nothing changes until you accept.')+'</p>'+
+   (!e?'<p>'+LL('Tee ensin ainakin yksi tahti, niin siitä voi ehdottaa rakennetta.','Make at least one bar first, then a structure can be suggested from it.')+'</p>':
+    R(LL('Oma nyt','Yours now')+' ★'+q,stNmin(st.arr))+R(LL('Ehdotus ','Suggestion ')+(E.L.length>1?(E.k+1)+'/'+E.L.length:'')+' ★'+e.q,stNmin(e.arr,!!stKoe&&stKoe===e.arr))+
+    '<div class="st-nrv">'+stNB2(sama?LL('Tämä on jo käytössä','Already in use'):st.arrO?LL('Korvaa oma rakenteeni','Replace my structure'):LL('Ota ehdotus','Use this'),'stEhdOta()','main',sama)+stNB2(stKoe?LL('■ Seis','■ Stop'):LL('▶ Kuuntele ehdotus','▶ Listen to it'),'stEhdKoe(stEhd.L[stEhd.k].arr)')+(E.L.length>1?stNB2(LL('Näytä toinen','Show another'),'stEhdSeur()'):'')+stNB2(LL('Pidä oma','Keep mine'),'stNKiinni()')+
+    [16,24].filter(n=>mx>=n).map(n=>stNB2(n+LL(' osaa',' sections'),'stEhdota('+n+')',E.n===n?'sel':'')).join('')+'</div>')+
+   (pal?R(LL('Aiempi','Previous'),stNmin(st.arrV)+stNB2(LL('↩ Palauta tämä','↩ Restore this'),'stEhdPal()')):''))}
+ return''}
 // stFlat: sovitus → litteä kuvio (osien mykistykset leivottu sisään), pituus 16:n monikerta ja vähintään 32
 function stFlat(st){const V=stView(st),p={},n=V.arr.length,len=Math.max(32,n*16);
  ROWS.forEach(r=>{const src=V.p[r.id];if(!src&&ST_BASE.indexOf(r.id)<0)return;const a=Array(len).fill(0);let any=0;
-  for(let s=0;s<len;s++){const sl=V.arr[Math.floor(s/16)%n],off=(ST_SECT[sl.t]||ST_SECT.drop).off;if(src&&src[sl.b*16+s%16]&&!off[ST_MG[r.id]]){a[s]=1;any=1}}
+  for(let s=0;s<len;s++){const sl=V.arr[Math.floor(s/16)%n],off=stOff(sl);if(src&&src[sl.b*16+s%16]&&!off[ST_MG[r.id]]){a[s]=1;any=1}}
   if(any||ST_BASE.indexOf(r.id)>=0)p[r.id]=a});
  ST_DRR.forEach(r=>{if(!p[r])return;const a=Array(len).fill(0);let any=0;
-  for(let s=0;s<len;s++){const sl=V.arr[Math.floor(s/16)%n];if((ST_SECT[sl.t]||ST_SECT.drop).off[ST_MG[r]])continue;const v=stSub(V.p,r,sl.b*16+s%16);if(v){a[s]=v;any=1}}
+  for(let s=0;s<len;s++){const sl=V.arr[Math.floor(s/16)%n];if(stOff(sl)[ST_MG[r]])continue;const v=stSub(V.p,r,sl.b*16+s%16);if(v){a[s]=v;any=1}}
   if(any)(p.sh=p.sh||{})[r]=a});
  // suodinkäyrät sovituspaikoittain (indeksi = paikka) ja basson kaiku; vain jos käytössä
  if(stSpOk('muuk')&&V.p.fc)['b','d'].forEach(w=>{const o=[];let any=0;for(let k=0;k<len/16;k++){const a=stFcGet(w,V.arr[k%n].b,V.p);o.push(a?a.slice():null);if(a)any=1}if(any)(p.fc=p.fc||{})[w]=o});
@@ -475,7 +580,7 @@ function stSwpFlat(st){const V=stView(st),n=V.arr.length,len=Math.max(32,n*16)/1
 function stSvFlat(st){const v=st&&st.sv;if(!v||!stSpOk('hyd'))return null;const V=stView(st),n=V.arr.length,len=Math.max(32,n*16)/16,o={};
  ST_SVG.forEach(g=>{o[g]=[];for(let k=0;k<len;k++){const s=v[g]&&v[g][V.arr[k%n].b];o[g].push(ST_SWP[s]?s:'off')}});return o}
 // stFill: täyttö tahdin viimeiselle neljäsosalle (askeleet 13–16): rumpurulla, tomit tai kläppitikitys
-function stFill(){stNorm(ST);stSnap();const o=ST.bar*16,P=ST.p,tom=stSecOk('perc'),k=Math.floor(R(0,tom?3:2));
+function stFill(){stNorm(ST);stSnap();if(stUusiT())stJatka('',1);const o=ST.bar*16,P=ST.p,tom=stSecOk('perc'),k=Math.floor(R(0,tom?3:2));
  ['snare','clap','tomh','toml','hat','ohat'].forEach(r=>{for(let i=12;i<16;i++){P[r][o+i]=0;const a=stShA(P,r);if(a)a[o+i]=0}});
  if(k===0)for(let i=12;i<16;i++)P.snare[o+i]=1;
  else if(k===1){[12,14].forEach(i=>P.clap[o+i]=1);[13,15].forEach(i=>P.snare[o+i]=1);P.hat[o+12]=1}
@@ -514,7 +619,7 @@ function stTplApply(id){const T=ST_TPL[id];if(!T)return false;stNorm(ST);stSnap(
  ST.swp=stBL().map(i=>ST_SWP[T.swp[i]]?T.swp[i]:'off');ST.sv=null;
  ST.arr=[{b:0,t:'drop'}];stArrAuto();return true}
 // stEnergy: sovituksen osien energia 0–1 (soivien nuottien määrä)
-function stEnergy(st){const V=stView(st);return V.arr.map(a=>{const m=stBarM(V.p,a.b*16,(ST_SECT[a.t]||ST_SECT.drop).off);return st01(m.vo/70)})}
+function stEnergy(st){const V=stView(st);return V.arr.map(a=>{const m=stBarM(V.p,a.b*16,stOff(a));return st01(m.vo/70)})}
 function stView(st){const p=st.p;let arr=Array.isArray(st.arr)&&st.arr.length?st.arr:null;
  if(!arr){arr=[];for(let b=0,n=patLen(p)/16;b<n;b++)arr.push({b,t:'drop'})}return{p,arr}}
 
@@ -592,15 +697,25 @@ function stDiff(p,a,b){let d=0;for(const k in p){const r=p[k];if(Array.isArray(r
 // puuttuu täydestä, joten arpanappi ei enää nouse loppupelissä yli 90:n (K95, testaajan huomio 18.12.).
 function stQ(raw,f){return Math.round(f<=1?raw*f:100-(100-raw)*Math.max(.5,1-(f-1)*1.2))}
 function gearSum(){return S.gear.synth+S.gear.mon+S.gear.fx}
+// K106: koneen apu vie vähän pisteitä. st.apu = {r: hyväksytty ehdotus (JSON), b: {tahti: arvotut nuotit}, m: mutatointien määrä}.
+// Ehdotettu rakenne −4 ja arvottu tahti −3, ja vähennys pienenee, kun pelaaja muokkaa niitä itse. Mutatointi −1 kerta, enintään −3. Yhteensä enintään −10.
+const stSig=(p,b)=>{const o={};ROWS.forEach(r=>{let v=0;const a=p[r.id];if(a)for(let i=0;i<16;i++)if(a[b*16+i])v|=1<<i;if(v)o[r.id]=v});return o},stBitN=v=>{let n=0;for(v=v>>>0;v;v&=v-1)n++;return n};
+function stApuP(st){const A=st&&st.apu,o={n:0,L:[]};if(!A||typeof A!=='object')return o;let bs=0;
+ if(typeof A.r==='string'){let R=null;try{R=JSON.parse(A.r)}catch(e){}if(Array.isArray(R)&&R.length){let d=Math.abs(R.length-st.arr.length);for(let i=0;i<Math.min(R.length,st.arr.length);i++){const x=stOff(R[i]),y=stOff(st.arr[i]);if((R[i]&&R[i].b)!==st.arr[i].b)d++;ST_KAN.forEach(c=>{if(!x[c]!==!y[c])d++})}
+  const v=Math.max(0,4-d);if(v)o.L.push([v,LL('ehdotettu rakenne','suggested structure')])}}
+ for(const b in A.b||{}){const x=A.b[b]||{},y=stSig(st.p,+b);if(!Object.keys(y).length||!st.arr.some(a=>a.b===+b))continue;let d=0;ROWS.forEach(r=>{d+=stBitN((x[r.id]|0)^(y[r.id]|0))});const v=Math.min(6-bs,Math.max(0,3-Math.floor(d/2)));if(v>0){bs+=v;o.L.push([v,LL('arvottu tahti ','random bar ')+ST_AB[b]])}}
+ const u=Math.min(3,Math.max(0,A.m|0));if(u)o.L.push([u,LL('mutatointi','mutation')]);
+ o.n=Math.min(10,o.L.reduce((a,x)=>a+x[0],0));return o}
+const stApuH=ap=>ap&&ap.n?'<div class="st-apu">🤖 '+LL('Koneen apu vie ','Machine help costs ')+'<b>−'+ap.n+' ★</b>: '+ap.L.map(x=>x[1]+' −'+x[0]).join(', ')+'. '+LL('Muokkaa itse, niin rakenteen ja arvotun tahdin pisteet palautuvat.','Edit them yourself and the structure and random bar points come back.')+'</div>':'';
 function scoreTrack(st){
  const V=stView(st),p=V.p,A=V.arr,n=A.length,w=(st.w==null?55:+st.w)/100,bpm=+st.bpm||148,I=stInfo(st),T={groove:[],bass:[],mel:[],weird:[],arr:[],mix:[]};
- const offOf=a=>(ST_SECT[a.t]||ST_SECT.drop).off,mc={},M=A.map(a=>mc[a.b+a.t]||(mc[a.b+a.t]=stBarM(p,a.b*16,offOf(a))));
+ const offOf=a=>stOff(a),mc={},M=A.map(a=>{const k=stOsaAvain(a);return mc[k]||(mc[k]=stBarM(p,a.b*16,offOf(a)))});
  const avg=(fn,grp,tips)=>{let s=0,k=0;A.forEach((a,i)=>{if(offOf(a)[grp])return;s+=fn(M[i],k?null:tips);k++});return k?s/k:-1};
  const sum=f=>M.reduce((a,m)=>a+f(m),0),used=[...new Set(A.map(a=>a.b))];
  let gr=avg(stGroove,'kick',T.groove),ba=avg(stBassSc,'bass',T.bass),me=avg(stMelSc,'lead',T.mel);
- if(gr<0){gr=0;T.groove.push(LL('Yhdessäkään osassa ei soi potku – lisää sovitukseen droppi.','No kick plays in any section – add a drop to the arrangement.'))}
- if(ba<0){ba=0;T.bass.push(LL('Yhdessäkään osassa ei soi basso – lisää sovitukseen droppi.','No bass plays in any section – add a drop to the arrangement.'))}
- if(me<0){me=0;T.mel.push(LL('Liidi on mykistetty joka osassa – anna sen soida dropissa tai väliosassa.','The lead is muted in every section – let it play in the drop or breakdown.'))}
+ if(gr<0){gr=0;T.groove.push(LL('Yhdessäkään osassa ei soi potku – avaa se rakenteessa ainakin yhteen osaan.','No kick plays in any section – switch it on for at least one section in the structure.'))}
+ if(ba<0){ba=0;T.bass.push(LL('Yhdessäkään osassa ei soi basso – avaa se rakenteessa ainakin yhteen osaan.','No bass plays in any section – switch it on for at least one section in the structure.'))}
+ if(me<0){me=0;T.mel.push(LL('Liidi on kiinni joka osassa – anna sen soida edes yhdessä.','The lead is off in every section – let it play in at least one.'))}
  // rumpukoneen hienojako: maltillinen täyttö tahdin lopussa palkitaan, lisäiskut joka paikassa rangaistaan
  const rtT=sum(m=>m.rt),rtE=sum(m=>m.rtE),rtO=rtT-rtE;
  if(rtT&&gr>=0){let ra=0;if(rtE>0&&rtE<=8*n)ra+=.08;if(rtO>6*n+3)ra-=Math.min(.25,.03*(rtO-6*n-3));if(rtE>12*n)ra-=.05*Math.min(4,(rtE/n-12)/3);gr=st01(gr+ra);
@@ -624,22 +739,22 @@ function scoreTrack(st){
  if(spice<2)T.weird.push(LL('Mausta: toinen asteikko tai soundi, hitunen swingiä tai eri sävellaji tekee biisistä oman.','Add spice: another scale or sound, a touch of swing or a different key makes the track your own.'));
  // sovitus
  let minD=99;for(let x=0;x<used.length;x++)for(let y=x+1;y<used.length;y++)minD=Math.min(minD,stDiff(p,used[x],used[y]));
- const patVar=used.length<2?0:(used.length>=3?1:.7)*Math.min(1,minD/6),types=new Set(A.map(a=>a.t)),secVar=types.size>=3?1:types.size===2?.6:0;
+ const patVar=used.length<2?0:(used.length>=3?1:.7)*Math.min(1,minD/6),TY=stTyypit(p,A),types=new Set(TY),secVar=types.size>=3?1:types.size===2?.6:0;
  let tens=0,run=1,maxRun=1,empty=0,drops=0;
  A.forEach((a,i)=>{const o=offOf(a);if(!o.kick&&!o.bass)drops++;if(!M[i].vo)empty++;
-  if(i){const b=A[i-1];if(a.t==='drop'&&(b.t==='build'||b.t==='break'||b.t==='intro'))tens=1;run=a.b===b.b&&a.t===b.t?run+1:1;maxRun=Math.max(maxRun,run)}});
- const shape=(A[0].t!=='drop'?.5:0)+(n>1&&(A[n-1].t==='outro'||A[n-1].t==='drop')?.5:0);
+  if(i){const b=A[i-1];if(TY[i]==='drop'&&/^(build|break|intro)$/.test(TY[i-1]))tens=1;run=stOsaAvain(a)===stOsaAvain(b)?run+1:1;maxRun=Math.max(maxRun,run)}});
+ const shape=(TY[0]!=='drop'?.5:0)+(n>1&&(TY[n-1]==='outro'||TY[n-1]==='drop')?.5:0);
  const eRange=Math.max(...en)-Math.min(...en),eCurve=n>1?st01(eRange/.35):0,fillF=n>1?Math.min(1,fills/Math.max(1,Math.min(2,n/2))):0;
  const ar=(.88*(.22*Math.min(1,(n-1)/5)+.2*patVar+.2*secVar+.16*tens+.1*shape+.12*(n>1?(maxRun<3?1:.3):0))+.07*eCurve+.05*fillF-.15*empty-(drops/n<.3?.15:0))*Math.min(1,vo/1.2);
- if(n<4)T.arr.push(LL('Biisi on lyhyt: lisää sovitukseen osia (intro → droppi → väliosa → droppi).','The track is short: add sections to the arrangement (intro → drop → breakdown → drop).'));
- if(used.length<2)T.arr.push(LL('Tee toinenkin tahti (B) ja käytä sitä sovituksessa – vaihtelu tuo pisteitä.','Make a second bar (B) and use it in the arrangement – variety earns points.'));
+ if(n<4)T.arr.push(LL('Biisi on lyhyt: lisää osia ＋-napista. Hyvä kaari on kevyt alku → kaikki soi → hengähdys → kaikki soi.','The track is short: add sections with the ＋ button. A good arc is light start → everything plays → a breather → everything plays.'));
+ if(used.length<2)T.arr.push(LL('Tee toinenkin tahti (B) ja lisää se biisiin omaksi osakseen – vaihtelu tuo pisteitä.','Make a second bar (B) and add it to the track as its own section – variety earns points.'));
  else if(minD<6)T.arr.push(LL('Tahdit ovat lähes samanlaisia – muuta toista reilummin.','The bars are almost the same – change one of them more boldly.'));
- if(types.size<2)T.arr.push(LL('Kaikki osat ovat samaa tyyppiä: kokeile introa tai väliosaa.','All sections are the same type: try an intro or a breakdown.'));
- else if(!tens)T.arr.push(LL('Laita droppi heti intron, nousun tai väliosan perään – siitä syntyy jännite.','Put a drop right after an intro, riser or breakdown – that creates tension.'));
- if(empty)T.arr.push(LL('Sovituksessa on hiljainen osa: valitsemasi osatyyppi mykistää kaiken, mitä tahdissa on.','The arrangement has a silent section: the section type you chose mutes everything in that bar.'));
- if(drops/n<.3)T.arr.push(LL('Liikaa haahuilua – tanssilattia haluaa droppeja.','Too much drifting – the dancefloor wants drops.'));
+ if(types.size<2)T.arr.push(LL('Joka osassa soi sama: sulje rakenteessa kanavia joistakin osista, esimerkiksi basso alusta.','The same things play in every section: switch some channels off in some sections, for example the bass at the start.'));
+ else if(!tens)T.arr.push(LL('Sulje potku tai basso yhdestä osasta ja päästä kaikki soimaan heti seuraavassa – siitä syntyy jännite.','Switch the kick or bass off in one section and let everything play right after – that creates tension.'));
+ if(empty)T.arr.push(LL('Rakenteessa on hiljainen osa: siinä ei soi yksikään kanava.','The structure has a silent section: no channel plays in it.'));
+ if(drops/n<.3)T.arr.push(LL('Liikaa haahuilua – tanssilattia haluaa potkun ja basson useampaan osaan.','Too much drifting – the dancefloor wants the kick and bass in more sections.'));
  if(maxRun>=3)T.arr.push(LL('Sama osa kolmesti putkeen puuduttaa.','The same section three times in a row is numbing.'));
- if(n>1&&eCurve<.6)T.arr.push(LL('Energiakäyrä on tasainen: riisu väliosa ja nosta droppi – kontrasti tuo jännitteen.','The energy curve is flat: strip down the breakdown and lift the drop – contrast brings tension.'));
+ if(n>1&&eCurve<.6)T.arr.push(LL('Energiakäyrä on tasainen: sulje kanavia yhdestä osasta ja anna toisessa kaiken soida – kontrasti tuo jännitteen.','The energy curve is flat: switch channels off in one section and let everything play in another – contrast brings tension.'));
  if(!fills)T.arr.push(LL('Tee tahdin loppuun täyttö (🥁 Täyttö-nappi): rumpurulla ennen vaihdosta kertoo kuulijalle, että jotain tapahtuu.','Add a fill at the end of the bar (🥁 Fill button): a drum roll before the change tells the listener something is coming.'));
  if(!sweepOn&&(sum(m=>m.A.n)>0||sum(m=>m.L.n)>0))T.weird.push(LL('Kokeile suodinpyyhkäisyä (Soundit-laatikossa): liidin tai hapon suodin nousee tai laskee tahdin aikana.','Try a filter sweep (in the Sounds box): the lead or acid filter rises or falls during the bar.'));
  // miksaus
@@ -659,7 +774,7 @@ function scoreTrack(st){
  {const bd=stBdRead(st);if(bd&&sum(m=>m.bn)>0){if(bd.mix>.5)T.mix.push(LL('EHON-kaiku: pidä mix alle puolen, muuten ylä-basso hukkuu kaikuun.','EHON echo: keep the mix under half, or the upper bass drowns in the echo.'));else if(bd.fb>.6)T.mix.push(LL('EHON-kaiun palaute on korkealla – kaiku alkaa soida omiaan.','The EHON echo feedback is high – the echo starts playing on its own.'))}}
  const AK=stAkScore(st,A,used);if(AK.t)T.mix.push(AK.t);
  if(typeof S==='object'&&S&&S.gear&&!S.gear.mon&&T.mix.length)T.mix=[LL('Kirpparimonitoreilla miksausta ei kunnolla kuule – paremmat monitorit kertovat tarkat miksausvinkit.','You cannot really hear the mix on flea-market monitors – better monitors give you precise mixing tips.')];
- const parts=[['groove',LL('Groove','Groove'),gr,20],['bass',LL('Basso','Bass'),ba,18],['mel',LL('Melodia','Melody'),me,20],['weird',LL('Outous','Weirdness'),we,12],['arr',LL('Sovitus','Arrangement'),ar,15],['mix',LL('Miksaus','Mix'),mx,15]]
+ const parts=[['groove',LL('Groove','Groove'),gr,20],['bass',LL('Basso','Bass'),ba,18],['mel',LL('Melodia','Melody'),me,20],['weird',LL('Outous','Weirdness'),we,12],['arr',LL('Rakenne','Structure'),ar,15],['mix',LL('Miksaus','Mix'),mx,15]]
   .map(([id,nm,v,max])=>({id,n:nm,v:Math.round(st01(v)*max*10)/10,max,tips:T[id]}));
  const xb=stXBonus(st,A,used,sum(m=>m.bn)>0);
  const md=stMstD(st,parts),sa=stSmpBonus(st,p,used);
@@ -672,7 +787,8 @@ function scoreTrack(st){
   hy:cl(25+(padOn?20:0)+(1-patVar)*20+st01(ba)*25+(acidOn?10:0))};
  const hum=sum(m=>m.hum)/n>=3||I.sc==='hum',dark=/^(frd|fry|hm)$/.test(I.sc);
  const genre=vo<.5?LL('Hiljaisuus','Silence'):hum?LL('Humppatrance','Humppa trance'):attr.ou>=82?LL('Sekopääsaundi','Madhead sound'):bpm>=156&&attr.en>=70?LL('Rytinämetsä','Racket forest'):padOn&&bpm<=143?LL('Suosaundi','Bog sound'):attr.me>=75&&!dark?LL('Aamusaundi','Morning sound'):dark&&attr.ta>=70?LL('Yömetsäjytä','Night forest thump'):LL('Perussuomisaundi','Plain suomisaundi');
- return{raw:Math.round(raw),q:stQ(raw,f),tips,parts,attr,genre,canned,reuse,mstD:Math.round(md*10)/10}}
+ const ap=stApuP(st);
+ return{raw:Math.round(raw),q:Math.max(0,stQ(raw,f)-ap.n),apu:ap,tips,parts,attr,genre,canned,reuse,mstD:Math.round(md*10)/10}}
 // stXBonus: pieni laatubonus (enintään +3) Muuk 313 -suodinkäyristä ja EHON-kaiusta, kun niitä käytetään järkevästi
 function stXBonus(st,A,used,hasBass){let b=0;
  try{const f=st&&st.p&&st.p.fc;
@@ -938,7 +1054,7 @@ function stBassGl(p,i,I){const b=i-i%16,s=i%16,o={};const sl=p.bsl;if(!sl)return
  return o}
 function stMap(s){
  if(cur===ST&&Array.isArray(ST.arr)&&ST.arr.length){
-  if(ST.loop==='song'){const n=ST.arr.length,sl=Math.floor(s/16)%n,a=ST.arr[sl];return{i:a.b*16+s%16,len:n*16,off:(ST_SECT[a.t]||ST_SECT.drop).off,slot:sl,b:a.b}}
+  if(stKoe||ST.loop==='song'){const A=stKoe||ST.arr,n=A.length,sl=Math.floor(s/16)%n,a=A[sl];return{i:a.b*16+s%16,len:n*16,off:stOff(a),slot:sl,b:a.b}}
   return{i:(ST.bar|0)*16+s%16,len:16,b:ST.bar|0}}
  const len=cur===ST?patLen(cur.p):stCurLen;return{i:s%len,len}}
 function stTick(){if(!cur)return;stMasterSync();let n=0;while(nextT<ac.currentTime+.12&&n++<64){const m=stMap(stepIdx);sched(m.i,nextT,m.off,m);nextT+=60/stBpm(cur)/4;stepIdx=(stepIdx+1)%m.len}}
@@ -955,13 +1071,15 @@ function stStepMark(col,bar){
   if(col>=0&&e.children[col+1])e.children[col+1].classList.add('now')
  }
 }
-function stop(){if(timer){clearInterval(timer);timer=null}stSlotNow=-1;stVizStep=-1;stStepBar=-1;stFcReset();try{stVizNow()}catch(e){}
- if(screen==='studio'){stStepMark(-1,-1);const g=$('stg');if(g)g.className='grid stg';document.querySelectorAll('.st-slot.now').forEach(e=>e.classList.remove('now'))}stBtn()}
+function stop(){stKoe=null;if(timer){clearInterval(timer);timer=null}stSlotNow=-1;stVizStep=-1;stStepBar=-1;stFcReset();try{stVizNow()}catch(e){}
+ if(screen==='studio'){stStepMark(-1,-1);const g=$('stg');if(g)g.className='grid stg';document.querySelectorAll('.st-slot.now,.st-nm .now,.st-rh.now').forEach(e=>e.classList.remove('now'))}stBtn()}
 function stHead(col,m){stVizStep=col;const g=$('stg');if(!g||!timer||cur!==ST)return;stStepBar=m&&m.b!=null?m.b:ST.bar;stStepMark(col,stStepBar);g.className='grid stg'+(!m||m.b==null||m.b===ST.bar?' ph'+col:'');
- if(m&&m.slot!=null&&m.slot!==stSlotNow){stSlotNow=m.slot;document.querySelectorAll('.st-slot').forEach((e,i)=>e.classList.toggle('now',i===m.slot))}}
+ if(m&&m.slot!=null&&m.slot!==stSlotNow){stSlotNow=m.slot;document.querySelectorAll(stKoe?'.st-nm.koe>span':'.st-slot').forEach((e,i)=>{e.classList.toggle('now',i===m.slot);if(i===m.slot&&!stKoe)stNVieri(e)});if(!stKoe)document.querySelectorAll('.st-rh').forEach((e,i)=>e.classList.toggle('now',i===m.slot))}}
+// soiva tai valittu osa pysyy näkyvissä nauhassa (ei vieritä koko sivua)
+function stNVieri(e){try{const l=$('stnl'),a=e.offsetLeft-l.offsetLeft;if(a<l.scrollLeft)l.scrollLeft=a-6;else if(a+e.offsetWidth>l.scrollLeft+l.clientWidth)l.scrollLeft=a+e.offsetWidth-l.clientWidth+6}catch(x){}}
 // soittopainike: kuvake (jos ladattu) + teksti, muuten entinen merkki
 function stPlayLbl(){const on=!!(timer&&cur===ST),ic=asIcon(on?'pause-button':'sound-on',16,'st-pi');return ic?ic+' '+(on?LL('Seis','Stop'):LL('Soita','Play')):(on?LL('■ Seis','■ Stop'):LL('▶ Soita','▶ Play'))}
-function stBtn(){if(screen!=='studio')return;const t=stPlayLbl();['stpl','stpl2'].forEach(i=>{const b=$(i);if(b)b.innerHTML=t});stRoomSync()}
+function stBtn(){if(screen!=='studio')return;const t=stPlayLbl();['stpl','stpl2'].forEach(i=>{const b=$(i);if(b)b.innerHTML=t});stRoomSync();try{stOpPaiv()}catch(e){}}
 function stToggle(){timer&&cur===ST?stop():play(ST)}
 function stLoop(m){ST.loop=m==='song'?'song':'bar';stepIdx=0;renderStudio()}
 let stAudT=0;
@@ -975,10 +1093,9 @@ function demoTrack(){const p=emptyPat(32),put=(o,off)=>{for(const k in o)for(let
 function stUnlNames(){const a=[];
  ST_GRP.forEach(G=>{if(G.req&&stU(G.req))a.push(G.n)});ROWS.forEach(r=>{if(r.req&&stSecOk(r.sec)&&stU(r.req))a.push(r.name)});
  for(const k in ST_SC)if(ST_SC[k].req&&stU(ST_SC[k].req))a.push(LL('asteikko ','scale ')+ST_SC[k].n);
- for(const k in ST_SECT)if(ST_SECT[k].req&&stU(ST_SECT[k].req))a.push(LL('osa ','section ')+ST_SECT[k].n);
  for(const k in ST_SND)ST_SND[k].forEach(s=>{if(s.req&&!stIaHid(s.req)&&(k!=='acid'||stSecOk('acid'))&&stU(s.req))a.push(LL('soundi ','sound ')+s.n)});
  for(const k in PRE)PRE[k].forEach(s=>{if(s.req&&stSecOk(k)&&stU(s.req))a.push(LL('paketti ','pack ')+s.n)});
- ST_PATREQ.forEach((q,i)=>{if(q&&stU(q))a.push(LL('tahti ','bar ')+ST_AB[i])});a.push(stMaxSlots()+LL(' sovituspaikkaa',' arrangement slots'));
+ ST_PATREQ.forEach((q,i)=>{if(q&&stU(q))a.push(LL('tahti ','bar ')+ST_AB[i])});a.push(stMaxSlots()+LL(' paikkaa biisin osille',' slots for sections'));
  if(stSpOk('dm'))a.push(LL('rumpujen hienojako (vanha rumpukone)','drum subdivision (old drum machine)'));
  if(stSpOk('muuk'))a.push(LL('suodinkäyrät basson ja rumpujen väylille (Muuk 313)','filter curves for the bass and drum buses (Muuk 313)'));if(stSpOk('ehon'))a.push(LL('basson oma kaiku (EHON-kaikupaketti)','own echo for the bass (EHON echo pack)'));if(stSpOk('kangas'))a.push(LL('Kangastus: liidisoundi Hohde ja bassosoundi Dyynipulssi','Mirage: the lead sound Shimmer and the bass sound Dune Pulse'));return a}
 // ---------- Yhteistyötila: stCollabStart('riekko') avaa studion; poistuminen päättää sen ilman tallennusta ----------
@@ -1066,9 +1183,6 @@ let stCss='.stg{grid-template-columns:104px repeat(16,1fr);touch-action:pan-y}'+
  '.cell.on.acid{background:#b6ff3a}.cell.on.slide{background:#e8ffb0}.cell.on.pad{background:#6ad7c9}.cell.on.perc{background:#ffd84a}.cell.on.fx{background:#ff8a5c}.cell.on.acc{background:#fff}'+
  '.st-sm button,.st-sm select{padding:5px 8px;font-size:13px}.st-sm .row{margin:6px 0;gap:6px}.st-sm label{font-size:13px;display:flex;align-items:center;gap:5px}.st-sm input[type=range]{width:110px}'+
  '.st-box{border:1px solid var(--line);border-radius:10px;padding:6px 10px;margin:8px 0}.st-box>b{color:var(--g);font-size:13px}.st-box small,.st-dim{color:var(--dim);font-size:12px}'+
- '.st-arr{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;align-items:stretch}.st-slot{border:1px solid var(--line);border-top:4px solid var(--g);border-radius:8px;padding:4px;display:flex;flex-direction:column;gap:3px;background:#1f1740;width:98px}'+
- '.st-slot.now{box-shadow:0 0 0 2px #fff}.st-slot select{padding:3px 4px;font-size:12px;width:100%}.st-slot .st-sb{display:flex;gap:2px}.st-slot .st-sb button{flex:1;padding:1px 0;font-size:11px;text-align:center}'+
- '.st-slot.t-intro,.st-slot.t-outro{border-top-color:var(--b)}.st-slot.t-break{border-top-color:var(--p)}.st-slot.t-build{border-top-color:var(--o)}.st-slot.t-mini{border-top-color:var(--k)}'+
  '.st-bar{display:grid;grid-template-columns:74px 1fr 58px;gap:8px;align-items:center;font-size:12px;margin:3px 0}.st-bb{height:9px;background:#000;border-radius:5px;overflow:hidden}.st-bb i{display:block;height:100%;border-radius:5px}'+
  '.st-at{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12px;color:var(--dim);margin:6px 0}.st-at b{color:var(--txt)}'+
  '@media(max-width:560px){.stg{grid-template-columns:76px repeat(16,1fr);gap:1px}.stg .cell{height:24px}.stg .st-ms.s{display:none}.st-sm input[type=range]{width:90px}}';
@@ -1100,7 +1214,7 @@ stCss+='.st-viz{display:block;width:100%;height:64px;margin:4px 0 6px;border:1px
  '.st-gh{font-size:13px;font-weight:600;padding:4px 8px;background:linear-gradient(90deg,#2b2058,#1f1740 70%);box-shadow:0 1px 0 #0006}.st-gh::before{font-size:14px}'+
  '.st-gh.g-lead::before{content:"🎹"}.st-gh.g-acid::before{content:"🧪"}.st-gh.g-pad::before{content:"🌫"}.st-gh.g-bass::before{content:"🔊"}.st-gh.g-fx::before{content:"✨"}.st-gh.g-perc::before{content:"🪘"}.st-gh.g-drums::before{content:"🥁"}.st-gh.g-mix::before{content:"🎚"}'+
  '.st-en{display:flex;gap:4px;align-items:flex-end;height:64px;margin-top:6px}.st-ec{flex:1;max-width:60px;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:stretch;font-size:9px;text-align:center;color:var(--dim)}'+
- '.st-ec i{display:block;border-radius:4px 4px 0 0;background:var(--g)}.st-ec i.t-intro,.st-ec i.t-outro{background:var(--b)}.st-ec i.t-break{background:var(--p)}.st-ec i.t-build{background:var(--o)}.st-ec i.t-mini{background:var(--k)}.st-ec span{overflow:hidden;white-space:nowrap;text-overflow:clip}'+
+ '.st-ec i{display:block;border-radius:4px 4px 0 0;background:var(--pc,var(--g))}.st-ec span{overflow:hidden;white-space:nowrap;text-overflow:clip}'+
  '.st-swp label{font-size:12px}body.mob .st-viz{height:44px;margin:2px 0 4px}';
 // rullat (tikkimerkit solussa) ja yhteistyöpalkki
 stCss+='.stg .cell{position:relative}.stg .cell[data-sh]::after{content:"";position:absolute;right:2px;bottom:2px;width:5px;height:5px;border-radius:50%;background:#ffd84a;box-shadow:0 0 0 1px #000;pointer-events:none}'+
@@ -1115,11 +1229,11 @@ stCss+='.stg .cell{position:relative}.stg .cell[data-sh]::after{content:"";posit
 // kosketus: kaikki studion painikkeet ja valinnat vähintään 44 px (ruudukon solut, M/S-napit ja hienojakoruudut mukaan lukien)
 stCss+='.st-tpl{max-width:100%}.st-good li::marker{content:"✔ "}'+
  '@media (max-width:620px),(pointer:coarse){.st-sm button:not(.cell):not(.st-ms):not(.st-sc),.st-sm select,.st-mini button{min-height:44px;min-width:44px}'+
- '.st-sm input[type=text]{min-height:44px}.st-sm input[type=range]{min-height:44px}.st-slot .st-sb button{min-height:44px;padding:0}.st-slot select{min-height:44px}'+
+ '.st-sm input[type=text]{min-height:44px}.st-sm input[type=range]{min-height:44px}'+
  '.stg .cell{height:44px!important;min-width:0}body:not(.mob) .stg{grid-template-columns:96px repeat(16,44px)}body.mob.mb-port .stg{grid-template-columns:104px repeat(16,44px)}'+
  '.stg .lbl .st-ms{min-height:40px;min-width:36px;font-size:12px;line-height:36px}.st-gh .st-ms,.st-gh .st-tw,.st-gh .st-rl{min-height:44px;min-width:44px}.stg .lbl .st-ms.s{display:none}'+
  '.st-sub .st-sl{grid-template-columns:repeat(2,1fr)}.st-sub .st-sc,.st-sub .st-sc.s,.st-sub .st-sc.m{height:44px!important;min-height:44px}.st-sub .st-sr button{min-height:44px}.st-mini button{padding:6px 12px}}'+
- '@media (max-width:420px){.st-slot{width:calc(50% - 4px);box-sizing:border-box}.st-sm .row{flex-wrap:wrap}.st-sm select{max-width:100%}}';
+ '@media (max-width:420px){.st-sm .row{flex-wrap:wrap}.st-sm select{max-width:100%}}';
 // rivinimet näkyviin: nimi saa rivittyä kahdelle riville ja nimisarake on leveämpi (M/S-napit eivät enää syö koko tilaa)
 stCss+='.stg .lbl .st-rn{flex:1 1 auto;min-width:0;white-space:normal;overflow-wrap:anywhere;line-height:1.15;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}.stg .lbl .st-ms{flex:0 0 auto}'+
  '.stg{grid-template-columns:128px repeat(16,1fr)}'+
@@ -1129,14 +1243,14 @@ stCss+='.stg .lbl .st-rn{flex:1 1 auto;min-width:0;white-space:normal;overflow-w
  '@media (max-width:620px),(pointer:coarse){body:not(.mob) .stg{grid-template-columns:132px repeat(16,44px)}body.mob.mb-port .stg{grid-template-columns:132px repeat(16,44px)}.stg .lbl .st-ms{min-width:32px;padding:0 2px}}';
 // puhelinnäkymä (body.mob): koskettimen koko ei saa riippua pointer:coarse-/leveysehdosta (vaaka 812 px ja esikatselu eivät niitä täytä)
 stCss+='body.mob.mb-port .st-mini{padding-top:20px}'+ // ☰- ja tietopainikkeen (mb-ui) alle ei jää minisoittimen nappeja
- 'body.mob .st-mini button,body.mob .st-sm button:not(.cell):not(.st-ms):not(.st-sc),body.mob .st-sm select,body.mob .st-slot select,body.mob .st-slot .st-sb button{min-height:44px;min-width:44px}'+
+ 'body.mob .st-mini button,body.mob .st-sm button:not(.cell):not(.st-ms):not(.st-sc),body.mob .st-sm select{min-height:44px;min-width:44px}'+
  'body.mob .st-sm input[type=text],body.mob .st-sm input[type=range]{min-height:44px}body.mob .st-sm input[type=range]{width:min(150px,38vw)}'+
  'body.mob .stg .cell{height:44px!important}body.mob .st-sub .st-sc,body.mob .st-sub .st-sc.s,body.mob .st-sub .st-sc.m{height:44px!important;min-height:44px}body.mob .st-sub .st-sr button{min-height:44px}'+
  'body.mob .stg .lbl .st-ms{min-width:38px;min-height:44px;padding:0 2px;line-height:42px}body.mob .st-gh .st-ms,body.mob .st-gh .st-tw,body.mob .st-gh .st-rl{min-height:44px;min-width:44px}'+
  'body.mob .stg .lbl:not(.st-phl){min-height:44px}body.mob .stg .lbl .st-rn{display:flex;align-items:center;align-self:stretch;min-width:0;line-height:1.15}'+ // rivin nimi (kuuntele) täyttää koko rivin korkeuden
  'body.mob .st-mini::before{content:"";position:absolute;left:-16px;right:-16px;bottom:100%;height:80px;background:#120d26}'+ // peittää HUD-palkin alle vierivän sisällön (ei vääriä napautuksia sinne)
  'body.mob.mb-port .stg{grid-template-columns:146px repeat(16,44px)}body.mob.mb-land .stg{grid-template-columns:140px repeat(16,minmax(0,1fr))}'+
- 'body.mob .st-slot select{max-width:100%}body.mob .st-sm label:has(>input[type=checkbox]){min-height:44px}body.mob .st-sm input[type=checkbox]{width:22px;height:22px}';
+ 'body.mob .st-sm label:has(>input[type=checkbox]){min-height:44px}body.mob .st-sm input[type=checkbox]{width:22px;height:22px}';
 // suodinkäyrän piirtoalue (touch-action:none: sormella piirtäminen ei vieritä sivua), otsikon minikäyrä, EHON-laatikko
 stCss+='.st-fc canvas{display:block;width:100%;max-width:640px;height:140px;margin:6px 0;touch-action:none;border:1px solid var(--line);border-radius:8px;background:#0d0a1e;cursor:crosshair;box-sizing:border-box}'+
  '.st-fcm{width:48px;height:16px;flex:0 0 auto;margin-left:4px}.st-fcm polyline{fill:none;stroke:var(--g);stroke-width:1.6;stroke-linejoin:round}'+
@@ -1162,23 +1276,23 @@ let stMTab='n',stMGrp='drums';
 const ST_MORD=['drums','bass','lead','acid','pad','fx','perc','mix'],ST_MIC={drums:'🥁',bass:'🔊',lead:'🎹',acid:'🧪',pad:'🌫',fx:'✨',perc:'🪘',mix:'🎚'},stMob=()=>typeof MB!=='undefined'&&MB;
 function stMGo(t){stMTab=t;stSfx('uiSelect',.4);const p=$('panel');if(p)p.scrollTop=0;renderStudio()}
 function stMPick(id){const G=ST_GRP.find(x=>x.id===id);if(!G)return;if(!stU(G.req)){if(typeof toast==='function')toast('🔒 '+esc(G.n)+LL(' – vaatii: ',' – requires: ')+stReq(G.req));return}stMGrp=id;stSfx('uiSelect',.4);const p=$('panel');if(p)p.scrollTop=0;renderStudio();if(!timer){const r=ROWS.find(x=>x.sec===id&&x.type!=='slide'&&stU(x.req));if(r)stAudit(r.id)}}
-function stMHead(){const b=(k,l,x)=>'<button class="st-mt'+(stMTab===k?' sel':'')+'" onclick="stMGo(\''+k+'\')"'+(x||'')+'>'+l+'</button>';
+function stMHead(){const b=(k,l,x)=>'<button class="st-mt'+(stMTab===k?' sel':'')+'" data-m="'+k+'" onclick="stMGo(\''+k+'\')"'+(x||'')+'>'+l+'</button>';
  return'<div class="st-mini"><button class="st-mx" onclick="stop();setScreen(\'world\')" aria-label="'+LL('Takaisin kylään','Back to the village')+'">←</button><button class="main" id="stpl2" onclick="stToggle()">'+stPlayLbl()+'</button>'+
   b('n',LL('Nuotit','Notes'))+b('s',LL('Soundit','Sounds'))+b('r',LL('Rakenne','Structure'))+b('b',LL('Biisi','Track'))+b('a','★ <span id="stmq">–</span>',' aria-label="'+LL('Biisin arvio ja vinkit','Track rating and tips')+'"')+
+  '<button onclick="stUndo()" aria-label="'+LL('Kumoa','Undo')+'"'+(ST.undo.length?'':' disabled')+'>↶</button><button onclick="stRedo()" aria-label="'+LL('Tee uudelleen','Redo')+'"'+(ST.redo.length?'':' disabled')+'>↷</button>'+
   '<button class="st-mr" onclick="release()">'+LL('Julkaise','Release')+'</button></div>'}
 function stMTools(st){const G=stMGrp,rows=ROWS.filter(r=>r.sec===G&&stU(r.req)),gm=rows.every(r=>st.mute[r.id]),gs=rows.every(r=>st.solo[r.id]),bl=stBL().filter(b=>stU(ST_PATREQ[b])),B=(t,fn,lab,c)=>'<button class="'+(c||'')+'" onclick="'+fn+'" aria-label="'+lab+'">'+t+'</button>';
- return'<div class="st-mtool">'+(bl.length>4?'<select onchange="setBar(this.value)" aria-label="'+LL('Tahti','Bar')+'">'+bl.map(b=>stOpt(b,LL('Tahti ','Bar ')+ST_AB[b],st.bar===b)).join('')+'</select>':bl.map(b=>B(ST_AB[b],'setBar('+b+')',LL('Tahti ','Bar ')+ST_AB[b],st.bar===b?'sel':'')).join(''))+
-  (st.arr.length>1?B(LL('🔁 Koko biisi','🔁 Whole track'),'stLoop(\''+(st.loop==='song'?'bar':'song')+'\')',LL('Soita koko biisi tai vain tämä tahti','Play the whole track or only this bar'),st.loop==='song'?'sel':''):'')+
+ return'<div class="st-mrivi">'+stNauha(st)+
   (PRE[G]&&stSecOk(G)?'<select class="st-mpk" onchange="applyPre(\''+G+'\',this.value)"><option value="">'+LL('Valmis kuvio…','Ready pattern…')+'</option>'+PRE[G].map((p,i)=>stOpt(i,p.n,0,!stU(p.req))).join('')+'</select>':'')+
-  '<button onclick="stUndo()" aria-label="'+LL('Kumoa','Undo')+'"'+(st.undo.length?'':' disabled')+'>↶</button><button onclick="stRedo()" aria-label="'+LL('Tee uudelleen','Redo')+'"'+(st.redo.length?'':' disabled')+'>↷</button>'+
-  (G==='mix'?'':B(LL('Hiljaa','Mute'),'stMSG(\''+G+'\',\'mute\')',LL('Mykistä soitin','Mute the instrument'),gm?'sel':'')+B(LL('Soolo','Solo'),'stMSG(\''+G+'\',\'solo\')',LL('Kuuntele vain tätä soitinta','Hear only this instrument'),gs?'sel':''))+
-  (G==='drums'?B(LL('Täyttö','Fill'),'stFill()',LL('Täyttö tahdin loppuun','A fill at the end of the bar'))+(stSpOk('dm')?stSubUi():''):'')+B(LL('Muuta vähän','Vary'),'stMut()',LL('Pieniä satunnaisia muutoksia','Small random changes'))+B(LL('Arvo tahti','Random bar'),'stRandAll()',LL('Arvo koko tahti','Randomise the whole bar'))+B('◀','stShift(-1)',LL('Siirrä askel vasemmalle','Shift one step left'))+B('▶','stShift(1)',LL('Siirrä askel oikealle','Shift one step right'))+
-  '<select onchange="stCopy(this.value)"><option value="">'+LL('Kopioi tahtiin…','Copy to bar…')+'</option>'+bl.filter(b=>b!==st.bar).map(b=>stOpt(b,ST_AB[b])).join('')+'</select>'+B(LL('Tyhjennä','Clear'),'clrBar()',LL('Tyhjennä tahti','Clear the bar'))+'</div>'}
+  '<button class="st-mtk'+(stMTk?' sel':'')+'" onclick="stMTk=stMTk?0:1;renderStudio()" aria-label="'+LL('Tahdin työkalut','Bar tools')+'" aria-expanded="'+!!stMTk+'">🛠</button></div>'+(stMTab==='n'?stNBox(st):'')+
+  (!stMTk&&!stPuutt().length?'':'<div class="st-mtool">'+stJatN(st)+(!stMTk?'':  (G==='mix'?'':B(LL('Hiljaa','Mute'),'stMSG(\''+G+'\',\'mute\')',LL('Mykistä soitin','Mute the instrument'),gm?'sel':'')+B(LL('Soolo','Solo'),'stMSG(\''+G+'\',\'solo\')',LL('Kuuntele vain tätä soitinta','Hear only this instrument'),gs?'sel':''))+
+  (G==='drums'?B(LL('Täyttö','Fill'),'stFill()',LL('Täyttö tahdin loppuun','A fill at the end of the bar'))+(stSpOk('dm')?stSubUi():''):'')+B(LL('Muuta vähän','Vary'),'stArvo(\'mut\')',LL('Pieniä satunnaisia muutoksia','Small random changes'))+B(LL('Arvo tahti','Random bar'),'stArvo(\'arvo\')',LL('Arvo koko tahti','Randomise the whole bar'))+B('◀','stShift(-1)',LL('Siirrä askel vasemmalle','Shift one step left'))+B('▶','stShift(1)',LL('Siirrä askel oikealle','Shift one step right'))+
+  '<select onchange="stCopy(this.value)"><option value="">'+LL('Kopioi tahtiin…','Copy to bar…')+'</option>'+bl.filter(b=>b!==st.bar).map(b=>stOpt(b,ST_AB[b])).join('')+'</select>'+B(LL('Tyhjennä','Clear'),'clrBar()',LL('Tyhjennä tahti','Clear the bar')))+'</div>')}
 function stMRail(st,off){return'<div class="st-rail">'+ST_MORD.map(id=>{const G=ST_GRP.find(x=>x.id===id),ok=stU(G.req),on=ok&&ROWS.some(r=>r.sec===id&&st.p[r.id]&&st.p[r.id].slice(off,off+16).some(v=>v));
  return'<button class="st-rb g-'+id+(stMGrp===id?' sel':'')+(ok?'':' lock')+(on?' has':'')+'" onclick="stMPick(\''+id+'\')"><i>'+(ok?ST_MIC[id]:'🔒')+'</i>'+(ST_PREN[id]||G.n)+'</button>'}).join('')+'</div>'}
 function renderStudio(){
  if(stDraftFor!==S){stDraftFor=S;stDraftRestore()}
- const st=stNorm(ST),off=st.bar*16,I=stInfo(st),AB=ST_AB;stSlotNow=-1;stUudel=0;stArrKat();
+ const st=stNorm(ST),off=st.bar*16,I=stInfo(st),AB=ST_AB;stSlotNow=-1;stUudel=0;stArrKat();if(stNFor!==ST){stNFor=ST;stNAuki='';stEhd=null;stKys=null}let nx=0;try{nx=$('stnl').scrollLeft||0}catch(e){}
  let sy=0,sx=0;try{const pe=$('panel'),ge=$('stg');sy=pe&&pe.scrollTop||0;sx=ge&&ge.parentNode&&ge.parentNode.scrollLeft||0}catch(e){}
  let g='<div class="st-gw'+(stPaintMode?' paint':'')+LL('" id="stgw"><div class="grid stg" id="stg"><div class="lbl st-phl">Tahti ','" id="stgw"><div class="grid stg" id="stg"><div class="lbl st-phl">Bar ')+AB[st.bar]+'</div>';
  for(let i=0;i<16;i++)g+='<div class="st-ph'+(i%4?'':' q')+'" data-i="'+i+'">'+(i%4?'·':i/4+1)+'</div>';
@@ -1202,7 +1316,8 @@ function renderStudio(){
   stBL().map(b=>stU(ST_PATREQ[b])?'<button class="'+(st.bar===b?'sel':'')+'" onclick="setBar('+b+')">'+AB[b]+'</button>':'').join('')+
   '<button class="st-pm'+(stPaintMode?' sel':'')+LL('" onclick="stPaintToggle(this)" title="Maalaus päällä: vetäminen maalaa nuotteja. Pois päältä: vetäminen vierittää ruudukkoa">🖌 Maalaa</button>','" onclick="stPaintToggle(this)" title="Paint on: dragging paints notes. Off: dragging scrolls the grid">🖌 Paint</button>')+
   LL('<button onclick="release()" style="margin-left:auto">','<button onclick="release()" style="margin-left:auto">')+(asIcon('compact-disc',16)||'🚀')+LL(' Julkaise</button>',' Release</button>')+
-  meter+position('st-pos-mini')+'</div>';
+  meter+'<div class="st-dr"><button class="main" id="stpl" onclick="stToggle()">'+stPlayLbl()+'</button>'+stNauha(st)+
+  '<button onclick="stUndo()" title="'+LL('Kumoa (Ctrl+Z / Z)','Undo (Ctrl+Z / Z)')+'"'+(st.undo.length?'':' disabled')+'>↶</button><button onclick="stRedo()" title="'+LL('Tee uudelleen (Ctrl+Y / Y)','Redo (Ctrl+Y / Y)')+'"'+(st.redo.length?'':' disabled')+'>↷</button><button onclick="release()">'+LL('Julkaise','Release')+'</button></div>'+stNBox(st)+position('st-pos-mini')+'</div>';
  const pk=sec=>stSecOk(sec)?'<select onchange="applyPre(\''+sec+'\',this.value)"><option value="">'+ST_PREN[sec]+'…</option>'+PRE[sec].map((p,i)=>stOpt(i,p.n,0,!stU(p.req))).join('')+'</select>':'';
  const sl=(lab,id,min,max,val,js)=>'<label>'+lab+' <b id="'+id+'">'+val+'</b><input type="range" min="'+min+'" max="'+max+'" value="'+val+'" oninput="'+js+';'+id+'.textContent=this.value;updScore()"></label>';
  const k=st.tab,s=st.snd[k],kn=(lab,f,dis)=>'<label>'+lab+' <input type="range" min="0" max="100" value="'+Math.round(s[f]*100)+'"'+(dis?' disabled':'')+' oninput="stKnob(\''+f+'\',this.value)"></label>';
@@ -1211,37 +1326,29 @@ function renderStudio(){
   '<select onchange="stKnob(\'wv\',this.value)">'+ST_WV.map(x=>stOpt(x[0],x[1],s.wv===x[0])).join('')+'</select>'+kn(LL('Suodin','Filter'),'cut')+kn(LL('Resonanssi','Resonance'),'res')+kn(LL('Häntä','Decay'),'dec')+
   (k==='bass'?'':stU({fx:1})?kn(LL('Kaiku','Echo'),'dly'):LL('<small>🔒 Kaiun säätö: ','<small>🔒 Echo control: ')+stReq({fx:1})+'</small>')+'<button onclick="stAudit(\''+(k==='lead'?'l3':k==='bass'?'b0':'a1')+LL('\')">🔊 Kokeile</button></div>','\')">🔊 Try it</button></div>')+
   laSwpRow(st)+'</div>';
- const mx=stMaxSlots(),arr=LL('<div class="st-box"><b>'+(asIcon('compact-disc',15,'st-bi')||'💿')+' Sovitus</b> <small>osat soivat järjestyksessä'+(st.arrO?'':', ja uusi tahti tulee loppuun itsestään')+' · ','<div class="st-box"><b>'+(asIcon('compact-disc',15,'st-bi')||'💿')+' Arrangement</b> <small>sections play in order'+(st.arrO?'':', and a new bar is added to the end by itself')+' · ')+st.arr.length+'/'+mx+LL(' paikkaa',' slots')+' · '+laMs(laSec(st.arr.length,st.bpm))+(mx<8?LL(' (lisää avautuu julkaisemalla)',' (more unlock by releasing tracks)'):mx<24&&kpAuki()?' (🔒 '+LL('pidempi biisi: ','a longer track: ')+(stSpOk('seq')?ST_SPN.seq2:ST_SPN.seq)+')':'')+'</small><div class="st-arr">'+
-  st.arr.map((a,i)=>'<div class="st-slot t-'+a.t+'" title="'+ST_SECT[a.t].n+': '+ST_SECT[a.t].d+'"><select onchange="stSlot('+i+',\'b\',this.value)">'+stBL().map(b=>stOpt(b,LL('Tahti ','Bar ')+AB[b],a.b===b,!stU(ST_PATREQ[b]))).join('')+'</select>'+
-   '<select onchange="stSlot('+i+',\'t\',this.value)">'+Object.keys(ST_SECT).map(t=>stOpt(t,ST_SECT[t].n,a.t===t,!stU(ST_SECT[t].req))).join('')+'</select>'+
-   '<div class="st-sb"><button onclick="stSlotMove('+i+',-1)"'+(i?'':' disabled')+'>◀</button><button onclick="stSlotMove('+i+',1)"'+(i<st.arr.length-1?'':' disabled')+'>▶</button><button onclick="stSlotDel('+i+')"'+(st.arr.length>1?'':' disabled')+'>✕</button></div></div>').join('')+
-  '<button onclick="stSlotAdd()"'+(st.arr.length<mx?'':' disabled')+LL('>+ Osa</button><button onclick="stArrAuto()">🪄 Ehdota rakenne</button>','>+ Section</button><button onclick="stArrAuto()">🪄 Suggest structure</button>')+[16,24].filter(n=>mx>=n).map(n=>'<button onclick="stArrAuto('+n+')">🪄 '+n+LL(' tahtia',' bars')+'</button>').join('')+'</div>'+
-  '<small>'+Object.keys(ST_SECT).filter(t=>stU(ST_SECT[t].req)).map(t=>'<b>'+ST_SECT[t].n+'</b>: '+ST_SECT[t].d).join(' · ')+'</small></div>';
- $('panel').innerHTML='<div class="panel st-sm'+(mob?' st-m st-m-'+stMTab:'')+'">'+mini+TB('b',stCollabBox()+stRoom())+TB('a',(mob?meter:'')+'<canvas id="stviz" class="st-viz" width="480" height="64" title="'+LL('Napauta: vaihda spektrin, oskilloskoopin, revontulien ja kehien välillä','Tap: switch between spectrum, oscilloscope, aurora and rings')+'" onclick="stVizMode=(stVizMode+1)%4;stVizNow()"></canvas>')+TB('b','<h2 class="st-h2">'+(asIcon('piano-keys',22)||'🎹')+' Studio</h2>'+
+ // K106: ruudukko heti ylhäällä, harvemmin tarvittavat säädöt sen alla
+ $('panel').innerHTML='<div class="panel st-sm'+(mob?' st-m st-m-'+stMTab:'')+'">'+mini+TB('b',stCollabBox())+
+ (mob?'':TB('n',LL('<div class="row"><span class="st-dim">Nuottipaketit:</span>','<div class="row"><span class="st-dim">Note packs:</span>')+Object.keys(PRE).map(pk).join('')+'</div>'+
+  '<div class="row">'+LL('<select onchange="stCopy(this.value)"><option value="">Kopioi →…</option>','<select onchange="stCopy(this.value)"><option value="">Copy →…</option>')+stBL().filter(b=>b!==st.bar).map(b=>stOpt(b,LL('tahtiin ','to bar ')+AB[b],0,!stU(ST_PATREQ[b]))).join('')+'</select>'+stJatN(st)+
+  LL('<button onclick="stShift(-1)" title="Siirrä tahtia askel vasemmalle">◀</button><button onclick="stShift(1)" title="Siirrä tahtia askel oikealle">▶</button>','<button onclick="stShift(-1)" title="Shift the bar one step left">◀</button><button onclick="stShift(1)" title="Shift the bar one step right">▶</button>')+
+  LL('<button onclick="clrBar()">Tyhjennä</button><button onclick="stFill()" title="Täyttö tahdin viimeiselle neljäsosalle (askeleet 13–16)">🥁 Täyttö</button><button onclick="stArvo(\'mut\')" title="Pieniä satunnaisia muutoksia">🧬 Mutatoi</button><button onclick="stArvo(\'arvo\')">🎲 Arvo tahti</button></div>','<button onclick="clrBar()">Clear</button><button onclick="stFill()" title="A fill for the last quarter of the bar (steps 13–16)">🥁 Fill</button><button onclick="stArvo(\'mut\')" title="Small random changes">🧬 Mutate</button><button onclick="stArvo(\'arvo\')">🎲 Random bar</button></div>')))+
+ TB('n',g)+(mob?TB('r',(stMTab==='r'?stNBox(st):'')+stRak(st)):'')+TB('s',snd+laBox(st)+stFcBox(st)+stBdBox(st)+stAkBox(st))+
+ TB('b','<h2 class="st-h2">'+(asIcon('piano-keys',22)||'🎹')+' Studio</h2>'+
  '<div class="row"><input type="text" maxlength="50" value="'+esc(st.name)+LL('" oninput="ST.name=this.value"><button onclick="ST.name=rnd(NA)+\' \'+rnd(NB);renderStudio()">🎲 Nimi</button>','" oninput="ST.name=this.value"><button onclick="ST.name=rnd(NA)+\' \'+rnd(NB);renderStudio()">🎲 Name</button>')+
   LL('<button onclick="stInspire()" title="Arpoo tunnelman, asteikon, tempon ja soundit. Nuotteihin ei kosketa (Kumoa palauttaa).">💡 Inspiroidu</button>','<button onclick="stInspire()" title="Rolls a mood, scale, tempo and sounds. Your notes are not touched (Undo restores).">💡 Inspire me</button>')+
   LL('<select onchange="ST.mood=this.value" title="Tunnelma tallentuu biisiin"><option value="">Tunnelma…</option>','<select onchange="ST.mood=this.value" title="The mood is saved with the track"><option value="">Mood…</option>')+ST_MOOD.map(m=>stOpt(m,stMoodT(m),st.mood===m)).join('')+'</select>'+
   LL('<select onchange="ST.ded=this.value" title="Omista biisi jollekulle – hän huomaa sen"><option value="">Ei omistusta</option>','<select onchange="ST.ded=this.value" title="Dedicate the track to someone – they will notice"><option value="">No dedication</option>')+Object.keys(ST_DED).map(k=>stOpt(k,LL('💝 Omistettu ','💝 Dedicated to ')+ST_DED[k],st.ded===k)).join('')+'</select></div>'+(stInspMsg?'<div class="st-insp">'+stInspMsg+'</div>':'')+
- '<div class="row"><button class="main" id="stpl" onclick="stToggle()">'+stPlayLbl()+'</button>'+
-  '<button class="'+(st.loop==='bar'?'sel':'')+LL('" onclick="stLoop(\'bar\')">Tahti</button><button class="','" onclick="stLoop(\'bar\')">Bar</button><button class="')+(st.loop==='song'?'sel':'')+LL('" onclick="stLoop(\'song\')">Koko biisi</button>','" onclick="stLoop(\'song\')">Whole song</button>')+
-  '<button onclick="stUndo()" title="Ctrl+Z / Z"'+(st.undo.length?'':' disabled')+LL('>↶ Kumoa','>↶ Undo')+(st.undo.length?' ('+st.undo.length+')':'')+'</button>'+
-  '<button onclick="stRedo()" title="Ctrl+Y / Ctrl+Shift+Z / Y"'+(st.redo.length?'':' disabled')+LL('>↷ Tee uudelleen','>↷ Redo')+'</button>'+
-  sl(LL('Tempo','Tempo'),'bv',130,165,st.bpm,'ST.bpm=+this.value')+sl(LL('Outous','Weirdness'),'wv',0,100,st.w,'ST.w=+this.value')+sl(LL('Swing','Swing'),'swv',0,60,st.sw,'ST.sw=+this.value')+'</div>'+
+ '<div class="row">'+sl(LL('Tempo','Tempo'),'bv',130,165,st.bpm,'ST.bpm=+this.value')+sl(LL('Outous','Weirdness'),'wv',0,100,st.w,'ST.w=+this.value')+sl(LL('Swing','Swing'),'swv',0,60,st.sw,'ST.sw=+this.value')+'</div>'+
  LL('<div class="row"><label>Sävellaji <select onchange="stSetKey(this.value)">','<div class="row"><label>Key <select onchange="stSetKey(this.value)">')+ST_KEYS.map((x,i)=>stOpt(i,x,st.key===i)).join('')+'</select></label>'+
   LL('<label>Asteikko <select onchange="stSetSc(this.value)">','<label>Scale <select onchange="stSetSc(this.value)">')+Object.keys(ST_SC).map(x=>stOpt(x,ST_SC[x].n+(stU(ST_SC[x].req)?'':' ('+stReq(ST_SC[x].req)+')'),st.sc===x,!stU(ST_SC[x].req))).join('')+'</select></label></div>'+
- (mob?'':'<div class="row">'+stBL().map(b=>stU(ST_PATREQ[b])?'<button class="'+(st.bar===b?'sel':'')+'" onclick="setBar('+b+LL(')">Tahti ',')">Bar ')+AB[b]+(barEmpty(st.p,b*16)?'':' •')+'</button>':'<button disabled title="'+stReq(ST_PATREQ[b])+'">🔒 '+AB[b]+'</button>').join('')+
-  LL('<select onchange="stCopy(this.value)"><option value="">Kopioi →…</option>','<select onchange="stCopy(this.value)"><option value="">Copy →…</option>')+stBL().filter(b=>b!==st.bar).map(b=>stOpt(b,LL('tahtiin ','to bar ')+AB[b],0,!stU(ST_PATREQ[b]))).join('')+'</select>'+
-  LL('<button onclick="stShift(-1)" title="Siirrä tahtia askel vasemmalle">◀</button><button onclick="stShift(1)" title="Siirrä tahtia askel oikealle">▶</button>','<button onclick="stShift(-1)" title="Shift the bar one step left">◀</button><button onclick="stShift(1)" title="Shift the bar one step right">▶</button>')+
-  LL('<button onclick="clrBar()">Tyhjennä</button><button onclick="stFill()" title="Täyttö tahdin viimeiselle neljäsosalle (askeleet 13–16)">🥁 Täyttö</button><button onclick="stMut()" title="Pieniä satunnaisia muutoksia">🧬 Mutatoi</button><button onclick="stRandAll()">🎲 Arvo tahti</button></div>','<button onclick="clrBar()">Clear</button><button onclick="stFill()" title="A fill for the last quarter of the bar (steps 13–16)">🥁 Fill</button><button onclick="stMut()" title="Small random changes">🧬 Mutate</button><button onclick="stRandAll()">🎲 Random bar</button></div>'))+
- LL('<div class="row"><select class="st-tpl" onchange="stTplApply(this.value)" title="Täyttää tahdit, tempon, asteikon, soundit ja rakenteen kerralla. Korvaa nykyiset tahdit (Kumoa palauttaa).">','<div class="row"><select class="st-tpl" onchange="stTplApply(this.value)" title="Fills the bars, tempo, scale, sounds and structure in one go. Replaces your current bars (Undo restores them).">')+
-  LL('<option value="">🎼 Tyylipohja (aloittelijalle)…</option>','<option value="">🎼 Style template (for beginners)…</option>')+Object.keys(ST_TPL).map(k=>stOpt(k,ST_TPL[k].n+' – '+ST_TPL[k].bpm+' BPM',0)).join('')+'</select></div>'+stToolsRow(st)+
- LL('<div class="row"><span class="st-dim">Nuottipaketit:</span>','<div class="row"><span class="st-dim">Note packs:</span>')+Object.keys(PRE).map(pk).join('')+'</div>')+TB('n',g)+TB('s',snd+laBox(st)+stFcBox(st)+stBdBox(st)+stAkBox(st))+TB('r',arr+stK13Box(st))+
- TB('a','<div id="sc"></div>')+TB('b',
- LL('<div class="row"><button class="main" onclick="release()">Julkaise biisi (viikko kuluu)</button><button onclick="stop();setScreen(\'world\')">Takaisin kartalle</button></div>','<div class="row"><button class="main" onclick="release()">Release the track (a week passes)</button><button onclick="stop();setScreen(\'world\')">Back to the map</button></div>')+
- LL('<div class="st-dim">Maalaa nuotteja vetämällä · rivin nimeä napauttamalla kuulet äänen · rivin M-nappi mykistää ja S-nappi soolottaa · Välilyönti soittaa/pysäyttää · Z kumoaa, Y tekee uudelleen · 1–4 (1–8) vaihtavat tahtia · L vaihtaa tahti- ja biisisilmukan välillä · M-näppäin mutatoi','<div class="st-dim">Drag to paint notes · tap a row name to hear its sound · the row M button mutes and S button solos · Space plays/stops · Z undoes, Y redoes · 1–4 (1–8) switch bars · L toggles bar and song loop · the M key mutates')+(stSpOk('dm')?LL(' · Hienojako-tila avaa rumpuriville neljä paikkaa askelta kohti',' · Subdivision mode opens four slots per step on a drum row'):'')+(stSpOk('muuk')?LL(' · F avaa suodinkäyrän',' · F opens the filter curve'):'')+'</div>')+'</div>';
+ LL('<div class="row"><select class="st-tpl" onchange="stTplKysy(this.value)" title="Täyttää tahdit, tempon, asteikon, soundit ja rakenteen kerralla. Korvaa nykyiset tahdit (Kumoa palauttaa).">','<div class="row"><select class="st-tpl" onchange="stTplKysy(this.value)" title="Fills the bars, tempo, scale, sounds and structure in one go. Replaces your current bars (Undo restores them).">')+
+  LL('<option value="">🎼 Tyylipohja (aloittelijalle)…</option>','<option value="">🎼 Style template (for beginners)…</option>')+Object.keys(ST_TPL).map(k=>stOpt(k,ST_TPL[k].n+' – '+ST_TPL[k].bpm+' BPM',0)).join('')+'</select></div>'+'<div class="st-jkp"></div>'+stToolsRow(st)+stK13Box(st))+
+ TB('a',(mob?meter:'')+'<canvas id="stviz" class="st-viz" width="480" height="64" title="'+LL('Napauta: vaihda spektrin, oskilloskoopin, revontulien ja kehien välillä','Tap: switch between spectrum, oscilloscope, aurora and rings')+'" onclick="stVizMode=(stVizMode+1)%4;stVizNow()"></canvas>')+TB('a','<div id="sc"></div>')+TB('b',stRoom()+
+ LL('<div class="row"><button class="main" onclick="release()">Julkaise biisi (viikko kuluu)</button><button onclick="stop();setScreen(\'world\')">Takaisin kartalle</button><button onclick="stOpAla()">🧭 Näytä opastus</button></div>','<div class="row"><button class="main" onclick="release()">Release the track (a week passes)</button><button onclick="stop();setScreen(\'world\')">Back to the map</button><button onclick="stOpAla()">🧭 Show the guide</button></div>')+
+ LL('<div class="st-dim">Maalaa nuotteja vetämällä · rivin nimeä napauttamalla kuulet äänen · rivin M-nappi mykistää ja S-nappi soolottaa · Välilyönti soittaa/pysäyttää · Z kumoaa, Y tekee uudelleen · 1–4 (1–8) vaihtavat tahtia · L vaihtaa tahti- ja biisisilmukan välillä · M-näppäin mutatoi','<div class="st-dim">Drag to paint notes · tap a row name to hear its sound · the row M button mutes and S button solos · Space plays/stops · Z undoes, Y redoes · 1–4 (1–8) switch bars · L toggles bar and song loop · the M key mutates')+(stSpOk('dm')?LL(' · Hienojako-tila avaa rumpuriville neljä paikkaa askelta kohti',' · Subdivision mode opens four slots per step on a drum row'):'')+(stSpOk('muuk')?LL(' · F avaa suodinkäyrän',' · F opens the filter curve'):'')+'</div>')+stKysH()+'</div>';
  stMeterDirty=1;updScore();stVizNow();stFcDraw();
  if(timer&&cur===ST&&stVizStep>=0&&stStepBar>=0)stHead(stVizStep,{b:stStepBar});
- try{const pe=$('panel'),ge=$('stgw');if(sy&&pe)pe.scrollTop=sy;if(sx&&ge)ge.scrollLeft=sx}catch(e){}}
+ try{const pe=$('panel'),ge=$('stgw'),ne=$('stnl');if(sy&&pe)pe.scrollTop=sy;if(sx&&ge)ge.scrollLeft=sx;if(ne){ne.scrollLeft=nx;const v=ne.querySelector('.sel');if(v&&!(timer&&ST.loop==='song'))stNVieri(v)}if(stKys){const q=/** @type {any} */(document.querySelector('.st-ky button'));if(q)q.focus()}}catch(e){}try{stOpPaiv()}catch(e){}}
 // ---------- Suodinkäyrä-editori (Muuk 313): tila päälle → piirtoalue; vedä sormella tai hiirellä koko tahdin leveydeltä ----------
 let stFcMode=false,stFcWhich='b',stFcLongN=2,stFcMsg='',stFcP=null;
 function stFcMini(w,st){const a=stSpOk('muuk')?stFcGet(w,st.bar):null;if(!a)return'';
@@ -1258,10 +1365,10 @@ function stFcBox(st){
   LL('<small>Tahti ','<small>Bar ')+AB[st.bar]+' · '+ST_FCW[w]+': '+(a?LL('käyrä päällä','curve on'):LL('ei automaatiota (suodin auki)','no automation (filter open)'))+(stFcMsg?' · <b>'+esc(stFcMsg)+'</b>':'')+'</small>'+
   LL('<div class="row"><button onclick="stFcClear()" title="Poistaa käyrän: suodin on taas auki">Tyhjennä</button>','<div class="row"><button onclick="stFcClear()" title="Removes the curve: the filter is open again">Clear</button>')+
   Object.keys(ST_FCSH).map(k=>'<button onclick="stFcPreset(\''+k+'\')">'+ST_FCSH[k].n+'</button>').join('')+
-  LL('<button onclick="stFcCont()" title="Aloittaa käyrän siitä, mihin edellinen tahti (tai sovituksessa edellinen osa) jäi">↪ Jatka edellisestä</button></div>','<button onclick="stFcCont()" title="Starts the curve where the previous bar (or the previous section in the arrangement) left off">↪ Continue from previous</button></div>')+
+  LL('<button onclick="stFcCont()" title="Aloittaa käyrän siitä, mihin edellinen tahti (tai biisissä edellinen osa) jäi">↪ Jatka edellisestä</button></div>','<button onclick="stFcCont()" title="Starts the curve where the previous bar (or the previous section of the track) left off">↪ Continue from previous</button></div>')+
   LL('<div class="row"><label>Pitkä pyyhkäisy <select onchange="stFcLongN=+this.value">','<div class="row"><label>Long sweep <select onchange="stFcLongN=+this.value">')+[2,3,4].map(n=>stOpt(n,n+LL(' tahtia',' bars'),stFcLongN===n)).join('')+'</select></label>'+
   Object.keys(ST_FCSH).map(k=>'<button onclick="stFcLong(\''+k+'\',stFcLongN)">'+ST_FCSH[k].n+'</button>').join('')+'</div>'+
-  LL('<small>Pitkä pyyhkäisy levittää yhden käyrän peräkkäisille tahdeille (A, B, C…). Aseta sovituksen osat samaan järjestykseen, niin suodin kulkee osasta toiseen.</small></div>','<small>A long sweep spreads one curve over consecutive bars (A, B, C…). Put the arrangement sections in the same order and the filter flows from one section to the next.</small></div>');
+  LL('<small>Pitkä pyyhkäisy levittää yhden käyrän peräkkäisille tahdeille (A, B, C…). Laita biisin osat samaan järjestykseen, niin suodin kulkee osasta toiseen.</small></div>','<small>A long sweep spreads one curve over consecutive bars (A, B, C…). Put the sections of the track in the same order and the filter flows from one section to the next.</small></div>');
  return h}
 function stFcToggle(){if(!stSpOk('muuk'))return false;stFcMode=!stFcMode;stFcMsg='';renderStudio();return true}
 function stFcPick(w){if(!ST_FCW[w])return false;stFcWhich=w;stFcMsg='';renderStudio();return true}
@@ -1393,9 +1500,9 @@ function stAkBox(st){
   if(op)ids.forEach(id=>{h+='<div class="ak-sr ak-r"><span class="ak-n">'+esc(stRowName(ST_ROW[id],I))+'</span><input type="range" min="0" max="100" value="'+Math.round((a.snd[id]||0)*100)+'" oninput="stAkSnd(\''+id+'\',this.value)"><b id="staks_'+id+'">'+Math.round((a.snd[id]||0)*100)+' %</b></div>'})});
  h+='</div>';
  // sektiot
- h+='<div class="ak-h">'+LL('Sektiot','Sections')+' <small>'+LL('kertoimet sovituksen osille – 100 % = ennallaan. Siirtymät liukuvat.','multipliers for the arrangement sections – 100 % = unchanged. Transitions glide.')+'</small></div><div class="ak-secs">';
- Object.keys(ST_SECT).forEach(t=>{if(!stU(ST_SECT[t].req))return;const s=a.sec[t],used=st.arr.some(x=>x.t===t);
-  h+='<div class="ak-se'+(used?'':' dim')+'"><b title="'+esc(ST_SECT[t].d)+'">'+ST_SECT[t].n+'</b><button class="ak-sw'+(s.on?' sel':'')+'" onclick="stAkSec(\''+t+'\',\'on\','+(s.on?0:1)+')">'+(s.on?LL('Päällä','On'):LL('Pois','Off'))+'</button>'+
+ h+='<div class="ak-h">'+LL('Osat','Sections')+' <small>'+LL('kertoimet biisin osille sen mukaan, mitkä kanavat soivat – 100 % = ennallaan. Siirtymät liukuvat.','multipliers for the sections of the track by which channels play – 100 % = unchanged. Transitions glide.')+'</small></div><div class="ak-secs">';
+ Object.keys(ST_SECT).forEach(t=>{const s=a.sec[t],used=st.arr.some(x=>x.t===t);if(!used&&!stU(ST_SECT[t].req))return;
+  h+='<div class="ak-se'+(used?'':' dim')+'"><b>'+ST_SECK[t]+'</b><button class="ak-sw'+(s.on?' sel':'')+'" onclick="stAkSec(\''+t+'\',\'on\','+(s.on?0:1)+')">'+(s.on?LL('Päällä','On'):LL('Pois','Off'))+'</button>'+
    '<label>'+LL('Märkä','Wet')+' <i id="stakm_'+t+'">'+Math.round(s.mix*100)+' %</i><input type="range" min="0" max="150" value="'+Math.round(s.mix*100)+'" oninput="stAkSec(\''+t+'\',\'mix\',this.value)"></label>'+
    '<label>'+LL('Palaute','Feedback')+' <i id="stakf_'+t+'">'+Math.round(s.fb*100)+' %</i><input type="range" min="0" max="120" value="'+Math.round(s.fb*100)+'" oninput="stAkSec(\''+t+'\',\'fb\',this.value)"></label></div>'});
  return h+'</div></div></div>'}
@@ -1406,7 +1513,7 @@ function updScore(){const e=$('sc');if(!e)return;const r=scoreTrack(ST);
  stDraftSoon();stMeterSoon(r,stMeterDirty===1);stMeterDirty=0;
  if(stCollab){{const C=ST_COLLAB[stCollab.who];if(C&&C.like&&!stCollab.liked&&stColLike(ST)){stCollab.liked=1;stQuip('like')}}const bp=+ST.bpm||148,b=bp>=158||bp<=134?'tempo':r.raw>=65?'good':r.raw>0&&r.raw<35?'bad':'';if(b&&b!==stCollab.lastB){stCollab.lastB=b;stQuip(b)}else if(!b)stCollab.lastB=''}
  e.innerHTML=stGuideBox()+stCmpBox(r)+LL('<div class="st-box"><b>Tuottajakorva</b> – arvioitu laatu: <b class="q">','<div class="st-box"><b>Producer\'s ear</b> – estimated quality: <b class="q">')+r.q+LL('/100</b> <small>(sävellys ','/100</b> <small>(composition ')+r.raw+LL(' × kalusto, inspiraatio ja kokemus) · tyylilaji: <b>',' × gear, inspiration and experience) · genre: <b>')+r.genre+'</b></small>'+
-  r.parts.map(p=>'<div class="st-bar" title="'+esc(ST_PEXP[p.id]||'')+'"><span>'+p.n+'</span><div class="st-bb"><i style="width:'+Math.round(p.v/p.max*100)+'%;background:'+ST_PCOL[p.id]+'"></i></div><b>'+p.v+' / '+p.max+'</b></div>').join('')+stWeakLine(r)+stReadyLine(r)+
+  r.parts.map(p=>'<div class="st-bar" title="'+esc(ST_PEXP[p.id]||'')+'"><span>'+p.n+'</span><div class="st-bb"><i style="width:'+Math.round(p.v/p.max*100)+'%;background:'+ST_PCOL[p.id]+'"></i></div><b>'+p.v+' / '+p.max+'</b></div>').join('')+stApuH(r.apu)+stWeakLine(r)+stReadyLine(r)+
   '<div class="st-at">'+Object.keys(ST_ATTR).map(k=>'<span>'+ST_ATTR[k]+' <b>'+r.attr[k]+'</b></span>').join('')+'</div>'+
   '</div>'+stEnergyBox()+stTipsBox(r)}
 // stWeakLine: heikoimman osan selitys suoraan pistepalkkien alle
@@ -1415,7 +1522,7 @@ function stWeakLine(r){try{const P=(r.parts||[]).slice().sort((a,b)=>a.v/a.max-b
 // ---------- Miksausmittari: tiivis, aina näkyvä osa-aluepalkisto (pysyvä minisoittimessa) ----------
 // Osa-alueet ovat scoreTrackin kuusi osaa (Groove, Basso, Melodia, Outous, Sovitus, Miksaus). Heikoin merkitään ja sille annetaan yksi seuraava askel.
 const ST_PIDS=['groove','bass','mel','weird','arr','mix'];
-const ST_PSHORT={groove:LL('Rum','Drm'),bass:LL('Bas','Bas'),mel:LL('Mel','Mel'),weird:LL('Out','Wei'),arr:LL('Sov','Arr'),mix:LL('Mik','Mix')};
+const ST_PSHORT={groove:LL('Rum','Drm'),bass:LL('Bas','Bas'),mel:LL('Mel','Mel'),weird:LL('Out','Wei'),arr:LL('Rak','Str'),mix:LL('Mik','Mix')};
 // vinkin aihe → osa-alueet, joita se auttaa (tuottajan vinkkilistan aiheet, ks. stTipTopic)
 const ST_TAREA={kick:['groove'],roll:['groove'],fill:['arr','groove'],clash:['bass','mix'],crowd:['mix'],bass:['bass'],bslide:['bass'],hat:['mix','groove'],mel:['mel'],slide:['mel'],long:['mel'],sweep:['weird','mel'],fx:['weird'],haro:['weird'],muuk:['weird'],fc:['mix','bass'],bd:['mix'],ak:['mix']};
 function stNextStep(r){try{const z=(r.parts||[]).slice().sort((a,b)=>a.v/a.max-b.v/b.max)[0];
@@ -1448,7 +1555,7 @@ function stRelCmp(T,r){try{const pv=stPrevParts(T);if(!pv||!r||!r.parts)return''
 function stEnergyBox(){let h='';
  try{const en=stEnergy(ST),A=ST.arr||[];
   h=LL('<div class="st-box"><b>Energiakäyrä</b> <small>– kuinka tiheästi kukin osa soi (kontrasti = jännite)</small><div class="st-en">','<div class="st-box"><b>Energy curve</b> <small>– how densely each section plays (contrast = tension)</small><div class="st-en">')+
-   en.map((e,i)=>'<div class="st-ec" title="'+ST_SECT[A[i].t].n+LL(' · tahti ',' · bar ')+ST_AB[A[i].b]+LL(' · energia ',' · energy ')+Math.round(e*100)+'%"><i class="t-'+A[i].t+'" style="height:'+Math.max(4,Math.round(e*100))+'%"></i><span>'+ST_SECT[A[i].t].n+'</span></div>').join('')+'</div>'+stStructView(A)+'</div>'}catch(e){h=''}
+   en.map((e,i)=>'<div class="st-ec p'+A[i].b+'" title="'+LL('Osa ','Section ')+(i+1)+LL(' · tahti ',' · bar ')+ST_AB[A[i].b]+LL(' · energia ',' · energy ')+Math.round(e*100)+'%"><i style="height:'+Math.max(4,Math.round(e*100))+'%"></i><span>'+(i+1)+' '+ST_AB[A[i].b]+'</span></div>').join('')+'</div>'+stStructView(stTyypit(ST.p,A).map(t=>({t})))+'</div>'}catch(e){h=''}
  return h}
 // ---------- Visualisoija: spektri / aaltomuoto masterin AnalyserNodesta, animoi vain soidessa ----------
 let stAn=null,stVizRaf=0,stVizMode=0,stVizBuf=null,stVizStep=-1,stPk=[],stCustSel=-1,stInspMsg='';
@@ -1479,7 +1586,7 @@ function stVizDraw(once){if(once!==true)stVizRaf=0;
   if(on&&!once&&typeof requestAnimationFrame==='function')stVizRaf=requestAnimationFrame(stVizDraw);
   else if(on&&once&&!stVizRaf&&typeof requestAnimationFrame==='function')stVizRaf=requestAnimationFrame(stVizDraw)}catch(e){stVizRaf=0}}
 // ---------- Tuottajan vinkit: osapisteiden selitys + 2–3 konkreettista vinkkiä nykyiselle tahdille ----------
-const ST_PEXP={groove:LL('rummut: potku joka iskulle, haitsut ja kläpit kohdillaan','drums: a kick on every beat, hats and claps in place'),bass:LL('basso: soiko se potkujen välissä ja liikkuuko se','bass: does it play between the kicks and does it move'),mel:LL('liidi ja happo: riittävästi säveliä, selkeä kaari, tilaa hengittää','lead and acid: enough notes, a clear arc, room to breathe'),weird:LL('outous: omat valinnat, mausteet ja tehosteet, ei valmispaketteja','weirdness: your own choices, spice and effects, no ready-made packs'),arr:LL('sovitus: osien määrä, vaihtelu ja jännite ennen droppia','arrangement: number of sections, variety and tension before the drop'),mix:LL('miksaus: ei puuroa, kaikki taajuudet katettu, järkevä tempo','mix: no mush, all frequencies covered, a sensible tempo')};
+const ST_PEXP={groove:LL('rummut: potku joka iskulle, haitsut ja kläpit kohdillaan','drums: a kick on every beat, hats and claps in place'),bass:LL('basso: soiko se potkujen välissä ja liikkuuko se','bass: does it play between the kicks and does it move'),mel:LL('liidi ja happo: riittävästi säveliä, selkeä kaari, tilaa hengittää','lead and acid: enough notes, a clear arc, room to breathe'),weird:LL('outous: omat valinnat, mausteet ja tehosteet, ei valmispaketteja','weirdness: your own choices, spice and effects, no ready-made packs'),arr:LL('rakenne: osien määrä, vaihtelu ja hengähdys ennen kuin kaikki taas soi','structure: number of sections, variety and a breather before everything plays again'),mix:LL('miksaus: ei puuroa, kaikki taajuudet katettu, järkevä tempo','mix: no mush, all frequencies covered, a sensible tempo')};
 let stTipPoolLast=[]; // stTipList tallentaa tähän koko painotetun vinkkilistan {w,t,k} (mittarin "seuraava askel" valitsee sieltä)
 function stTipList(r){
  const a=[],add=(w,t,k)=>a.push({w,t,k:k||stTipTopic(t)}),AB=ST_AB[ST.bar],bar=LL('tahdissa ','in bar ')+AB;let M=null;
@@ -1496,7 +1603,7 @@ function stTipList(r){
   if(M.bn>2&&ST.p.bsl&&!ST.p.bsl.slice(ST.bar*16,ST.bar*16+16).some(Boolean))add(2,LL('Kokeile basson Liuku ⤵ -riviä: merkitty nuotti liukuu seuraavaan bassonuottiin.','Try the bass Slide ⤵ row: a marked note slides into the next bass note.'),'bslide');
   if(!M.fill&&M.four>0)add(3,LL('Paina 🥁 Täyttö: rumpurulla tahdin lopussa johdattaa seuraavaan osaan.','Press 🥁 Fill: a drum roll at the end of the bar leads into the next section.'),'fill');
   if(M.L.n>2&&!M.long)add(2,LL('Merkitse 1–2 liidinuottia Pitkä-rivillä, niin riffiin tulee venyvä, hengittävä sävel.','Mark 1–2 lead notes on the Long row and the riff gets a stretching, breathing note.'),'long');
-  if(M.A.n+M.L.n>0&&ST_SVG.every(g=>stSwpOf(ST,ST.bar*16,g)==='off'))add(2,LL('Valitse tahdille ','Pick a filter sweep for bar ')+AB+LL(' suodinpyyhkäisy (Soundit-laatikko) – nouseva suodin ennen droppia on genren klassikko.',' (Sounds box) – a rising filter before the drop is a genre classic.'),'sweep');
+  if(M.A.n+M.L.n>0&&ST_SVG.every(g=>stSwpOf(ST,ST.bar*16,g)==='off'))add(2,LL('Valitse tahdille ','Pick a filter sweep for bar ')+AB+LL(' suodinpyyhkäisy (Soundit-laatikko) – nouseva suodin juuri ennen kuin kaikki pääsee soimaan on genren klassikko.',' (Sounds box) – a rising filter just before everything comes in is a genre classic.'),'sweep');
   if(M.fx===0&&stSecOk('fx'))add(2,LL('Lisää yksi tehoste (lintu, hyttynen tai zäppi) tahdin loppupuolelle – metsä elää pienistä äänistä.','Add one effect (a bird, mosquito or zap) to the end of the bar – the forest lives on small sounds.'),'fx');
   if(stSpOk('dm')){if(M.rt-M.rtE>6)add(5,LL('Rumpukoneen hienojakoa on jo ','The drum machine subdivision already has ')+M.rt+LL(' iskua ',' hits ')+bar+LL(': säästä ne tahdin viimeiselle neljäsosalle, niin ne kuulostavat täytöltä eivätkä hälinältä.',': save them for the last quarter of the bar so they sound like a fill, not like noise.'),'roll');
    else if(M.rtE===0&&M.four>0)add(3,LL('Kokeile rumpukoneen hienojakoa: lisää snareen tai kläppiin väli-iskuja tahdin viimeiselle neljäsosalle – pieni täyttö ennen vaihtoa nostaa lattiaa.','Try the drum machine subdivision: add in-between hits to the snare or clap in the last quarter of the bar – a little fill before the change lifts the floor.'),'roll')}
@@ -1506,7 +1613,7 @@ function stTipList(r){
   if(stSpOk('ehon')&&M.bn>0){const bd=stBdNorm(ST.p.bd);
    if(!bd.on)add(2,LL('EHON-kaiku odottaa: kytke basson kaiku päälle, niin vain basson yläosa kaikuu ja sub pysyy kuivana. Pidä mix alle puolen.','The EHON echo is waiting: switch the bass echo on and only the upper bass echoes while the sub stays dry. Keep the mix under half.'),'bd');
    else if(bd.mix>.5)add(5,LL('EHON-kaiku: pidä mix alle puolen, muuten basso hukkuu kaikuun.','EHON echo: keep the mix under half, or the bass drowns in the echo.'),'bd')}
-  if(stAkOk()&&M.L.n>0&&!stAkNorm(ST.p.ak).on)add(2,LL('Emäs Akasha odottaa: kytke se päälle ja anna liideille lähetys – väliosissa kaiku saa hengittää enemmän kuin dropissa.','Emäs Akasha is waiting: switch it on and give the leads a send – in the breakdowns the echo can breathe more than in the drop.'),'ak');
+  if(stAkOk()&&M.L.n>0&&!stAkNorm(ST.p.ak).on)add(2,LL('Emäs Akasha odottaa: kytke se päälle ja anna liideille lähetys – kevyissä osissa kaiku saa hengittää enemmän kuin silloin, kun kaikki soi.','Emäs Akasha is waiting: switch it on and give the leads a send – in the light sections the echo can breathe more than when everything plays.'),'ak');
   if(stCollab&&M.glit===0)add(3,LL('Riekko vinkkaa: Pätkä-tehoste (Tehosteet) rytmin keskelle tekee biisistä härön.','Riekko hints: a Stutter effect (FX) in the middle of the rhythm makes the track weird.'),'haro')}
  // pisteytyksen vinkit koko biisistä: heikoimmat osa-alueet ensin, mutta ei samaa aihetta kahdesti
  r.parts.forEach(p=>{const f=p.v/p.max;(p.tips||[]).slice(0,2).forEach((t,k)=>add(1+5*(1-f)-k,t))});
@@ -1518,9 +1625,9 @@ function stTipList(r){
 const ST_GOOD={groove:LL('Groove kantaa: potku, haitsut ja kläppi ovat kohdillaan.','The groove carries: kick, hats and clap are in place.'),bass:LL('Basso rullaa potkujen välissä kuin kuuluukin.','The bass rolls between the kicks just as it should.'),mel:LL('Melodia hengittää ja jää mieleen.','The melody breathes and sticks in the mind.'),weird:LL('Biisissä on omaa persoonaa – ei kuulosta valmispaketilta.','The track has its own personality – it does not sound like a ready-made pack.'),arr:LL('Rakenne kuljettaa: jännite ja purkaus vuorottelevat.','The structure carries: tension and release alternate.'),mix:LL('Miksaus on selkeä: kaikki kuuluvat.','The mix is clear: everything can be heard.')};
 function stGoodList(r){const o=[],P=r.parts||[];
  P.slice().sort((a,b)=>b.v/b.max-a.v/a.max).forEach(p=>{if(o.length<3&&p.v/p.max>=.7)o.push('<b>'+p.n+'</b>: '+ST_GOOD[p.id])});
- try{const V=stView(ST),M=V.arr.map(a=>stBarM(V.p,a.b*16,(ST_SECT[a.t]||ST_SECT.drop).off));
+ try{const V=stView(ST),M=V.arr.map(a=>stBarM(V.p,a.b*16,stOff(a)));
   if(o.length<4&&M.some(m=>m.rt>0&&m.rtE>=m.rt*.6)&&!r.parts.some(x=>/Hienojakoa on joka paikassa|Subdivision is everywhere/.test((x.tips||[]).join())))o.push(LL('Hienojako on käytetty täyttönä tahdin lopussa – juuri oikein.','Subdivision is used as a fill at the end of the bar – just right.'));
-  if(o.length<4&&new Set(V.arr.map(a=>a.t)).size>=3)o.push(LL('Sovituksessa on useita eri osia (intro, droppi, väliosa) – kuulija pysyy mukana.','The arrangement has several different sections (intro, drop, breakdown) – the listener stays with it.'))}catch(e){}
+  if(o.length<4&&new Set(stTyypit(V.p,V.arr)).size>=3)o.push(LL('Eri osissa soivat eri kanavat – kuulija pysyy mukana.','Different channels play in different sections – the listener stays with it.'))}catch(e){}
  if(!o.length){const b=P.slice().sort((a,c)=>c.v/c.max-a.v/a.max)[0];o.push(b&&b.v>0?LL('Vahvin osa-alueesi on <b>','Your strongest area is <b>')+b.n+'</b> ('+b.v+'/'+b.max+LL(') – rakenna siitä eteenpäin.',') – build on it from here.'):LL('Vielä on tyhjää kangasta – valitse Tyylipohja tai nuottipaketti, niin pääset alkuun.','There is still an empty canvas – pick a Style template or a note pack to get started.'))}
  return o}
 // vinkin aihe, jotta sama asia ei näy kahdesti (tahdin vinkki + koko biisin vinkki)
@@ -1536,8 +1643,9 @@ function stTipTopic(t){return/kangastus|mirage/i.test(t)?'kangas':/ehon/i.test(t
 // ---------- Ruudukon käsittely: napautus, maalaus vetämällä, mykistys/soolo ----------
 function stCellSet(el,v){const r=el.dataset.r,c=+el.dataset.i,i=ST.bar*16+c,o=ST_ROW[r];if(!o||!ST.p[r]||!(c>=0&&c<16))return;
  if(v&&(o.type==='bass'||o.type==='acid'))ROWS.forEach(x=>{if(x.type===o.type&&x.id!==r&&ST.p[x.id][i]){ST.p[x.id][i]=0;const e=document.querySelector('.stg .cell[data-r="'+x.id+'"][data-i="'+c+'"]');if(e)e.classList.remove('on')}});
- ST.p[r][i]=v?1:0;el.classList.toggle('on',!!v);
- if(v&&!timer)stAudit(r);if(stCollab&&v&&r==='glit')stQuip('glit');if(stArrKat())stUudel=1;updScore()}
+ const u=v&&stUusiT();ST.p[r][i]=v?1:0;el.classList.toggle('on',!!v);if(u&&stJatka(o.sec,1))stUudel=1;
+ if(v&&!timer)stAudit(r);if(stCollab&&v&&r==='glit')stQuip('glit');if(stArrKat())stUudel=1;stNPaiv();updScore()}
+function stNPaiv(){try{document.querySelectorAll('.st-slot').forEach((e,i)=>{const a=ST.arr[i],p=e.querySelector&&e.querySelector('.st-pi2');if(a&&a.b===ST.bar&&p)p.innerHTML=barEmpty(ST.p,a.b*16)?LL('tyhjä','empty'):stPipI(a)});document.querySelectorAll('.st-rc').forEach((/** @type {any} */e)=>{const a=ST.arr[+e.dataset.o],c=e.dataset.c;if(!a)return;const so=stSoiK(c,a.b);e.classList.toggle('ei',!so);e.classList.toggle('on',so&&!stOff(a)[c])})}catch(e){}try{stOpPaiv()}catch(e){}}
 function tog(el){stSnap();const r=el.dataset.r;stCellSet(el,ST.p[r]&&ST.p[r][ST.bar*16+ +el.dataset.i]?0:1)}
 let stPaint=null;
 const stCellAt=e=>{const t=e&&e.target;return t&&t.closest?t.closest('.stg .cell'):null};
@@ -1613,8 +1721,9 @@ addEventListener('keydown',e=>{const kk=typeof e.key==='string'&&e.key.length===
  if(screen!=='studio'||dlg||e.altKey||(mod&&kk!=='z'&&kk!=='y'))return;
  const t=e.target||{},tg=t.tagName;if(tg==='TEXTAREA'||tg==='SELECT'||(tg==='INPUT'&&t.type!=='range'))return;
  const k=typeof e.key==='string'&&e.key.length===1?e.key.toLowerCase():e.key;let hit=true;
+ if(stKys){if(k==='Escape')stKysV(-1);e.preventDefault&&e.preventDefault();return}
  if(k===' '){if(tg==='BUTTON'&&t.blur)t.blur();stToggle()}else if(k==='z')(e.shiftKey?stRedo():stUndo());else if(k==='y')stRedo();else if(k>='1'&&k<='8')setBar(+k-1);
- else if(k==='l')stLoop(ST.loop==='song'?'bar':'song');else if(k==='m')stMut();else if(k==='f'&&stSpOk('muuk'))stFcToggle();else if(k==='Escape')stop();else hit=false;
+ else if(k==='l')stLoop(ST.loop==='song'?'bar':'song');else if(k==='m')stArvo('mut');else if(k==='f'&&stSpOk('muuk'))stFcToggle();else if(k==='Escape')stop();else hit=false;
  if(hit)e.preventDefault()});
 // K15: uusi peli / lataus vaihtaa S:n → vanha luonnos ei saa vuotaa uuteen peliin (ST nollataan, viivästetty tallennus perutaan, soitto pysäytetään)
 on('load',()=>{try{stop()}catch(e){}try{if(stDraftTimer)clearTimeout(stDraftTimer)}catch(e){}ST=newStudio();stSnapTag='';stDraftFor=null;stDraftTimer=0;stCustSel=-1;stInspMsg='';stVizStep=-1});
@@ -1752,19 +1861,19 @@ addCss('.st-poster{position:absolute;left:30%;top:5px;width:46px;padding:3px 2px
  '.st-poster i{display:block;font-size:7px;font-style:normal;line-height:9px;color:var(--dim);overflow:hidden;white-space:nowrap}body.mob .st-poster{top:2px;width:36px}'+
  '.st-mod img,.st-mod canvas{max-height:16px;width:auto;vertical-align:middle}.st-shelf{gap:3px}.st-shelf img{width:26px;height:26px;margin-left:2px}'+
  '.st-guide ol{margin:4px 0 0;padding-left:0;list-style:none;font-size:13px}.st-guide li{margin:4px 0;padding-left:22px;position:relative;line-height:1.4}.st-guide li::before{content:"○";position:absolute;left:2px;color:var(--dim)}.st-guide li.ok{color:var(--dim);text-decoration:line-through}.st-guide li.ok::before{content:"✔";color:var(--g)}.st-guide li.nx{font-weight:600}.st-guide li.nx::before{content:"👉"}'+
- '.st-tools select{max-width:46%}.st-tools label{font-size:13px}.st-flow{font-size:12px;margin:6px 0 2px;color:var(--txt)}');
-// ---------- Rakennenäkymä: osien kulku ja vinkit (intro / nousu / droppi / outro) ----------
+ '.st-tools select{max-width:46%}.st-tools label{font-size:13px}');
+// ---------- Rakennevinkit: osien luonne (ks. stTyypit) kerrotaan pelaajalle kanavina, ei sanoina intro/droppi ----------
 function stStructHints(arr){const A=(arr||[]).map(a=>a&&a.t),h=[],n=A.length;if(!n)return h;
- const un=t=>!!ST_SECT[t]&&stU(ST_SECT[t].req);let room=0;try{room=stMaxSlots()}catch(e){room=4}
- if(n<3&&room>n)h.push(LL('Lisää osia: intro, nousu, droppi, outro. ”🪄 Ehdota rakenne” tekee sen puolestasi.','Add more sections: intro, riser, drop, outro. "🪄 Suggest structure" does it for you.'));
- if(n>1&&A[0]!=='intro')h.push(LL('Aloita introlla: kuulija tarvitsee hetken päästä sisään.','Start with an intro: the listener needs a moment to get in.'));
- const d=A.indexOf('drop');if(d>0&&A[d-1]!=='build'&&A[d-1]!=='break'&&A[d-1]!=='mini'&&(un('build')||un('break')))h.push(LL('Ennen ensimmäistä droppia kannattaa olla nousu tai väliosa: jännite tekee dropista ison.','Put a riser or breakdown before the first drop: tension makes the drop big.'));
- for(let i=1;i<n;i++)if(A[i]==='drop'&&A[i-1]==='drop'&&n>2){h.push(LL('Kaksi droppia peräkkäin: laita väliin hengähdys, niin toinen droppi osuu kovempaa.','Two drops in a row: add a breather between them so the second one hits harder.'));break}
- if(n>2&&A[n-1]!=='outro'&&un('outro'))h.push(LL('Lopeta outrolla, niin biisi ei pääty kuin seinään.','End with an outro so the track does not hit a wall.'));
- if(n>2&&A.every(t=>t===A[0]))h.push(LL('Kaikki osat ovat samaa tyyppiä: vaihtele osia, niin biisi etenee.','All sections are the same type: vary them so the track moves forward.'));
+ let room=0;try{room=stMaxSlots()}catch(e){room=4}
+ if(n<3&&room>n)h.push(LL('Lisää osia ＋-napista: biisi kaipaa kevyen alun, täyden kohdan ja hengähdyksen.','Add sections with the ＋ button: a track wants a light start, a full part and a breather.'));
+ if(n>1&&A[0]!=='intro')h.push(LL('Sulje ensimmäisestä osasta basso ja liidi: kuulija tarvitsee hetken päästä sisään.','Switch off the bass and lead in the first section: the listener needs a moment to get in.'));
+ const d=A.indexOf('drop');if(d>0&&A[d-1]!=='build'&&A[d-1]!=='break'&&A[d-1]!=='mini')h.push(LL('Sulje potku ja basso osasta '+d+': kun ne palaavat osassa '+(d+1)+', se tuntuu.','Switch off the kick and bass in section '+d+': when they come back in section '+(d+1)+', you feel it.'));
+ for(let i=1;i<n;i++)if(A[i]==='drop'&&A[i-1]==='drop'&&n>2){h.push(LL('Osissa '+i+' ja '+(i+1)+' soi kaikki peräkkäin: sulje toisesta jokin kanava, niin paluu osuu kovempaa.','Everything plays in sections '+i+' and '+(i+1)+' in a row: switch a channel off in one of them and the return hits harder.'));break}
+ if(n>2&&A[n-1]!=='outro')h.push(LL('Sulje viimeisestä osasta liidi, happo ja perkussiot, niin biisi ei pääty kuin seinään.','Switch off the lead, acid and percussion in the last section so the track does not hit a wall.'));
+ if(n>2&&A.every(t=>t===A[0]))h.push(LL('Joka osassa soi sama: vaihtele kanavia, niin biisi etenee.','The same things play in every section: vary the channels so the track moves forward.'));
  return h}
-function stStructView(A){try{const h=stStructHints(A);let o='<div class="st-flow">'+A.map((a,i)=>'<b>'+ST_SECT[a.t].n+'</b>').join(' → ')+'</div>';
-  o+=h.length?'<ul class="st-tl">'+h.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>':'<div class="st-dim">'+LL('✔ Rakenne toimii: jännite nousee ja laskee.','✔ The structure works: tension rises and falls.')+'</div>';return o}catch(e){return''}}
+function stStructView(A){try{if(A.some(a=>!ST_SECT[a.t]))return'';const h=stStructHints(A);
+  return h.length?'<ul class="st-tl">'+h.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>':'<div class="st-dim">'+LL('✔ Rakenne toimii: jännite nousee ja laskee.','✔ The structure works: tension rises and falls.')+'</div>'}catch(e){return''}}
 // ---------- Rivin kopiointi raidalta toiselle (sama ryhmä; basso ja happo pysyvät monofonisina) ----------
 let stRcS='',stRcD='',stRcAll=false,stRcMsg='';
 function stRcRows(){return ROWS.filter(r=>{if(r.id==='acc'||!stU(r.req))return false;const g=ST_GRP.filter(x=>x.id===r.sec)[0];return!g||stU(g.req)})}
@@ -1781,7 +1890,7 @@ function stRcGo(){const n=stRowCopy(stRcS,stRcD,stRcAll);
  renderStudio();return n}
 // ---------- A/B-vertailu: tallenna nykyinen versio vertailukohdaksi, muokkaa, ja vaihda versioiden välillä ----------
 let stCmp=null,stCmpMsg='';
-const ST_CMPF=['p','arr','arrO','snd','swp','sv','pmp','bpm','w','sw','key','sc','mood','odd'];
+const ST_CMPF=['p','arr','arrO','apu','snd','swp','sv','pmp','bpm','w','sw','key','sc','mood','odd'];
 function stCmpClone(st){const o={};ST_CMPF.forEach(k=>{if(st[k]!==undefined)o[k]=JSON.parse(JSON.stringify(st[k]))});return o}
 function stCmpSave(){stNorm(ST);stCmp=stCmpClone(ST);stCmpMsg=LL('Vertailukohta tallennettu. Muokkaa biisiä ja vaihda A/B nähdäksesi kumpi on parempi.','Comparison point saved. Edit the track, then swap A/B to see which is better.');renderStudio();return true}
 function stCmpSwap(){if(!stCmp)return false;stSnap();const cur=stCmpClone(ST);ST_CMPF.forEach(k=>{if(stCmp[k]!==undefined)ST[k]=JSON.parse(JSON.stringify(stCmp[k]))});stCmp=cur;stNorm(ST);
@@ -1795,12 +1904,51 @@ function stToolsRow(st){try{const rs=stRcRows(),I=stInfo(st);if(stRcS&&!rs.some(
   '<label><input type="checkbox" onchange="stRcAll=this.checked"'+(stRcAll?' checked':'')+'> '+LL('kaikki tahdit','all bars')+'</label><button onclick="stRcGo()" title="'+LL('Korvaa kohderivin nuotit lähderivin nuoteilla (Kumoa palauttaa)','Replaces the target row with the source row notes (Undo restores)')+'">'+LL('Kopioi','Copy')+'</button></div>'+
   '<div class="row st-tools"><span class="st-dim">A/B:</span><button onclick="stCmpSave()" title="'+LL('Tallentaa biisin nykyisen version vertailukohdaksi','Saves the current version of the track as the comparison point')+'">'+LL('📌 Tallenna vertailuun','📌 Save for comparison')+'</button><button onclick="stCmpSwap()"'+(stCmp?'':' disabled')+'>'+LL('⇄ Vaihda A/B','⇄ Swap A/B')+'</button></div>'+
   (stRcMsg||stCmpMsg?'<div class="st-dim">'+esc(stRcMsg||stCmpMsg)+'</div>':'')}catch(e){return''}}
+// ---------- K106: kädestä pitäen -opastus ensimmäisellä kerralla ----------
+// S.stOp: puuttuu = ei vielä tarjottu, 1… = kesken oleva askel, 'ok' = valmis tai ohitettu. Askel etenee vasta, kun pelaaja on tehnyt sen itse.
+let stOpHtml='',stOpSk=0,stOpUusi=0,stOpEd=-1,stOpLu=0;
+const stOnStudio=()=>String(screen)==='studio',stOpN=()=>{const v=typeof S==='object'&&S&&S.stOp;return typeof v==='number'&&v>0?v:0},stOpAuki=()=>stOnStudio()&&(stOpN()>0||stOpTarj()),stOpTarj=()=>typeof S==='object'&&S&&S.stOp===undefined&&!stCollab&&(typeof SETTINGS==='undefined'||SETTINGS.hints!==false);
+const stOpNuo=(sec,b)=>ROWS.reduce((n,r)=>n+(r.sec===sec&&r.type!=='slide'?ST.p[r.id].slice(b*16,b*16+16).filter(v=>v).length:0),0),stOpEro=()=>ROWS.reduce((n,r)=>{if(r.sec==='lead')for(let i=0;i<16;i++)if(!ST.p[r.id][i]!==!ST.p[r.id][16+i])n++;return n},0),
+ stOpSolu=(r,L)=>L.filter(i=>!ST.p[r][ST.bar*16+i]).map(i=>'.stg .cell[data-r="'+r+'"][data-i="'+i+'"]');
+// askel: t teksti, k korostettavat kohdat, ok valmis, g puhelimen soitin, m puhelimen välilehti, y = kortti ylös, b = etenee napista
+const ST_OPA=[
+ {t:()=>LL('<b>Potku</b> on biisin syke. Napauta Potku-riviltä hehkuvat ruudut.','The <b>kick</b> is the heartbeat of the track. Tap the glowing squares on the Kick row.'),g:'drums',m:'n',k:()=>stOpSolu('kick',[0,4,8,12]),ok:()=>[0,4,8,12].every(i=>ST.p.kick[ST.bar*16+i]),y:1},
+ {t:()=>LL('Paina <b>Soita</b>. Valkoinen viiva näyttää, missä kohdassa mennään. Anna sen soida, niin kuulet kaiken mitä teet.','Press <b>Play</b>. The white line shows where you are. Let it play so you hear everything you do.'),k:()=>['#stpl2','#stpl'],ok:()=>!!(timer&&cur===ST)},
+ {t:()=>LL('<b>Basso</b> soi potkujen väleissä. Napauta hehkuvat ruudut.','The <b>bass</b> plays between the kicks. Tap the glowing squares.'),g:'bass',m:'n',k:()=>stOpSolu('b0',[2,6,10,14]),ok:()=>stOpNuo('bass',ST.bar)>=4,y:1},
+ {t:()=>LL('Nyt <b>melodia</b>. Napauta liidin riveiltä vähintään neljä ruutua, mistä vain haluat. Ylempi rivi on korkeampi ääni.','Now the <b>melody</b>. Tap at least four squares on the lead rows, anywhere you like. A higher row is a higher note.'),g:'lead',m:'n',k:()=>['.stg .cell[data-r="l3"][data-i="0"]'],ok:()=>stOpNuo('lead',ST.bar)>=4,y:1,vk:1},
+ {t:()=>stNAuki==='uusi'?LL('Valitse <b>Tahti B, pohjana A</b>. B alkaa A:n kopiona, joten rytmi jatkuu.','Choose <b>Bar B, based on A</b>. B starts as a copy of A, so the beat goes on.'):LL('Biisi kootaan osista. Tässä nauhassa on nyt yksi osa, <b>A</b>. Lisää toinen <b>＋</b>-napista.','A track is built from sections. This strip has one section now, <b>A</b>. Add another with the <b>＋</b> button.'),m:'n',k:()=>stNAuki==='uusi'?['.st-nb-uusi .main'/*nimi*/]:['.st-nauha .st-nu1'],ok:()=>ST.arr.length>1},
+ {t:()=>LL('Nyt muokkaat tahtia <b>B</b>. Muuta melodiaa: lisää tai poista pari nuottia, niin biisi alkaa elää.','You are now editing bar <b>B</b>. Change the melody: add or remove a couple of notes and the track comes alive.'),g:'lead',m:'n',k:()=>['.stg .cell[data-r="l5"][data-i="12"]'],ok:()=>barEmpty(ST.p,16)||ST.arr.length<2||stOpEro()>=2,y:1,vk:1},
+ {t:()=>LL('Avaa <b>Rakenne</b>. Siellä päätät, mitkä kanavat missäkin osassa soivat.','Open the <b>Structure</b>. There you decide which channels play in each section.'),k:()=>stMob()?['.st-mt[data-m="r"]']:['.st-nauha .st-ne'],ok:()=>stMob()?stMTab==='r':stNAuki==='osa'},
+ {t:()=>LL('Rivit ovat kanavia ja sarakkeet biisin osia. Sammuta <b>basso</b> osasta 1: napauta hehkuvaa ruutua. Kun basso tulee mukaan vasta osassa 2, se tuntuu.','Rows are channels and columns are sections. Turn off the <b>bass</b> in section 1: tap the glowing square. When the bass comes in only in section 2, you feel it.'),m:'r',k:()=>['.st-rc[data-o="0"][data-c="bass"]'],ok:()=>!!stOff(ST.arr[0]).bass||!stSoiK('bass',ST.arr[0].b)},
+ {t:()=>LL('Kuuntele kokonaisuus: vaihda <b>Soi</b>-napista koko biisi ja paina Soita, jos soitto ei ole päällä.','Listen to the whole thing: switch the <b>Plays</b> button to the whole track, and press Play if it is not playing.'),k:()=>ST.loop==='song'?['#stpl2','#stpl']:['.st-nk'],ok:()=>ST.loop==='song'&&!!(timer&&cur===ST)},
+ {t:()=>LL('Valmista tuli! <b>★</b> kertoo, mitä kannattaa vielä parantaa, ja <b>↶</b> kumoaa aina. Kun biisi kuulostaa omalta, paina <b>Julkaise</b>.','There it is! <b>★</b> tells you what to improve next, and <b>↶</b> always undoes. When the track sounds like yours, press <b>Release</b>.'),k:()=>[],ok:()=>false,b:1}];
+function stOpAla(){stNAuki='';if(!stOpN())emit('osa','studio-opastus','alku');S.stOp=1;stOpSk=0;stOpUusi=0;stMTab='n';try{save()}catch(e){}renderStudio()}
+function stOpLoppu(v){const n=stOpN();S.stOp='ok';stOpUusi=0;if(n)emit('osa','studio-opastus',v?'lapi':'kesken');if(v)stSfx('unlock',.6);else if(typeof meToast==='function')meToast('<span>'+LL('Opastuksen saat uudelleen Biisi-kohdasta: 🧭 Näytä opastus.','You can get the guide again under Track: 🧭 Show the guide.')+'</span>');try{save()}catch(e){}renderStudio()}
+function stOpNap(v){if(Date.now()>stOpLu)stOpLoppu(v)}
+function stOpKiinni(){try{const e=/** @type {any} */($('st-op'));if(e&&e.remove)e.remove()}catch(x){}stOpHtml=''}
+function stOpPaiv(){if(!stOpAuki()||dlg){stOpKiinni();return}
+ let n=stOpN(),e=/** @type {any} */($('st-op')),h='',K=[],y=0;
+ if(!n){const v=(S.tracks||[]).length;h='<b class="st-oh">🧭 '+(v?LL('Studio on uudistunut','The studio has a new look'):LL('Tehdään ensimmäinen biisisi','Let us make your first track'))+'</b><p>'+(v?LL('Biisin rakenne tehdään nyt ruudukossa, josta näet heti, mitkä kanavat soivat. Haluatko lyhyen opastuksen?','The structure is now a grid that shows at a glance which channels play. Would you like a short guide?'):LL('Näytän kädestä pitäen, mistä mitäkin tehdään. Kymmenen pientä askelta, ja teet kaiken itse.','I will show you hands-on where everything is. Ten small steps, and you do it all yourself.'))+'</p><div><button class="main" onclick="stOpAla()">'+LL('Aloitetaan','Let us start')+'</button><button onclick="stOpLoppu(0)">'+LL('Ohita','Skip')+'</button></div>'}
+ else{let g=0;while(n<=ST_OPA.length&&ST_OPA[n-1].ok()&&g++<12)n++;if(n>ST_OPA.length)n=ST_OPA.length;if(n!==S.stOp){S.stOp=n;stOpUusi=1;stSfx('unlock',.35);try{save()}catch(x){}}
+  const A=ST_OPA[n-1],mob=stMob();let t=A.t();
+  if(mob&&A.m&&stMTab!==A.m){K=['.st-mt[data-m="'+A.m+'"]'];t=A.m==='r'?LL('Palaa <b>Rakenne</b>-välilehdelle.','Go back to the <b>Structure</b> tab.'):LL('Avaa <b>Nuotit</b>-välilehti.','Open the <b>Notes</b> tab.')}
+  else if(mob&&A.g&&stMGrp!==A.g){K=['.st-rail .g-'+A.g];t=LL('Valitse vasemmalta <b>'+ST_KANN[A.g]+'</b>.','Pick <b>'+ST_KANN[A.g]+'</b> on the left.')}
+  else if(!mob&&A.m==='r'&&stNAuki!=='osa'){K=['.st-nauha .st-ne'];t=LL('Avaa rakenne <b>⋯</b>-napista.','Open the structure with the <b>⋯</b> button.')}
+  else{K=A.k();y=A.y||0}
+  h='<b class="st-oh">'+(stOpUusi?'✔ ':'🧭 ')+n+'/'+ST_OPA.length+'</b><p>'+t+'</p><div>'+(A.b?'<button class="main" onclick="stOpNap(1)">'+LL('Selvä','Got it')+'</button>':'<button onclick="stOpNap(0)">'+LL('Ohita opastus','Skip the guide')+'</button>')+'</div>'}
+ document.querySelectorAll('.st-op-k').forEach(x=>x.classList.remove('st-op-k'));const N=[];K.forEach(q=>document.querySelectorAll(q).forEach(x=>{x.classList.add('st-op-k');N.push(x)}));const k0=N.find(x=>x.offsetParent);
+ if(!e){e=document.createElement('div');e.id='st-op';e.setAttribute('role','status');document.body.appendChild(e);stOpHtml=''}
+ if(h!==stOpHtml){stOpHtml=h;e.innerHTML=pxEmo(h)}
+ if(n!==stOpSk){stOpSk=n;if(k0&&!stMob())k0.scrollIntoView({block:'center'})}
+ let yl=!!y;if(k0){const r=k0.getBoundingClientRect();yl=r.bottom>innerHeight-(e.offsetHeight||70)-18}const cl=(n?'':'iso ')+(yl?'yl':'al');
+ if(e.className!==cl||stOpEd!==n){if(e.className&&n)stOpLu=Date.now()+600;e.className=cl;stOpEd=n}} // siirtynyt kortti ei ota samaa napautusta, joka vei askeleen eteenpäin
+on('screen',s=>{if(s!=='studio')stOpKiinni();else[600,1600].forEach(t=>setTimeout(()=>{try{stOpPaiv()}catch(e){}},t))}); // 3D-studio liukuu auki: kortti etsii paikkansa vasta sen jälkeen
 // ---------- Aloittelijan opas: näkyy, kunnes olet julkaissut kolme biisiä ----------
 function stGuideSteps(st){const has=sec=>ROWS.some(r=>r.sec===sec&&r.type!=='slide'&&st.p[r.id]&&st.p[r.id].some(v=>v));
  return[{ok:has('drums'),t:stMob()?LL('<b>Rummut:</b> Nuotit › Rummut › ”Valmis kuvio” (esim. Perus-psy). Potku joka neljäs askel on psykedeelin syke.','<b>Drums:</b> Notes › Drums › “Ready pattern” (e.g. Basic psy). A kick every fourth step is the heartbeat of psytrance.'):LL('<b>Rummut:</b> valitse ”Nuottipaketit” › Rummut (esim. Perus-psy). Potku joka neljäs askel on psykedeelin syke.','<b>Drums:</b> pick a note pack under Drums (e.g. Basic psy). A kick every fourth step is the heartbeat of psytrance.')},
   {ok:has('bass'),t:LL('<b>Basso:</b> valitse Basso-paketti (esim. Rullaava). Sen pitää soida potkujen välissä.','<b>Bass:</b> pick a bass pack (e.g. Rolling). It should play between the kicks.')},
   {ok:has('lead'),t:LL('<b>Liidi:</b> valitse Liidi-paketti tai maalaa itse muutama nuotti. Vähemmän on enemmän, jätä tilaa hengittää.','<b>Lead:</b> pick a lead pack or paint a few notes yourself. Less is more, leave room to breathe.')},
-  {ok:st.arr.length>=3||!barEmpty(st.p,16),t:LL('<b>Rakenne:</b> tee toinen tahti (B) tai paina ”🪄 Ehdota rakenne” '+(stMob()?'Rakenne-välilehdellä':'Sovitus-laatikossa')+': introsta droppiin.','<b>Structure:</b> make a second bar (B) or press "🪄 Suggest structure" '+(stMob()?'on the Structure tab':'in the Arrangement box')+': intro to drop.')}]}
+  {ok:st.arr.length>=3||!barEmpty(st.p,16),t:LL('<b>Rakenne:</b> lisää biisiin osia ＋-napista ja valitse, mitkä kanavat missäkin osassa soivat.','<b>Structure:</b> add sections with the ＋ button and choose which channels play in each.')}]}
 function stGuideBox(){try{if(typeof S!=='object'||!S||(S.tracks||[]).length>=3)return'';const st=stNorm(ST),A=stGuideSteps(st);let nx=-1;A.forEach((x,i)=>{if(!x.ok&&nx<0)nx=i});
  return'<div class="st-box st-guide"><b>'+LL('🧭 Aloittelijan opas','🧭 Beginner guide')+'</b> <small>'+LL('– häviää kolmen julkaistun biisin jälkeen. Oikotie: ”🎼 Tyylipohja”-valikko tekee valmiin pohjan.','– disappears after three released tracks. Shortcut: the "🎼 Style template" menu builds a ready base.')+'</small><ol>'+A.map((x,i)=>'<li class="'+(x.ok?'ok':i===nx?'nx':'')+'">'+x.t+'</li>').join('')+'</ol><small>'+(nx<0?LL('Kaikki valmista: kuuntele ▶ ja julkaise 🚀, kun tuottajakorva antaa vähintään 3 tähteä.','All set: listen ▶ and release 🚀 once the producer\'s ear gives at least 3 stars.'):LL('Seuraava askel on lihavoitu. Jokaisen soittimen nimeä napauttamalla kuulet äänen.','The next step is in bold. Tap any row name to hear its sound.'))+'</small></div>'}catch(e){return''}}
 function stVizNames(){return[LL('Spektri','Spectrum'),LL('Oskilloskooppi','Oscilloscope'),LL('Revontulet','Aurora'),LL('Kehät','Rings')]}
@@ -1813,7 +1961,7 @@ const stSfx=(n,v)=>{try{if(typeof sfx==='function')sfx(n,v)}catch(e){}};
 const ST_MST={
  bal:{n:LL('Tasapainoinen','Balanced'),d:LL('Ei yllätyksiä: ei bonusta eikä sakkoa. Turvallinen valinta.','No surprises: no bonus, no penalty. The safe choice.'),gain:1,th:-12,ratio:6,gm:1},
  loud:{n:LL('Kova (loudness)','Loud (loudness)'),d:LL('Puristettu seinä: kovempi, ja fanit sekä radio tykkäävät (+10 % faneja). Mutta jos miksaus on puuroa, puuro vain kovenee: laatu laskee. Toimii, kun miksaus on kunnossa.','A squashed wall: louder, and fans and radio love it (+10 % fans). But if the mix is mush, the mush just gets louder and quality drops. Works when the mix is clean.'),gain:1.75,th:-24,ratio:14,gm:1.1}, // K18: tasonkorotus kompressorin vaimennuksen verran (ennen kova soi hiljempaa kuin tasapainoinen); masterin limitteri pitää huiput
- dyn:{n:LL('Hengittävä (dynamiikka)','Breathing (dynamics)'),d:LL('Iskut saavat tilaa ja rakenne kuuluu: kriitikot arvostavat, jos sovituksessa on oikeaa kontrastia. Hiljaisempi ja vähemmän faneja (−6 %).','Hits get room and the structure shows: critics appreciate it if the arrangement has real contrast. Quieter and fewer fans (−6 %).'),gain:.95,th:-6,ratio:2.5,gm:.94}};
+ dyn:{n:LL('Hengittävä (dynamiikka)','Breathing (dynamics)'),d:LL('Iskut saavat tilaa ja rakenne kuuluu: kriitikot arvostavat, jos osien välillä on oikeaa kontrastia. Hiljaisempi ja vähemmän faneja (−6 %).','Hits get room and the structure shows: critics appreciate it if there is real contrast between the sections. Quieter and fewer fans (−6 %).'),gain:.95,th:-6,ratio:2.5,gm:.94}};
 for(const k in ST_MST)ST_MST[k].id=k;
 function stMstD(st,parts){try{const m=st&&ST_MST[st.mst];if(!m||m.id==='bal')return 0;const f=id=>{const x=(parts||[]).find(p=>p.id===id);return x&&x.max?x.v/x.max:0},mx=f('mix'),ar=f('arr');
  if(m.id==='loud')return mx>=.7?Math.min(1.8,.5+(mx-.7)*5):-Math.min(3.5,(.7-mx)*8);
@@ -1861,7 +2009,7 @@ function stStoryHTML(t){const s=stStoryClean(t&&t.story);return s?'<i>”'+esc(s
 function stNoteCount(st){let n=0;try{const p=st&&st.p||{};for(const k in p){if(k==='acc')continue;const a=p[k];if(Array.isArray(a))for(let i=0;i<a.length;i++)if(a[i]===1||a[i]===true)n++}}catch(e){}return n}
 // ---------- Luonnoksen tallennus: keskeneräinen biisi säilyy sivun uudelleenlatauksen yli (S.stDraft) ----------
 let stDraftFor=null,stDraftTimer=0;
-const ST_DKEYS=['p','arr','arrO','snd','swp','sv','pmp','bpm','w','sw','key','sc','mood','odd','name','ded','bar','loop','tab','mst','smp','story'];
+const ST_DKEYS=['p','arr','arrO','arrV','slot','jat','apu','snd','swp','sv','pmp','bpm','w','sw','key','sc','mood','odd','name','ded','bar','loop','tab','mst','smp','story'];
 const stDraftEmpty=st=>!st||(stNoteCount(st)<1&&(!st.arr||st.arr.length<2)&&!st.story);
 function stDraftSoon(){if(stDraftTimer||typeof setTimeout!=='function')return;stDraftTimer=setTimeout(()=>{stDraftTimer=0;stDraftSave()},1500)}
 function stDraftSave(){try{if(typeof S!=='object'||!S)return false;
@@ -2089,5 +2237,34 @@ body.mob .st-m .stg,body.mob.mb-land .st-m .stg{grid-template-columns:78px repea
 body.mob .st-m .stg .st-ph,body.mob .st-m .stg .st-phl{display:none}body.mob .st-m .st-gw{border:0;overflow:visible}
 body.mob .st-m .stg{--mch:clamp(36px,calc((100dvh - 128px - env(safe-area-inset-bottom))/var(--n,6) - 2px),54px)}
 body.mob .st-m .stg .cell{height:var(--mch)!important;border-radius:6px}body.mob .st-m .stg .lbl:not(.st-phl){min-height:var(--mch);padding:0 4px;background:#1d1640;border-radius:6px;font-size:12.5px;color:#e9e4ff}
-body.mob .st-m .st-t-b,body.mob .st-m .st-t-s,body.mob .st-m .st-t-r,body.mob .st-m .st-t-a{padding:0 4px 8px}body.mob .st-m .st-viz{height:64px}body.mob .st-m .st-room,body.mob .st-m .st-h2{display:none}body.mob .st-m .st-slot{width:150px}body.mob .st-m .st-arr>button{padding:0 14px}
-body.mob .st-m .st-t-b .row,body.mob .st-m .st-t-s .row{gap:8px}`);
+body.mob .st-m .st-t-b,body.mob .st-m .st-t-s,body.mob .st-m .st-t-r,body.mob .st-m .st-t-a{padding:0 4px 8px}body.mob .st-m .st-viz{height:64px}body.mob .st-m .st-room,body.mob .st-m .st-h2{display:none}
+body.mob .st-m .st-t-b .row,body.mob .st-m .st-t-s .row{gap:8px}
+.p0{--pc:#9dff6e}.p1{--pc:#62c8ff}.p2{--pc:#d08bff}.p3{--pc:#ffbf4d}.p4{--pc:#ff8f8f}.p5{--pc:#6fe5cf}.p6{--pc:#ffe66b}.p7{--pc:#c3bdff}
+.st-dr,.st-mrivi{display:flex;gap:5px;align-items:stretch;margin:2px 0 4px;min-width:0}.st-nauha{display:flex;gap:5px;flex:1 1 auto;min-width:0}.st-nl{position:relative;display:flex;gap:4px;flex:0 1 auto;min-width:0;overflow-x:auto;scrollbar-width:none;overscroll-behavior-x:contain}.st-nl::-webkit-scrollbar{display:none}
+.st-sm .st-nk{flex:0 0 auto;width:78px;padding:2px 4px;line-height:1.15;font-size:12.5px;font-weight:700;text-align:center}.st-nk small{display:block;font-weight:400;font-size:10.5px;opacity:.75}
+.st-slot{display:flex;flex:0 0 auto;border-radius:9px;border:1px solid color-mix(in srgb,var(--pc) 45%,#2a2150);background:color-mix(in srgb,var(--pc) 15%,#1a1338);overflow:hidden}
+.st-sm .st-slot button{border:0;border-radius:0;background:none;box-shadow:none;margin:0;color:#efeaff;padding:3px 8px;min-width:58px;min-height:44px;display:grid;grid-template-columns:auto 1fr;grid-template-rows:auto auto;align-content:center;gap:0 6px;text-align:left;line-height:1.15}
+.st-slot b,.st-nu b,.st-nx b{font-size:15px;color:var(--pc,#efeaff)}.st-sm .st-slot span,.st-nu span,.st-nx span{grid-column:1/-1;font-size:11px;white-space:nowrap}.st-slot.sama{border-color:var(--pc)}
+.st-slot.sel{border-color:var(--pc);background:color-mix(in srgb,var(--pc) 42%,#1a1338);box-shadow:inset 0 0 0 1px var(--pc)}.st-slot.now{outline:2px solid #fff;outline-offset:-2px}.st-sm .st-slot .st-ne{display:flex;align-items:center;justify-content:center;min-width:44px;padding:0;font-size:18px;border-left:1px solid color-mix(in srgb,var(--pc) 45%,transparent)}
+.st-pi2{display:flex;flex-wrap:wrap;gap:2px;align-items:center;font-style:normal;font-size:10px;color:var(--dim)}.st-pi2 u{width:5px;height:5px;border-radius:50%;background:var(--gc,#fff);text-decoration:none}.st-pi2 u.x{background:none;box-shadow:inset 0 0 0 1px #6f679a}
+.st-pi2 .g-drums{--gc:var(--g)}.st-pi2 .g-bass{--gc:var(--b)}.st-pi2 .g-lead{--gc:var(--p)}.st-pi2 .g-acid{--gc:#b6ff3a}.st-pi2 .g-pad{--gc:#6ad7c9}.st-pi2 .g-fx{--gc:#ff8a5c}.st-pi2 .g-perc{--gc:#ffd84a}
+.st-sm .st-nu,.st-sm .st-nx{flex:0 0 auto;display:grid;align-content:center;justify-items:center;min-width:48px;min-height:44px;padding:2px 7px;line-height:1.1}.st-sm .st-nx{border-style:dashed;border-color:var(--pc);opacity:.75}.st-sm .st-nx.sel{opacity:1}
+.st-nb{position:relative;padding-right:52px}.st-sm .st-nb .st-nz{position:absolute;right:4px;top:4px;min-width:44px;min-height:44px;padding:0}.st-nrv{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:6px 0}.st-nrv>.st-dim{flex:0 0 74px}.st-sm .st-nrv button{min-height:44px;padding:4px 11px;text-align:center}.st-sm .st-nb .st-nz{text-align:center}
+.st-sm .st-nrv .sel{border-color:var(--pc,var(--g));box-shadow:inset 0 0 0 1px var(--pc,var(--g))}.st-sm .st-nt{display:inline-flex;flex-direction:column;align-items:center;justify-content:center;gap:3px}.st-nd{display:block}.st-nm{display:flex;flex-wrap:wrap;gap:3px;flex:1 1 200px}
+.st-nm span{border-radius:6px;padding:3px 7px;font-size:12px;background:color-mix(in srgb,var(--pc) 20%,#1a1338);border:1px solid color-mix(in srgb,var(--pc) 45%,#2a2150)}.st-nm b{color:var(--pc)}.st-nm .now{outline:2px solid #fff}
+.g-kick{--gc:#ff6f91}.st-rw .g-drums,.st-nm .g-drums{--gc:var(--g)}.st-rw .g-bass,.st-nm .g-bass{--gc:var(--b)}.st-rw .g-lead,.st-nm .g-lead{--gc:var(--p)}.st-rw .g-acid,.st-nm .g-acid{--gc:#b6ff3a}.st-rw .g-pad,.st-nm .g-pad{--gc:#6ad7c9}.st-rw .g-fx,.st-nm .g-fx{--gc:#ff8a5c}.st-rw .g-perc,.st-nm .g-perc{--gc:#ffd84a}
+.st-rw{overflow-x:auto;overscroll-behavior-x:contain;margin:6px 0 4px;scrollbar-width:thin}.st-rg{display:grid;grid-template-columns:96px repeat(var(--n),minmax(46px,76px)) 48px;gap:4px;width:max-content;min-width:100%;max-width:100%;align-items:stretch}.st-rg>i{display:block}
+.st-sm .st-rh{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;min-height:44px;padding:2px;line-height:1.1;border:1px solid color-mix(in srgb,var(--pc) 45%,#2a2150);background:color-mix(in srgb,var(--pc) 15%,#1a1338)}.st-rh small{font-size:10.5px;opacity:.75;color:#efeaff}.st-rh b{font-size:16px;color:var(--pc)}.st-sm .st-rh.sel{border-color:var(--pc);background:color-mix(in srgb,var(--pc) 42%,#1a1338);box-shadow:inset 0 0 0 1px var(--pc)}.st-rh.now{outline:2px solid #fff;outline-offset:-2px}
+.st-rl,.st-sm .st-rk{position:sticky;left:0;z-index:2}.st-rl{display:flex;align-items:center;padding:0 8px;font-size:13px;color:#efeaff;background:#1d1640;border-radius:7px;border-left:5px solid var(--gc)}.st-sm .st-rk{width:auto;min-height:44px}
+.st-sm .st-rc{min-height:var(--rh,40px);min-width:0;padding:0;border-radius:8px;border:1px solid color-mix(in srgb,var(--gc) 55%,#1a1338);background:#120d26;box-shadow:none;position:relative}.st-sm .st-rc.on{background:linear-gradient(180deg,color-mix(in srgb,var(--gc) 88%,#fff),var(--gc));box-shadow:0 0 9px color-mix(in srgb,var(--gc) 45%,transparent)}.st-sm .st-rc.sel{outline:1px solid #ffffff59;outline-offset:1px}
+.st-sm .st-rc.ei{border:1px dashed #3a2f6b;background:none;cursor:default}.st-rc.ei::after{content:"";position:absolute;inset:0;margin:auto;width:5px;height:5px;border-radius:50%;background:#6f679a}
+.st-nm span{display:inline-grid;gap:2px;justify-items:center;min-width:26px}.st-nm u{display:block;width:20px;height:4px;border-radius:2px;background:var(--gc);text-decoration:none}.st-nm u.x{background:none;box-shadow:inset 0 0 0 1px #6f679a}.st-nm u.ei{background:#ffffff14}
+.st-nv{margin:4px 0 8px;font-size:13px;line-height:1.45;color:#ffd98a}.st-apu{margin:6px 0;padding:6px 9px;border-radius:8px;border:1px solid #ffbf4d66;background:#ffbf4d14;font-size:12.5px;line-height:1.4}.st-apu b{color:#ffbf4d}
+.st-ky{position:fixed;inset:0;z-index:70;display:grid;place-items:center;padding:12px;background:#070412b8}.st-ky>div{width:min(440px,100%);max-height:calc(100dvh - 24px);overflow:auto;box-sizing:border-box;padding:16px 18px;border-radius:14px;border:1px solid #7dff6a8c;background:linear-gradient(180deg,#281e52,#110c24);box-shadow:0 12px 40px #000c}.st-ky b{font-size:17px;color:var(--g)}.st-ky p{margin:8px 0 12px;font-size:14.5px;line-height:1.5}.st-sm .st-ky button{min-height:44px;padding:8px 14px;font-size:14px}
+#st-op{position:fixed;left:50%;transform:translateX(-50%);z-index:65;box-sizing:border-box;width:min(560px,calc(100vw - 24px));display:grid;grid-template-columns:auto 1fr auto;gap:4px 12px;align-items:center;padding:8px 10px 8px 14px;border-radius:14px;border:1px solid #f6cb64;background:#1b1338f5;box-shadow:0 8px 28px #000c;color:#efeaff}#st-op.al{bottom:max(10px,env(safe-area-inset-bottom))}#st-op.yl{top:max(58px,env(safe-area-inset-top))}
+#st-op .st-oh{color:#f6cb64;font-size:15px;white-space:nowrap}#st-op p{margin:0;font-size:14px;line-height:1.4}#st-op p b{color:#fff}#st-op div{display:flex;gap:8px}#st-op button{min-height:44px;padding:6px 12px;font-size:13px;border-radius:10px}
+#st-op.iso{top:50%;bottom:auto;transform:translate(-50%,-50%);width:min(430px,calc(100vw - 24px));grid-template-columns:1fr;gap:8px;padding:16px 18px;box-shadow:0 0 0 200vmax #070412a6}#st-op.iso .st-oh{font-size:18px}#st-op.iso p{font-size:15px}#st-op.iso button{flex:1;font-size:15px}
+.st-op-k{outline:3px solid #f6cb64!important;outline-offset:1px;position:relative;z-index:3;animation:st-opv 1.1s ease-in-out infinite}@keyframes st-opv{50%{outline-color:#fff6d8;box-shadow:0 0 16px 3px #f6cb64cc}}@media (prefers-reduced-motion:reduce){.st-op-k{animation:none}}
+@media (max-width:520px){#st-op:not(.iso){grid-template-columns:auto 1fr}#st-op:not(.iso) p{grid-column:1/-1;grid-row:2}#st-op:not(.iso) div{justify-self:end}}
+body.mob .st-m .st-rg{grid-template-columns:88px repeat(var(--n),minmax(46px,1fr)) 48px;--rh:clamp(36px,calc((100dvh - 132px)/var(--k,6)),48px)}
+body.mob .st-m .st-mrivi .st-mpk{flex:0 0 auto;width:112px;font-size:12.5px;border-color:var(--g);border-radius:9px}body.mob .st-m .st-mrivi .st-mtk{flex:0 0 44px;padding:0;text-align:center}body.mob .st-m .st-nb{margin:2px 0 6px}`/*nimi*/);
