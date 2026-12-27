@@ -13,7 +13,7 @@ const JK_B64='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
 // jäädytetyt taulukot: koodin muoto ei saa muuttua, vaikka pelin rivit tai soundit lisääntyisivät (uudet lisätään aina loppuun)
 const JK_ROWS=['l7','l6','l5','l4','l3','l2','l1','l0','lsu','asl','a4','a3','a2','a1','a0','pd2','pd1','pd0','bsl','b3','b2','b1','b0','bl1','bl2','rise','vox','laugh','mosq','bird','zap','glit','cuk','smp','cow','shk','wood','tomh','toml','ohat','hat','clap','snare','kick','acc'];
 const JK_DRR=['kick','snare','clap','hat','ohat'],JK_G=['lead','bass','acid'],JK_WV=['sawtooth','square','triangle','sine'];
-const JK_SC=['frd','pen','hm','fry','mol','dor','hum','arab','hung','koko'],JK_SECT=['drop','intro','break','build','mini','outro'],JK_SWP=['off','up','dn','arc','wob'],JK_MST=['bal','loud','dyn'];
+const JK_SC=['frd','pen','hm','fry','mol','dor','hum','arab','hung','koko','blues'],JK_SECT=['drop','intro','break','build','mini','outro'],JK_SWP=['off','up','dn','arc','wob'],JK_MST=['bal','loud','dyn'];
 const JK_MOOD=['Aamusumu','Yömetsä'/*nimi*/,'Saunailta','Suonsilmä'/*nimi*/,'Avaruusmökki'/*nimi*/,'Juhannusyö'/*nimi*/,'Navettarave'];
 const JK_X=['','muuk','sirk','kuol','jaw','kant','twist','mohi','liek','poro','betk','olio','muukb','didg','kangas','dyyn','modem'];
 const JK_FIELDS=['p','arr','snd','swp','sv','pmp','bpm','w','sw','key','sc','mood','odd','name','mst','smp','story'];

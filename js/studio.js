@@ -19,7 +19,7 @@ function stSpOk(k){const s=typeof S==='object'&&S?S:{};
  if(/^col:/.test(k))return!!(stCollab&&stCollab.who===k.slice(4));return false}
 // kenttä-äänitykset (world.js: S.wo.rec = [id,…]) suojatusti
 function stRecList(){try{const a=typeof S==='object'&&S&&S.wo&&S.wo.rec;return Array.isArray(a)?a.filter(x=>typeof x==='string'&&ST_SMP&&ST_SMP[x]):[]}catch(e){return[]}}
-function stU(q){return q&&q.sp?stSpOk(q.sp):stUnl(q)} // sisäiset kutsut: erikoisavaukset (sp) eivät mene kaljan tilapäisavausten läpi
+function stU(q){return q&&q.as&&S&&S.stAs?true:q&&q.sp?stSpOk(q.sp):stUnl(q)} // sisäiset kutsut: erikoisavaukset (sp) eivät mene kaljan tilapäisavausten läpi
 function stUnl(q){if(!q)return true;if(q.sp)return stSpOk(q.sp);const s=typeof S==='object'&&S?S:{},g=s.gear||{},n=(s.tracks||[]).length;
  return(!q.synth||(g.synth|0)>=q.synth)&&(!q.mon||(g.mon|0)>=q.mon)&&(!q.fx||(g.fx|0)>=q.fx)&&(!q.tr||n>=q.tr)}
 // O.L.I.O.- ja Muuk 313 -viittaukset piiloon ennen Intian avautumista (soundi tunnistetaan vaatimuksesta)
@@ -60,8 +60,16 @@ const ST_SC={
  frd:{n:LL('Fryyginen dominantti','Phrygian dominant'),s:[0,1,4,5,7,8,10]},pen:{n:LL('Mollipentatoninen','Minor pentatonic'),s:[0,3,5,7,10]},
  hm:{n:LL('Harmoninen molli','Harmonic minor'),s:[0,2,3,5,7,8,11],req:{tr:1}},fry:{n:LL('Fryyginen','Phrygian'),s:[0,1,3,5,7,8,10],req:{tr:2}},
  mol:{n:LL('Luonnollinen molli','Natural minor'),s:[0,2,3,5,7,8,10],req:{tr:3}},dor:{n:LL('Doorinen','Dorian'),s:[0,2,3,5,7,9,10],req:{tr:4}},
- hum:{n:LL('Humppaduuri','Humppa major'),s:[0,2,4,5,7,9,11],req:{tr:5}},arab:{n:LL('Arabialainen (kaksoisharmoninen)','Arabic (double harmonic)'),s:[0,1,4,5,7,8,11]},
- hung:{n:LL('Unkarilainen molliasteikko','Hungarian minor scale'),s:[0,2,3,6,7,8,11]},koko:{n:LL('Kokosävel (avaruus)','Whole tone (space)'),s:[0,2,4,6,8,10],req:{tr:6}}};
+ hum:{n:LL('Humppaduuri','Humppa major'),s:[0,2,4,5,7,9,11],req:{tr:5}},arab:{n:LL('Arabialainen (kaksoisharmoninen)','Arabic (double harmonic)'),s:[0,1,4,5,7,8,11],req:{tr:7,as:1}}, // K108: arabialainen ja unkarilainen avautuvat muiden tapaan julkaisuista
+ hung:{n:LL('Unkarilainen molliasteikko','Hungarian minor scale'),s:[0,2,3,6,7,8,11],req:{tr:8,as:1}},koko:{n:LL('Kokosävel (leijuva)','Whole tone (floating)'),s:[0,2,4,6,8,10],req:{tr:6}},
+ blues:{n:LL('Blues','Blues'),s:[0,3,5,6,7,10],req:{tr:3}}};
+// K108: yksi rivi siitä, miltä asteikko tuntuu (näkyy valinnan alla)
+const ST_SCD={frd:LL('Itämainen ja tumma, psytrancen perusväri.','Eastern and dark, the basic colour of psytrance.'),pen:LL('Viisi ääntä, jotka sopivat aina yhteen. Helpoin alku.','Five notes that always fit together. The easiest start.'),
+ hm:LL('Haikea molli, jonka viimeinen ääni kiskoo kotiin.','A wistful minor whose last note pulls you home.'),fry:LL('Synkkä ja painava: toinen ääni hiertää pohjanuottia vasten.','Dark and heavy: the second note grinds against the root.'),
+ mol:LL('Tuttu, kaihoisa molli.','The familiar, longing minor.'),dor:LL('Molli, johon paistaa vähän valoa.','A minor with a little light shining in.'),hum:LL('Iloinen duuri kuin lavatansseissa.','A cheerful major, like a summer dance pavilion.'),
+ arab:LL('Kaksi isoa hyppyä ja paljon jännitettä.','Two big leaps and plenty of tension.'),hung:LL('Dramaattinen molli, jossa yksi ääni on aina vähän vinossa.','A dramatic minor with one note always slightly askew.'),
+ koko:LL('Kuusi ääntä yhtä kaukana toisistaan: leijuu, eikä koti tunnu missään.','Six evenly spaced notes: it floats, and nowhere feels like home.'),
+ blues:LL('Viisi varmaa ääntä ja yksi sininen nuotti, joka tuo mukaan svengin ja murheen.','Five safe notes and one blue note that brings in the swing and the sorrow.')};
 const ST_KEYS=['E','F','F#','G','G#','A','A#',LL('H','B'),'C','C#','D','D#']; // suomalainen H = englantilainen B
 const ST_SECT={
  drop:{n:LL('Droppi','Drop'),d:LL('kaikki soi','everything plays'),off:{}},
@@ -613,9 +621,9 @@ function stFill(){stNorm(ST);stSnap();if(stUusiT())stJatka('',1);const o=ST.bar*
 const ST_TPL={
  suomi:{n:LL('Suomisaundi-perus','Suomisaundi basics'),d:LL('Rullaava basso, napakka riffi, tarpeeksi outoa. Hyvä ensimmäinen pohja.','Rolling bass, a tight riff, weird enough. A good first template.'),bpm:148,sc:['frd'],key:0,w:62,sw:6,
   bars:[{drums:1,bass:0,lead:0},{drums:2,bass:2,lead:[3,0],perc:0,fx:1},{drums:[7,1],bass:[6,2],lead:[7,5],acid:[0],perc:2}],snd:{lead:[0],bass:[0]},swp:['up','arc','wob','up']},
- goa:{n:LL('Aamuliuku','Morning glide'),d:LL('Arabialaista sävyä, liukuva happo ja leijuva padi.','Arabic flavour, a sliding acid line and a floating pad.'),bpm:145,sc:['arab','frd'],key:5,w:58,sw:0,
+ goa:{n:LL('Aamuliuku','Morning glide'),d:LL('Itämaista sävyä, liukuva happo ja leijuva padi.','Eastern flavour, a sliding acid line and a floating pad.'),bpm:145,sc:['arab','frd'],key:5,w:58,sw:0,
   bars:[{drums:1,bass:3,lead:11,acid:0,pad:[0]},{drums:11,bass:1,lead:[3,0],acid:[1,0],fx:3,pad:[1]},{drums:[12,0],bass:[6,3],lead:[9,3],acid:[5,1],perc:6}],snd:{lead:[3,2,0],bass:[2,0],acid:[0]},swp:['arc','up','arc','up']},
- psy:{n:LL('Yöpsy','Night psy'),d:LL('Synkkä, nopea ja tiheä: unkarilainen asteikko, jyystävä basso.','Dark, fast and dense: Hungarian scale, grinding bass.'),bpm:152,sc:['hung','hm','frd'],key:2,w:68,sw:0,
+ psy:{n:LL('Yöpsy','Night psy'),d:LL('Synkkä, nopea ja tiheä: kireä asteikko, jyystävä basso.','Dark, fast and dense: a tense scale, grinding bass.'),bpm:152,sc:['hung','hm','frd'],key:2,w:68,sw:0,
   bars:[{drums:5,bass:1,lead:[10,3]},{drums:[11,5],bass:[7,4,0],lead:[7,0],acid:[3,0],fx:0},{drums:[8,2],bass:[7,1],lead:[9,3],acid:[3,0],perc:[2,1]}],snd:{lead:[4,3,0],bass:[4,2,0],acid:[2,0]},swp:['wob','up','dn','wob']},
  humppa:{n:LL('Humppatrance','Humppa trance'),d:LL('Humppakomppi ja iloinen riffi. Fanit hymyilevät, kriitikot hämmentyvät.','Humppa beat and a cheerful riff. Fans smile, critics get confused.'),bpm:143,sc:['hum','pen'],key:8,w:72,sw:14,
   bars:[{drums:3,bass:4,lead:1},{drums:3,bass:9,lead:[8,5,1],perc:4,fx:4}],snd:{lead:[1],bass:[1]},swp:['off','arc','off','arc']},
@@ -687,7 +695,7 @@ function stBassSc(m,t){
   if(m.clash>1)t.push(LL('Basso ja potku samalla askeleella puuroutuvat.','Bass and kick on the same step turn to mush.'));
   if(m.bp<2&&m.bn)t.push(LL('Kokeile bassoon toistakin säveltä.','Try another note in the bass, too.'));
   if(m.beats<2&&m.bn)t.push(LL('Basso toistaa samaa iskua neljästi – varioi yhtä iskua.','The bass repeats the same beat four times – vary one of them.'));
-  if(m.bn&&m.root/m.bn<.4)t.push(LL('Basso harhailee: pidä pohjasävel (Basso 1) pääosassa.','The bass wanders: keep the root note (Bass 1) in the lead role.'))}
+  if(m.bn&&m.root/m.bn<.4)t.push(LL('Basso harhailee: palaa useammin pohjanuottiin, kullanväriselle riville.','The bass wanders: come back to the root note more often, the golden row.'))}
  return st01(s)}
 function stMelSc(m,t){
  const L=m.L.n?m.L:m.A,k=m.L.n?1:.7,n=L.n;let s=0;
@@ -732,9 +740,12 @@ const stApuH=ap=>ap&&ap.n?'<div class="st-apu">🤖 '+LL('Koneen apu vie ','Mach
 function scoreTrack(st){
  const V=stView(st),p=V.p,A=V.arr,n=A.length,w=(st.w==null?55:+st.w)/100,bpm=+st.bpm||148,I=stInfo(st),T={groove:[],bass:[],mel:[],weird:[],arr:[],mix:[]};
  const offOf=a=>stOff(a),mc={},M=A.map(a=>{const k=stOsaAvain(a);return mc[k]||(mc[k]=stBarM(p,a.b*16,offOf(a)))});
- const avg=(fn,grp,tips)=>{let s=0,k=0;A.forEach((a,i)=>{if(offOf(a)[grp])return;s+=fn(M[i],k?null:tips);k++});return k?s/k:-1};
+ // K108: vinkit tulevat osasta, jossa soi täysillä (ennen ensimmäisestä osasta, jolloin täyttö sai neuvoja, jotka eivät koskeneet biisiä). Rumpurulla nousussa on täyttö eikä pilaa groovea.
+ const TY=stTyypit(p,A),avg=(fn,grp,tips,taytto)=>{const J=A.map((a,i)=>i).filter(i=>!offOf(A[i])[grp]);if(!J.length)return -1;const D=J.filter(i=>TY[i]==='drop'),t0=D.length?D[0]:J[0],v=J.map(i=>fn(M[i],i===t0?tips:null));
+  if(taytto&&D.length){const d=J.reduce((s,i,x)=>TY[i]==='drop'?s+v[x]:s,0)/D.length;J.forEach((i,x)=>{const m=M[i];if(TY[i]!=='drop'&&m.fill&&(m.sn>8||m.exK>3))v[x]=Math.max(v[x],d)})}
+  return v.reduce((s,x)=>s+x,0)/J.length};
  const sum=f=>M.reduce((a,m)=>a+f(m),0),used=[...new Set(A.map(a=>a.b))];
- let gr=avg(stGroove,'kick',T.groove),ba=avg(stBassSc,'bass',T.bass),me=avg(stMelSc,'lead',T.mel);
+ let gr=avg(stGroove,'kick',T.groove,1),ba=avg(stBassSc,'bass',T.bass),me=avg(stMelSc,'lead',T.mel);
  if(gr<0){gr=0;T.groove.push(LL('Yhdessäkään osassa ei soi potku – avaa se rakenteessa ainakin yhteen osaan.','No kick plays in any section – switch it on for at least one section in the structure.'))}
  if(ba<0){ba=0;T.bass.push(LL('Yhdessäkään osassa ei soi basso – avaa se rakenteessa ainakin yhteen osaan.','No bass plays in any section – switch it on for at least one section in the structure.'))}
  if(me<0){me=0;T.mel.push(LL('Liidi on kiinni joka osassa – anna sen soida edes yhdessä.','The lead is off in every section – let it play in at least one.'))}
@@ -761,7 +772,7 @@ function scoreTrack(st){
  if(spice<2)T.weird.push(LL('Mausta: toinen asteikko tai soundi, hitunen swingiä tai eri sävellaji tekee biisistä oman.','Add spice: another scale or sound, a touch of swing or a different key makes the track your own.'));
  // sovitus
  let minD=99;for(let x=0;x<used.length;x++)for(let y=x+1;y<used.length;y++)minD=Math.min(minD,stDiff(p,used[x],used[y]));
- const patVar=used.length<2?0:(used.length>=3?1:.7)*Math.min(1,minD/6),TY=stTyypit(p,A),types=new Set(TY),secVar=types.size>=3?1:types.size===2?.6:0;
+ const patVar=used.length<2?0:(used.length>=3?1:.7)*Math.min(1,minD/6),types=new Set(TY),secVar=types.size>=3?1:types.size===2?.6:0;
  let tens=0,run=1,maxRun=1,empty=0,drops=0;
  A.forEach((a,i)=>{const o=offOf(a);if(!o.kick&&!o.bass)drops++;if(!M[i].vo)empty++;
   if(i){const b=A[i-1];if(TY[i]==='drop'&&/^(build|break|intro)$/.test(TY[i-1]))tens=1;run=stOsaAvain(a)===stOsaAvain(b)?run+1:1;maxRun=Math.max(maxRun,run)}});
@@ -783,7 +794,7 @@ function scoreTrack(st){
  const crowd=sum(m=>m.crowd)/n/16,clash=sum(m=>m.clash)/n,sn=I.snd,hasLow=sum(m=>m.four)>0&&sum(m=>m.bn)>0,hasMid=sum(m=>m.L.n+m.A.n+m.pad)>0,hasHi=sum(m=>m.hi)>0;
  const echo=sn.lead.dly+(acidOn?sn.acid.dly:0),harsh=(sn.lead.res>.9||acidOn&&sn.acid.res>.93)&&accN>4,boomy=sn.bass.cut>.85;
  const mx=(.3*(1-Math.min(1,crowd*2.5))+.2*Math.max(0,1-Math.min(1,clash/3)-(boomy?.3:0))+.2*((hasLow?1:0)+(hasMid?1:0)+(hasHi?1:0))/3
-  +.15*Math.max(0,1-Math.max(0,142-bpm,bpm-154)/8)+.15*Math.max(0,1-Math.max(0,echo-1.1)*2-(harsh?.5:0)))*Math.min(1,vo/1.6)*(1-.6*Math.min(1,crowd*2.5));
+  +.15*Math.max(0,1-Math.max(0,142-bpm,bpm-154)/16)+.15*Math.max(0,1-Math.max(0,echo-1.1)*2-(harsh?.5:0)))*Math.min(1,vo/1.6)*(1-.6*st01((crowd-.3)/.4)); // K108: ruuhka vie ensin vain oman osansa; koko miksaus kärsii vasta, kun yli kolmannes askelista on täynnä
  if(crowd>.12)T.mix.push(LL('Puuroa! Liian monta ääntä samalla askeleella – karsi päällekkäisyyksiä.','Mush! Too many sounds on the same step – trim the overlaps.'));
  if(vo<1.6)T.mix.push(LL('Miksaus on ohut – biisissä soi vielä liian vähän.','The mix is thin – too little is playing in the track.'));
  if(clash>1)T.mix.push(LL('Potku ja basso tappelevat samasta tilasta.','The kick and bass are fighting over the same space.'));
@@ -1112,6 +1123,8 @@ function demoTrack(){const p=emptyPat(32),put=(o,off)=>{for(const k in o)for(let
  p.zap[22]=1;p.bird[3]=1;return{p,bpm:147,w:60}}
 
 // ================= Julkaisu =================
+// K108: S.stAs = 1: peli on alkanut ennen lukitusta, joten arabialainen ja unkarilainen asteikko pysyvät auki
+on('load',s=>{if(s&&s.stAs==null)s.stAs=(s.tracks||[]).length||s.week>1?1:0});
 function stUnlNames(){const a=[];
  ST_GRP.forEach(G=>{if(G.req&&stU(G.req))a.push(G.n)});ROWS.forEach(r=>{if(r.req&&stSecOk(r.sec)&&stU(r.req))a.push(r.name)});
  for(const k in ST_SC)if(ST_SC[k].req&&stU(ST_SC[k].req))a.push(LL('asteikko ','scale ')+ST_SC[k].n);
@@ -1290,8 +1303,11 @@ stCss+='.st-mm{flex:1 0 100%;display:grid;grid-template-columns:auto 1fr;gap:2px
  '.st-mt{display:block;height:6px;background:#000;border-radius:3px;overflow:hidden}.st-mt i{display:block;height:100%}.st-mc.weak{color:var(--r)}.st-mc.weak b{text-decoration:underline}.st-mc.weak .st-mt{outline:1px solid var(--r)}'+
  '.st-mn{grid-column:1/-1;font-size:11px;line-height:13px;color:var(--txt);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.st-mm.open .st-mn{display:block;-webkit-line-clamp:unset}'+
  'body.mob .st-mn{display:block;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}body.mob .st-mm.open .st-mn{white-space:normal}body.mob.mb-land .st-mm:not(.open) .st-mn{display:none}body.mob .st-mm{padding:2px 6px}';
+stCss+='.stg .lbl .st-juu{color:#f6cb64;font-weight:700}.st-sav{align-items:center;gap:6px 12px}.st-sav .st-dim b{color:#f6cb64}body:not(.mob) .st-sav select[data-sav="s"]{max-width:250px}.st-sav .st-dim{min-width:0}body.mob .st-sav{scroll-margin-top:62px}body.mob .st-sav .st-dim{flex:1 1 100%}';
 addCss(stCss);
 const stOpt=(v,t,sel,dis)=>'<option value="'+v+'"'+(sel?' selected':'')+(dis?' disabled':'')+'>'+(dis?'🔒 ':'')+t+'</option>';
+const stScN=k=>ST_SC[k].n+' · '+ST_SC[k].s.length+'/12',stScL=()=>Object.keys(ST_SC).sort((a,b)=>(ST_SC[a].req?.tr||0)-(ST_SC[b].req?.tr||0)); // asteikon nimi ja äänten määrä, lista avautumisjärjestyksessä
+const stJuuri=(r,I)=>{const v=r.type==='lead'?I.ls[r.n]:r.type==='bass'?I.bs[r.n]:r.type==='acid'?I.as[r.n]:null;return v!=null&&(v-I.k)%12===0}; // K108: pohjanuotin rivi on kullanvärinen
 function stRowName(r,I){return r.type==='lead'?'L'+(r.n+1)+' '+stNote(I.ls[r.n]):r.type==='bass'?(r.n>3?'B↓'+(r.n-3):'B'+(r.n+1))+' '+stNote(I.bs[r.n]):r.type==='acid'?LL('H','A')+(r.n+1)+' '+stNote(I.as[r.n]):r.name}
 // K91: puhelimessa studio on viitenä välilehtenä (nuotit, soundit, rakenne, biisi, arvio), ja ruudukossa on yksi soitinryhmä kerrallaan. Vaakanäytölle mahtuu silloin koko soitin.
 let stMTab='n',stMGrp='drums';
@@ -1326,8 +1342,8 @@ function renderStudio(){
    (G.id==='mix'?'':'<button class="st-ms m'+(gm?' on':'')+LL('" title="Mykistä ryhmä" onclick="stMSG(\'','" title="Mute group" onclick="stMSG(\'')+G.id+'\',\'mute\')">M</button><button class="st-ms s'+(gs?' on':'')+LL('" title="Soolo" onclick="stMSG(\'','" title="Solo" onclick="stMSG(\'')+G.id+'\',\'solo\')">S</button>')+'</div>';
   if(col)return;
   rows.forEach(r=>{if(!stU(r.req)){if(!mob)g+='<div class="lbl lock">🔒 '+r.name+LL(' – vaatii: ',' – requires: ')+stReq(r.req)+'</div>';return}
-   const rtA=stSpOk('dm')?stShA(st.p,r.id):null;
-   g+=LL('<div class="lbl g-'+G.id+'"><span class="st-rn r-'+r.id+'" title="Kuuntele ääni" onclick="stAudit(\'','<div class="lbl g-'+G.id+'"><span class="st-rn r-'+r.id+'" title="Listen to the sound" onclick="stAudit(\'')+r.id+'\')">'+stRowName(r,I)+'</span>'+
+   const rtA=stSpOk('dm')?stShA(st.p,r.id):null,jn=stJuuri(r,I)?' st-juu':'';
+   g+=LL('<div class="lbl g-'+G.id+'"><span class="st-rn'+jn+' r-'+r.id+'" title="Kuuntele ääni" onclick="stAudit(\'','<div class="lbl g-'+G.id+'"><span class="st-rn'+jn+' r-'+r.id+'" title="Listen to the sound" onclick="stAudit(\'')+r.id+'\')">'+stRowName(r,I)+'</span>'+
     (mob||G.id==='mix'?'':'<button class="st-ms m'+(st.mute[r.id]?' on':'')+LL('" title="Mykistä (vain kuuntelussa)" onclick="stMS(this,\'','" title="Mute (listening only)" onclick="stMS(this,\'')+r.id+'\',\'mute\')">M</button><button class="st-ms s'+(st.solo[r.id]?' on':'')+LL('" title="Soolo" onclick="stMS(this,\'','" title="Solo" onclick="stMS(this,\'')+r.id+'\',\'solo\')">S</button>')+'</div>';
    for(let i=0;i<16;i++)g+='<button class="cell '+r.type+(r.cls?' '+r.cls:'')+(i%4===0?' q':'')+(st.p[r.id][off+i]?' on':'')+'" data-r="'+r.id+'" data-g="'+G.id+'" data-i="'+i+'"'+(rtA&&(rtA[off+i]&7)?' data-sh="'+(rtA[off+i]&7)+'"':'')+'></button>'})});
  g+='</div></div>'+stSubBox(st);
@@ -1348,9 +1364,13 @@ function renderStudio(){
   '<select onchange="stKnob(\'wv\',this.value)">'+ST_WV.map(x=>stOpt(x[0],x[1],s.wv===x[0])).join('')+'</select>'+kn(LL('Suodin','Filter'),'cut')+kn(LL('Resonanssi','Resonance'),'res')+kn(LL('Häntä','Decay'),'dec')+
   (k==='bass'?'':stU({fx:1})?kn(LL('Kaiku','Echo'),'dly'):LL('<small>🔒 Kaiun säätö: ','<small>🔒 Echo control: ')+stReq({fx:1})+'</small>')+'<button onclick="stAudit(\''+(k==='lead'?'l3':k==='bass'?'b0':'a1')+LL('\')">🔊 Kokeile</button></div>','\')">🔊 Try it</button></div>')+
   laSwpRow(st)+'</div>';
+ // K108: pohjanuotti ja asteikko ovat koneella heti ruudukon yläpuolella (puhelimella Biisi-välilehdellä), koska kaikki muu rakentuu niiden päälle
+ const sav='<div class="row st-sav"><label>'+LL('Pohjanuotti ','Root note ')+'<select data-sav="k" onchange="stSetKey(this.value)">'+ST_KEYS.map((x,i)=>stOpt(i,x,st.key===i)).join('')+'</select></label>'+
+  '<label>'+LL('Asteikko ','Scale ')+'<select data-sav="s" onchange="stSetSc(this.value)">'+stScL().map(x=>stOpt(x,stScN(x)+(stU(ST_SC[x].req)?'':' ('+stReq(ST_SC[x].req)+')'),st.sc===x,!stU(ST_SC[x].req))).join('')+'</select></label>'+
+  '<span class="st-dim">'+LL(ST_SC[st.sc].s.length+' ääntä 12:sta: ',ST_SC[st.sc].s.length+' of 12 notes: ')+ST_SC[st.sc].s.map((x,i)=>i?stNote(x+st.key):'<b>'+stNote(st.key)+'</b>').join(' ')+' · '+ST_SCD[st.sc]+'</span></div>';
  // K106: ruudukko heti ylhäällä, harvemmin tarvittavat säädöt sen alla
  $('panel').innerHTML='<div class="panel st-sm'+(mob?' st-m st-m-'+stMTab:'')+'">'+mini+TB('b',stCollabBox())+
- (mob?'':TB('n',LL('<div class="row"><span class="st-dim">Nuottipaketit:</span>','<div class="row"><span class="st-dim">Note packs:</span>')+Object.keys(PRE).map(pk).join('')+'</div>'+
+ (mob?'':TB('n',sav+LL('<div class="row"><span class="st-dim">Nuottipaketit:</span>','<div class="row"><span class="st-dim">Note packs:</span>')+Object.keys(PRE).map(pk).join('')+'</div>'+
   '<div class="row">'+LL('<select onchange="stCopy(this.value)"><option value="">Kopioi →…</option>','<select onchange="stCopy(this.value)"><option value="">Copy →…</option>')+stBL().filter(b=>b!==st.bar).map(b=>stOpt(b,LL('tahtiin ','to bar ')+AB[b],0,!stU(ST_PATREQ[b]))).join('')+'</select>'+stJatN(st)+
   LL('<button onclick="stShift(-1)" title="Siirrä tahtia askel vasemmalle">◀</button><button onclick="stShift(1)" title="Siirrä tahtia askel oikealle">▶</button>','<button onclick="stShift(-1)" title="Shift the bar one step left">◀</button><button onclick="stShift(1)" title="Shift the bar one step right">▶</button>')+
   LL('<button onclick="clrBar()">Tyhjennä</button><button onclick="stFill()" title="Täyttö tahdin viimeiselle neljäsosalle (askeleet 13–16)">🥁 Täyttö</button><button onclick="stArvo(\'mut\')" title="Pieniä satunnaisia muutoksia">🧬 Mutatoi</button><button onclick="stArvo(\'arvo\')">🎲 Arvo tahti</button></div>','<button onclick="clrBar()">Clear</button><button onclick="stFill()" title="A fill for the last quarter of the bar (steps 13–16)">🥁 Fill</button><button onclick="stArvo(\'mut\')" title="Small random changes">🧬 Mutate</button><button onclick="stArvo(\'arvo\')">🎲 Random bar</button></div>')))+
@@ -1360,9 +1380,8 @@ function renderStudio(){
   LL('<button onclick="stInspire()" title="Arpoo tunnelman, asteikon, tempon ja soundit. Nuotteihin ei kosketa (Kumoa palauttaa).">💡 Inspiroidu</button>','<button onclick="stInspire()" title="Rolls a mood, scale, tempo and sounds. Your notes are not touched (Undo restores).">💡 Inspire me</button>')+
   LL('<select onchange="ST.mood=this.value" title="Tunnelma tallentuu biisiin"><option value="">Tunnelma…</option>','<select onchange="ST.mood=this.value" title="The mood is saved with the track"><option value="">Mood…</option>')+ST_MOOD.map(m=>stOpt(m,stMoodT(m),st.mood===m)).join('')+'</select>'+
   LL('<select onchange="ST.ded=this.value" title="Omista biisi jollekulle – hän huomaa sen"><option value="">Ei omistusta</option>','<select onchange="ST.ded=this.value" title="Dedicate the track to someone – they will notice"><option value="">No dedication</option>')+Object.keys(ST_DED).map(k=>stOpt(k,LL('💝 Omistettu ','💝 Dedicated to ')+ST_DED[k],st.ded===k)).join('')+'</select></div>'+(stInspMsg?'<div class="st-insp">'+stInspMsg+'</div>':'')+
- '<div class="row">'+sl(LL('Tempo','Tempo'),'bv',130,165,st.bpm,'ST.bpm=+this.value')+sl(LL('Outous','Weirdness'),'wv',0,100,st.w,'ST.w=+this.value')+sl(LL('Swing','Swing'),'swv',0,60,st.sw,'ST.sw=+this.value')+'</div>'+
- LL('<div class="row"><label>Sävellaji <select onchange="stSetKey(this.value)">','<div class="row"><label>Key <select onchange="stSetKey(this.value)">')+ST_KEYS.map((x,i)=>stOpt(i,x,st.key===i)).join('')+'</select></label>'+
-  LL('<label>Asteikko <select onchange="stSetSc(this.value)">','<label>Scale <select onchange="stSetSc(this.value)">')+Object.keys(ST_SC).map(x=>stOpt(x,ST_SC[x].n+(stU(ST_SC[x].req)?'':' ('+stReq(ST_SC[x].req)+')'),st.sc===x,!stU(ST_SC[x].req))).join('')+'</select></label></div>'+
+ '<div class="row">'+sl(LL('Tempo','Tempo'),'bv',Math.min(120,st.bpm),Math.max(190,st.bpm),st.bpm,'ST.bpm=+this.value')+sl(LL('Outous','Weirdness'),'wv',0,100,st.w,'ST.w=+this.value')+sl(LL('Swing','Swing'),'swv',0,60,st.sw,'ST.sw=+this.value')+'</div>'+
+ (mob?sav:'')+
  LL('<div class="row"><select class="st-tpl" onchange="stTplKysy(this.value)" title="Täyttää tahdit, tempon, asteikon, soundit ja rakenteen kerralla. Korvaa nykyiset tahdit (Kumoa palauttaa).">','<div class="row"><select class="st-tpl" onchange="stTplKysy(this.value)" title="Fills the bars, tempo, scale, sounds and structure in one go. Replaces your current bars (Undo restores them).">')+
   LL('<option value="">🎼 Tyylipohja (aloittelijalle)…</option>','<option value="">🎼 Style template (for beginners)…</option>')+Object.keys(ST_TPL).map(k=>stOpt(k,ST_TPL[k].n+' – '+ST_TPL[k].bpm+' BPM',0)).join('')+'</select></div>'+'<div class="st-jkp"></div>'+stToolsRow(st)+stK13Box(st))+
  TB('a',(mob?meter:'')+'<canvas id="stviz" class="st-viz" width="480" height="64" title="'+LL('Napauta: vaihda spektrin, oskilloskoopin, revontulien ja kehien välillä','Tap: switch between spectrum, oscilloscope, aurora and rings')+'" onclick="stVizMode=(stVizMode+1)%4;stVizNow()"></canvas>')+TB('a','<div id="sc"></div>')+TB('b',stRoom()+
@@ -1935,10 +1954,12 @@ const stOpNuo=(sec,b)=>ROWS.reduce((n,r)=>n+(r.sec===sec&&r.type!=='slide'?ST.p[
  stOpSolu=(r,L)=>L.filter(i=>!ST.p[r][ST.bar*16+i]).map(i=>'.stg .cell[data-r="'+r+'"][data-i="'+i+'"]');
 // askel: t teksti, k korostettavat kohdat, ok valmis, g puhelimen soitin, m puhelimen välilehti, y = kortti ylös, b = etenee napista
 const ST_OPA=[
+ {t:()=>LL('<b>Pohjanuotti</b> on biisin koti, johon melodia ja basso palaavat. <b>Asteikko</b> päättää, mitkä muut äänet ovat mukana, joten ruudukossa ei ole vääriä nuotteja. Valitse fiiliksellä: kummankin voi vaihtaa milloin vain.','The <b>root note</b> is the home your melody and bass come back to. The <b>scale</b> decides which other notes join in, so there are no wrong notes in the grid. Go by feel: you can change both at any time.'),m:'b',k:()=>['.st-sav'],ok:()=>false,j:()=>LL('Näillä mennään','Go with these')},
  {t:()=>LL('<b>Potku</b> on biisin syke. Napauta Potku-riviltä hehkuvat ruudut.','The <b>kick</b> is the heartbeat of the track. Tap the glowing squares on the Kick row.'),g:'drums',m:'n',k:()=>stOpSolu('kick',[0,4,8,12]),ok:()=>[0,4,8,12].every(i=>ST.p.kick[ST.bar*16+i]),y:1},
  {t:()=>LL('Paina <b>Soita</b>. Valkoinen viiva näyttää, missä kohdassa mennään. Anna sen soida, niin kuulet kaiken mitä teet.','Press <b>Play</b>. The white line shows where you are. Let it play so you hear everything you do.'),k:()=>['#stpl2','#stpl'],ok:()=>!!(timer&&cur===ST)},
- {t:()=>LL('<b>Basso</b> soi potkujen väleissä. Napauta hehkuvat ruudut.','The <b>bass</b> plays between the kicks. Tap the glowing squares.'),g:'bass',m:'n',k:()=>stOpSolu('b0',[2,6,10,14]),ok:()=>stOpNuo('bass',ST.bar)>=4,y:1},
- {t:()=>LL('Nyt <b>melodia</b>. Napauta liidin riveiltä vähintään neljä ruutua, mistä vain haluat. Ylempi rivi on korkeampi ääni.','Now the <b>melody</b>. Tap at least four squares on the lead rows, anywhere you like. A higher row is a higher note.'),g:'lead',m:'n',k:()=>['.stg .cell[data-r="l3"][data-i="0"]'],ok:()=>stOpNuo('lead',ST.bar)>=4,y:1,vk:1},
+ {t:()=>LL('<b>Basso</b> soi potkujen väleissä. Napauta hehkuvat ruudut. Ne ovat pohjanuotilla: kun basso lepää siellä, biisi pysyy kasassa. Muut rivit ovat mauste.','The <b>bass</b> plays between the kicks. Tap the glowing squares. They are on the root note: when the bass rests there, the track holds together. The other rows are seasoning.'),g:'bass',m:'n',k:()=>stOpSolu('b0',[2,6,10,14]),ok:()=>stOpNuo('bass',ST.bar)>=4,y:1},
+ {t:()=>LL('Nyt <b>melodia</b>, vaikka vain kokeeksi. Napauta liidin riveiltä vähintään neljä ruutua, mistä vain haluat. Ylempi rivi on korkeampi ääni, ja kullanvärinen rivi on pohjanuotti.','Now a <b>melody</b>, even just as a test. Tap at least four squares on the lead rows, anywhere you like. A higher row is a higher note, and a golden row is the root note.'),g:'lead',m:'n',k:()=>['.stg .cell[data-r="l3"][data-i="0"]'],ok:()=>stOpNuo('lead',ST.bar)>=4,y:1,vk:1},
+ {t:()=>LL('Kuuntele samaa melodiaa eri väreissä: vaihda <b>pohjanuottia</b> ja <b>asteikkoa</b> soiton aikana. Ruudut pysyvät paikoillaan, vain äänet vaihtuvat. Jatka, kun jokin kolahtaa.','Hear the same melody in different colours: change the <b>root note</b> and the <b>scale</b> while it plays. The squares stay where they are, only the notes change. Go on when something clicks.'),m:'b',k:()=>['.st-sav'],ok:()=>false,j:()=>LL('Tämä on hyvä','This is good')},
  {t:()=>stNAuki==='uusi'?LL('Valitse <b>Tahti B, pohjana A</b>. B alkaa A:n kopiona, joten rytmi jatkuu.','Choose <b>Bar B, based on A</b>. B starts as a copy of A, so the beat goes on.'):LL('Biisi kootaan osista. Tässä nauhassa on nyt yksi osa, <b>A</b>. Lisää toinen <b>＋</b>-napista.','A track is built from sections. This strip has one section now, <b>A</b>. Add another with the <b>＋</b> button.'),m:'n',k:()=>stNAuki==='uusi'?['.st-nb-uusi .main'/*nimi*/]:['.st-nauha .st-nu1'],ok:()=>ST.arr.length>1},
  {t:()=>LL('Nyt muokkaat tahtia <b>B</b>. Muuta melodiaa: lisää tai poista pari nuottia, niin biisi alkaa elää.','You are now editing bar <b>B</b>. Change the melody: add or remove a couple of notes and the track comes alive.'),g:'lead',m:'n',k:()=>['.stg .cell[data-r="l5"][data-i="12"]'],ok:()=>barEmpty(ST.p,16)||ST.arr.length<2||stOpEro()>=2,y:1,vk:1},
  {t:()=>stMob()?LL('Avaa <b>Rakenne</b>. Siellä päätät, mitkä kanavat missäkin osassa soivat.','Open the <b>Structure</b>. There you decide which channels play in each section.'):LL('Avaa osan <b>Kanavat</b>. Siellä päätät, mitkä kanavat missäkin osassa soivat. Viereisestä <b>▾</b>-napista vaihdat osan tahdin.','Open the <b>Channels</b> of the section. There you decide which channels play in each section. The <b>▾</b> button next to it changes the bar.'),k:()=>stMob()?['.st-mt[data-m="r"]']:['.st-nauha .sel .st-os'],ok:()=>stMob()?stMTab==='r':stNAuki==='osa'},
@@ -1946,31 +1967,34 @@ const ST_OPA=[
  {t:()=>LL('Kuuntele kokonaisuus: vaihda <b>Soi</b>-napista koko biisi ja paina Soita, jos soitto ei ole päällä.','Listen to the whole thing: switch the <b>Plays</b> button to the whole track, and press Play if it is not playing.'),k:()=>ST.loop==='song'?['#stpl2','#stpl']:['.st-nk'],ok:()=>ST.loop==='song'&&!!(timer&&cur===ST)},
  {t:()=>LL('Valmista tuli! <b>★</b> kertoo, mitä kannattaa vielä parantaa, ja <b>↶</b> kumoaa aina. Kun biisi kuulostaa omalta, paina <b>Julkaise</b>.','There it is! <b>★</b> tells you what to improve next, and <b>↶</b> always undoes. When the track sounds like yours, press <b>Release</b>.'),k:()=>[],ok:()=>false,b:1}];
 addEventListener('resize',()=>{if(stVp)try{stVpPiir()}catch(e){}});
+let stOpTb='';
 function stOpAla(){stNAuki='';stVp='';if(!stOpN())emit('osa','studio-opastus','alku');S.stOp=1;stOpSk=0;stOpUusi=0;stMTab='n';try{save()}catch(e){}renderStudio()}
 function stOpLoppu(v){const n=stOpN();S.stOp='ok';stOpUusi=0;if(n)emit('osa','studio-opastus',v?'lapi':'kesken');if(v)stSfx('unlock',.6);else if(typeof meToast==='function')meToast('<span>'+LL('Opastuksen saat uudelleen Biisi-kohdasta: 🧭 Näytä opastus.','You can get the guide again under Track: 🧭 Show the guide.')+'</span>');try{save()}catch(e){}renderStudio()}
 function stOpNap(v){if(Date.now()>stOpLu)stOpLoppu(v)}
+function stOpJat(){if(Date.now()<=stOpLu)return;const n=stOpN();if(!n||!ST_OPA[n-1]||!ST_OPA[n-1].j)return;S.stOp=n+1;stOpUusi=1;stSfx('unlock',.35);try{save()}catch(e){}renderStudio()} // K108: askel, jonka pelaaja kuittaa itse
 function stOpKiinni(){try{const e=/** @type {any} */($('st-op'));if(e&&e.remove)e.remove()}catch(x){}stOpHtml=''}
 function stOpPaiv(){if(!stOpAuki()||dlg){stOpKiinni();return}
  let n=stOpN(),e=/** @type {any} */($('st-op')),h='',K=[],y=0;
- if(!n){const v=(S.tracks||[]).length;h='<b class="st-oh">🧭 '+(v?LL('Studio on uudistunut','The studio has a new look'):LL('Tehdään ensimmäinen biisisi','Let us make your first track'))+'</b><p>'+(v?LL('Biisin rakenne tehdään nyt ruudukossa, josta näet heti, mitkä kanavat soivat. Haluatko lyhyen opastuksen?','The structure is now a grid that shows at a glance which channels play. Would you like a short guide?'):LL('Näytän kädestä pitäen, mistä mitäkin tehdään. Kymmenen pientä askelta, ja teet kaiken itse.','I will show you hands-on where everything is. Ten small steps, and you do it all yourself.'))+'</p><div><button class="main" onclick="stOpAla()">'+LL('Aloitetaan','Let us start')+'</button><button onclick="stOpLoppu(0)">'+LL('Ohita','Skip')+'</button></div>'}
+ if(!n){const v=(S.tracks||[]).length;h='<b class="st-oh">🧭 '+(v?LL('Studio on uudistunut','The studio has a new look'):LL('Tehdään ensimmäinen biisisi','Let us make your first track'))+'</b><p>'+(v?LL('Biisin rakenne tehdään nyt ruudukossa, josta näet heti, mitkä kanavat soivat. Haluatko lyhyen opastuksen?','The structure is now a grid that shows at a glance which channels play. Would you like a short guide?'):LL('Näytän kädestä pitäen, mistä mitäkin tehdään. Kaksitoista pientä askelta, ja teet kaiken itse.','I will show you hands-on where everything is. Twelve small steps, and you do it all yourself.'))+'</p><div><button class="main" onclick="stOpAla()">'+LL('Aloitetaan','Let us start')+'</button><button onclick="stOpLoppu(0)">'+LL('Ohita','Skip')+'</button></div>'}
  else{let g=0;while(n<=ST_OPA.length&&ST_OPA[n-1].ok()&&g++<12)n++;if(n>ST_OPA.length)n=ST_OPA.length;if(n!==S.stOp){S.stOp=n;stOpUusi=1;stSfx('unlock',.35);try{save()}catch(x){}}
   const A=ST_OPA[n-1],mob=stMob();let t=A.t();
-  if(mob&&A.m&&stMTab!==A.m){K=['.st-mt[data-m="'+A.m+'"]'];t=A.m==='r'?LL('Palaa <b>Rakenne</b>-välilehdelle.','Go back to the <b>Structure</b> tab.'):LL('Avaa <b>Nuotit</b>-välilehti.','Open the <b>Notes</b> tab.')}
+  if(mob&&A.m&&stMTab!==A.m){K=['.st-mt[data-m="'+A.m+'"]'];t=A.m==='r'?LL('Palaa <b>Rakenne</b>-välilehdelle.','Go back to the <b>Structure</b> tab.'):A.m==='b'?LL('Avaa <b>Biisi</b>-välilehti.','Open the <b>Track</b> tab.'):LL('Avaa <b>Nuotit</b>-välilehti.','Open the <b>Notes</b> tab.')}
   else if(mob&&A.g&&stMGrp!==A.g){K=['.st-rail .g-'+A.g];t=LL('Valitse vasemmalta <b>'+ST_KANN[A.g]+'</b>.','Pick <b>'+ST_KANN[A.g]+'</b> on the left.')}
   else if(!mob&&A.m==='r'&&stNAuki!=='osa'){K=['.st-nauha .sel .st-os'];t=LL('Avaa osan <b>Kanavat</b> uudelleen.','Open the <b>Channels</b> of the section again.')}
   else{K=A.k();y=A.y||0}
-  h='<b class="st-oh">'+(stOpUusi?'✔ ':'🧭 ')+n+'/'+ST_OPA.length+'</b><p>'+t+'</p><div>'+(A.b?'<button class="main" onclick="stOpNap(1)">'+LL('Selvä','Got it')+'</button>':'<button onclick="stOpNap(0)">'+LL('Ohita opastus','Skip the guide')+'</button>')+'</div>'}
+  h='<b class="st-oh">'+(stOpUusi?'✔ ':'🧭 ')+n+'/'+ST_OPA.length+'</b><p>'+t+'</p><div>'+(A.j&&!(mob&&stMTab!==A.m)?'<button class="main" onclick="stOpJat()">'+A.j()+'</button>':'')+(A.b?'<button class="main" onclick="stOpNap(1)">'+LL('Selvä','Got it')+'</button>':'<button onclick="stOpNap(0)">'+LL('Ohita opastus','Skip the guide')+'</button>')+'</div>'}
  document.querySelectorAll('.st-op-k').forEach(x=>x.classList.remove('st-op-k'));const N=[];K.forEach(q=>document.querySelectorAll(q).forEach(x=>{x.classList.add('st-op-k');N.push(x)}));const k0=N.find(x=>x.offsetParent);
  if(!e){e=document.createElement('div');e.id='st-op';e.setAttribute('role','status');document.body.appendChild(e);stOpHtml=''}
  if(h!==stOpHtml){stOpHtml=h;e.innerHTML=pxEmo(h)}
- if(n!==stOpSk){stOpSk=n;if(k0&&!stMob())k0.scrollIntoView({block:'center'})}
+ if(n!==stOpSk||k0&&k0.className.includes('st-sav')&&stMTab!==stOpTb){stOpSk=n;if(k0&&(!stMob()||k0.className.includes('st-sav')))k0.scrollIntoView({block:stMob()?'start':'center'})}stOpTb=stMTab;
  let yl=!!y;if(k0){const r=k0.getBoundingClientRect();yl=r.bottom>innerHeight-(e.offsetHeight||70)-18}const cl=(n?'':'iso ')+(yl?'yl':'al');
  if(e.className!==cl||stOpEd!==n){if(e.className&&n)stOpLu=Date.now()+600;e.className=cl;stOpEd=n}} // siirtynyt kortti ei ota samaa napautusta, joka vei askeleen eteenpäin
 on('screen',s=>{if(s!=='studio'){stOpKiinni();stVpKiinni()}else[600,1600].forEach(t=>setTimeout(()=>{try{stOpPaiv()}catch(e){}},t))}); // 3D-studio liukuu auki: kortti etsii paikkansa vasta sen jälkeen
 // ---------- Aloittelijan opas: näkyy, kunnes olet julkaissut kolme biisiä ----------
 function stGuideSteps(st){const has=sec=>ROWS.some(r=>r.sec===sec&&r.type!=='slide'&&st.p[r.id]&&st.p[r.id].some(v=>v));
- return[{ok:has('drums'),t:stMob()?LL('<b>Rummut:</b> Nuotit › Rummut › ”Valmis kuvio” (esim. Perus-psy). Potku joka neljäs askel on psykedeelin syke.','<b>Drums:</b> Notes › Drums › “Ready pattern” (e.g. Basic psy). A kick every fourth step is the heartbeat of psytrance.'):LL('<b>Rummut:</b> valitse ”Nuottipaketit” › Rummut (esim. Perus-psy). Potku joka neljäs askel on psykedeelin syke.','<b>Drums:</b> pick a note pack under Drums (e.g. Basic psy). A kick every fourth step is the heartbeat of psytrance.')},
-  {ok:has('bass'),t:LL('<b>Basso:</b> valitse Basso-paketti (esim. Rullaava). Sen pitää soida potkujen välissä.','<b>Bass:</b> pick a bass pack (e.g. Rolling). It should play between the kicks.')},
+ return[{ok:has('drums')||has('bass')||has('lead')||st.key!==0||st.sc!=='frd',t:LL('<b>Pohjanuotti ja asteikko:</b> valitse ne ensin'+(stMob()?' Biisi-välilehdeltä':'')+'. Tee sitten pieni kokeilumelodia ja kuuntele sitä eri asteikoilla, kunnes jokin kolahtaa.','<b>Root note and scale:</b> pick them first'+(stMob()?' on the Track tab':'')+'. Then make a small test melody and hear it in different scales until something clicks.')},
+  {ok:has('drums'),t:stMob()?LL('<b>Rummut:</b> Nuotit › Rummut › ”Valmis kuvio” (esim. Perus-psy). Potku joka neljäs askel on psykedeelin syke.','<b>Drums:</b> Notes › Drums › “Ready pattern” (e.g. Basic psy). A kick every fourth step is the heartbeat of psytrance.'):LL('<b>Rummut:</b> valitse ”Nuottipaketit” › Rummut (esim. Perus-psy). Potku joka neljäs askel on psykedeelin syke.','<b>Drums:</b> pick a note pack under Drums (e.g. Basic psy). A kick every fourth step is the heartbeat of psytrance.')},
+  {ok:has('bass'),t:LL('<b>Basso:</b> valitse Basso-paketti (esim. Rullaava). Sen pitää soida potkujen välissä ja levätä enimmäkseen pohjanuotilla (kullanvärinen rivi).','<b>Bass:</b> pick a bass pack (e.g. Rolling). It should play between the kicks and rest mostly on the root note (the golden row).')},
   {ok:has('lead'),t:LL('<b>Liidi:</b> valitse Liidi-paketti tai maalaa itse muutama nuotti. Vähemmän on enemmän, jätä tilaa hengittää.','<b>Lead:</b> pick a lead pack or paint a few notes yourself. Less is more, leave room to breathe.')},
   {ok:st.arr.length>=3||!barEmpty(st.p,16),t:LL('<b>Rakenne:</b> lisää biisiin osia ＋-napista ja valitse, mitkä kanavat missäkin osassa soivat.','<b>Structure:</b> add sections with the ＋ button and choose which channels play in each.')}]}
 function stGuideBox(){try{if(typeof S!=='object'||!S||(S.tracks||[]).length>=3)return'';const st=stNorm(ST),A=stGuideSteps(st);let nx=-1;A.forEach((x,i)=>{if(!x.ok&&nx<0)nx=i});
@@ -2151,7 +2175,7 @@ const stEvoAvg=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:0;
 function stEvoSummary(R){const o=[];if(R.length<2)return o;const F=R[0],L=R[R.length-1],bp=R.filter(r=>r.bpm);
  if(bp.length>1){const d=bp[bp.length-1].bpm-bp[0].bpm;o.push(LL('Tempo: ','Tempo: ')+bp[0].bpm+' → '+bp[bp.length-1].bpm+' BPM'+(d?' ('+(d>0?'+':'')+d+')':'')+(d>=6?LL(' – vauhti kasvaa',' – picking up speed'):d<=-6?LL(' – rauhoittuu',' – calming down'):''))}
  const sc={};R.forEach(r=>sc[r.sc]=(sc[r.sc]||0)+1);const fs=Object.keys(sc).sort((a,b)=>sc[b]-sc[a])[0];o.push(LL('Lempiasteikko: ','Favourite scale: ')+ST_SC[fs].n+' ('+sc[fs]+'/'+R.length+')'+(L.sc!==fs?LL(' · uusin: ',' · latest: ')+ST_SC[L.sc].n:''));
- o.push(LL('Sävellaji: ','Key: ')+F.key+' → '+L.key);
+ o.push(LL('Pohjanuotti: ','Root note: ')+F.key+' → '+L.key);
  const md={};R.forEach(r=>{if(r.mood)md[r.mood]=(md[r.mood]||0)+1});const fm=Object.keys(md).sort((a,b)=>md[b]-md[a])[0];if(fm)o.push(LL('Tunnelma: ','Mood: ')+stMoodT(fm)+' ('+md[fm]+'×)');
  const h=Math.floor(R.length/2),w1=stEvoAvg(R.slice(0,h).map(r=>r.w)),w2=stEvoAvg(R.slice(h).map(r=>r.w)),q1=stEvoAvg(R.slice(0,h).map(r=>r.q)),q2=stEvoAvg(R.slice(h).map(r=>r.q));
  o.push(LL('Outous: ','Weirdness: ')+Math.round(w1)+' → '+Math.round(w2)+(w2-w1>=6?LL(' – yhä väännetympää',' – ever more twisted'):w1-w2>=6?LL(' – siistiytyy',' – getting tidier'):''));

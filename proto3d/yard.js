@@ -94,10 +94,13 @@ export function flag(s){
  const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(pos,3));g.setAttribute('color',new T.BufferAttribute(rgb,3));
  let o=0;for(let i=0;i<nx;i++)for(let j=0;j<ny;j++){const c=i>=5&&i<8||j>=4&&j<7?blue:white;for(let k=0;k<6;k++,o+=3)c.toArray(rgb,o)}
  const cloth=new T.Mesh(g,mats.c);cloth.name='siniristi';cloth.castShadow=true;cloth.frustumCulled=false;s.group.add(cloth);
+ // K108: aallon vaihe kertyy pienin askelin. Aika × vaihteleva tuuli kiihdyttäisi aallot myrskyksi, kun peli on ollut pitkään auki.
+ let run=0,last=0;
  const wave=(t,e)=>{
-  const wind=(e?.storm?1.45:1)*(.86+.20*sin(t*.23)+.12*sin(t*.61+1)),droop=max(0,.95-wind)*.8,turn=.66+.20*sin(t*.17);
+  const wind=(e?.storm?1.45:1)*(.80+.18*sin(t*.23)+.10*sin(t*.61+1)),droop=max(0,.95-wind)*.8,turn=.66+.14*sin(t*.17);
+  run+=max(0,min(.1,t-last))*(.9+2.9*wind*wind);last=t;
   for(let i=0;i<=nx;i++){const u=i/nx;for(let j=0;j<=ny;j++){
-   const v=j/ny,q=(i*(ny+1)+j)*3,ph=u*7.2-t*5.4*(.6+.5*wind)+v*1.1,amp=(.05+.17*u)*(.45+.65*wind),w=amp*sin(ph)+amp*.35*sin(ph*1.9+v*3),x=W*u*(1-.10*wind*u-.34*droop*u),y=-L*v-droop*.95*u*u*W*.62-.05*u*sin(ph*.6);
+   const v=j/ny,q=(i*(ny+1)+j)*3,ph=u*6.4-run+v*1.1,amp=(.04+.15*u)*(.45+.65*wind),w=amp*sin(ph)+amp*.35*sin(ph*1.9+v*3),x=W*u*(1-.10*wind*u-.34*droop*u),y=-L*v-droop*.95*u*u*W*.62-.05*u*sin(ph*.6);
    at[q]=x*cos(turn)+w*sin(turn)+.05;at[q+1]=H-.12+y;at[q+2]=-x*sin(turn)+w*cos(turn)}}
   let o=0;const c=(i,j)=>{const q=(i*(ny+1)+j)*3;pos[o++]=at[q];pos[o++]=at[q+1];pos[o++]=at[q+2]};
   for(let i=0;i<nx;i++)for(let j=0;j<ny;j++){c(i,j);c(i,j+1);c(i+1,j+1);c(i,j);c(i+1,j+1);c(i+1,j)}

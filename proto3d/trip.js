@@ -130,7 +130,7 @@ export function installTrip({base,layer,prepare,restore,enabled}){
  addCss(`#stage.trip3d{isolation:isolate}#stage.trip3d #cv{background:transparent}#trial-trip{position:absolute;overflow:hidden;border-radius:12px;z-index:-1;background:#0b0718}#trial-trip[hidden]{display:none}
  #stage #trial-trip canvas{position:absolute;inset:0;width:100%;height:100%;transform:none;border:0;border-radius:0;outline:0}
  body #stage.trip3d #dlg{top:auto;bottom:10px;transform:translate(-50%,0);width:min(620px,94%);max-height:62%;background:linear-gradient(180deg,rgba(34,20,66,.80),rgba(14,9,34,.92));border:2px solid #c8a8ffb0;border-image:none;border-radius:20px;box-shadow:0 10px 40px #0509,inset 0 0 30px #a070ff30;backdrop-filter:blur(3px)}
- #stage.trip3d #dlg h3{color:#ffe08a;text-shadow:0 0 14px #ffb84a80}#stage.trip3d #dlg button{border-radius:14px;background:rgba(120,90,200,.26);border:1px solid #b99cff70}#stage.trip3d #dlg button:hover:not(:disabled),#stage.trip3d #dlg button:focus-visible{background:rgba(150,110,240,.46);border-color:#ffe08a}
+ #stage.trip3d #dlg h3{background:#251848;color:#ffe08a;text-shadow:0 0 14px #ffb84a80}#stage.trip3d #dlg button{border-radius:14px;background:rgba(120,90,200,.26);border:1px solid #b99cff70}#stage.trip3d #dlg button:hover:not(:disabled),#stage.trip3d #dlg button:focus-visible{background:rgba(150,110,240,.46);border-color:#ffe08a}
  body.mob #stage.trip3d #dlg{bottom:calc(8px + env(safe-area-inset-bottom));max-height:58dvh}`);
  let view,state,cv,failed=false,bugs=0,dirty=true,shown=false;
  const api=window.SM3D;new ResizeObserver(()=>{dirty=true}).observe(base);

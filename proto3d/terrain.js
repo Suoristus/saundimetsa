@@ -1,5 +1,6 @@
 import {shore} from './water.js';
 import {seeded} from './shapes.js';
+import {danced} from './plots.js';
 
 // Kuusi 128 px lähdepintaa. Käytä valööriä, jotta sävyt sopivat kylän malleihin.
 export async function prepareTerrain(){
@@ -39,6 +40,17 @@ export function trails(d){
  });
 }
 
+const dance=d=>!!d.PLACES?.some(p=>p.id==='party'&&p.plot); // vain kylän kartalla
+const blob=(g,out)=>{g.beginPath();for(let i=0;i<72;i++)g.lineTo(...danced(i*Math.PI/36,out));g.closePath()};
+// Tanssipaikan jäljet: kengänpohjat kiertävät keskustaa, reunoilla sitkeimmät ruohot ja pudonnut konfetti.
+function steps(g){
+ const r=seeded(4108),at=(k,a)=>{const [x,z]=danced(a);return[62.6+(x-62.6)*k,39+(z-39)*k]};
+ for(let i=0;i<46;i++){const [x,z]=at(Math.sqrt(r())*.86,r()*7),R=.25+.6*r();g.fillStyle=i%3?'rgba(116,76,42,.15)':'rgba(255,234,190,.18)';g.beginPath();g.ellipse(x,z,R,R*(.45+.4*r()),r()*3,0,7);g.fill()}
+ for(let n=0;n<44;n++){let a=r()*7,k=.12+.78*r();const e=r()<.5?-1:1,m=3+r()*5|0;for(let i=0;i<m;i++){a+=e*.30/(.35+k);k=Math.min(.95,k+(r()-.5)*.05);const [x,z]=at(k,a),w=a+e*Math.PI/2,o=(i%2?1:-1)*.10,X=x+Math.cos(a)*o,Z=z+Math.sin(a)*o;g.save();g.translate(X,Z);g.rotate(w);g.fillStyle='rgba(84,52,30,.42)';g.beginPath();g.ellipse(.05,0,.10,.052,0,0,7);g.fill();g.beginPath();g.ellipse(-.10,0,.05,.042,0,0,7);g.fill();g.restore()}}
+ for(let i=0;i<230;i++){const k=.62+.46*r(),[x,z]=at(k,r()*7);if(r()>(k-.5)*1.5)continue;g.fillStyle=['#86b34e','#6f9f40','#9cc25c'][i%3];g.fillRect(x,z,.07+.12*r(),.07+.10*r())}
+ for(let i=0;i<70;i++){const [x,z]=at(Math.sqrt(r()),r()*7);g.fillStyle=['#ff5fa8','#ffd84a','#5fe0ff','#a8ff6a','#fff4dc'][i%5];g.fillRect(x,z,.055,.055)}
+}
+
 // Ajourat, keskiheinä, kivet ja juuret valmiin maapohjan päälle.
 function wear(g,d,s){
  const r=seeded(771);g.save();g.scale(s,s);g.lineCap=g.lineJoin='round';
@@ -58,6 +70,7 @@ function wear(g,d,s){
    if(!road&&r()<.10){const A=side(q,i,-width*.62),B=side(q,Math.min(q.length-1,i+1),width*.62);g.strokeStyle='rgba(92,58,34,.62)';g.lineWidth=.09;g.beginPath();g.moveTo(...A);g.quadraticCurveTo(q[i][0]+.3*(r()-.5),q[i][1]+.3*(r()-.5),...B);g.stroke()}
   }
  }
+ if(dance(d))steps(g);
  g.restore();
 }
 
@@ -91,6 +104,8 @@ function masks(g,d,s){
    g.stroke();
   }
  }
+ // Tanssipaikka kuluu keskeltä paljaaksi ja vaihettuu reunoilla nurmeen.
+ if(dance(d)){g.globalCompositeOperation='lighten';for(const [out,red] of [[.75,24],[.45,52],[.2,84],[-.1,116],[-.5,148],[-1,178],[-1.7,205]]){g.fillStyle='rgb('+red+',0,0)';blob(g,out);g.fill()}g.globalCompositeOperation='source-over'}
  ctx.putImageData(cells,0,0);
  g.globalCompositeOperation='lighter';
  g.drawImage(grid,0,0,w,h);

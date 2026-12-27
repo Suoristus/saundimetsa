@@ -77,7 +77,7 @@ function woDens(x,y){return x<50||y<50||x>WO_OW-50||y>WO_OH-50?.62:y<170?.3:x>14
 
 // ---------- Vuodenaika, vuorokausi, sää ----------
 const WO_SEAS=[LL('Kevät','Spring'),LL('Kesä','Summer'),LL('Syksy','Autumn'),LL('Talvi','Winter')],WO_WXN={clear:LL('pouta','clear'),rain:LL('sadetta','rain'),fog:LL('sumua','fog'),snow:LL('lumisadetta','snowfall')};
-let woDay=.34,woToastT=0,woToastS='',woHints=true,woTrip=0,woNearC=null,woPkC=null,woBite=0,woBiteW=-1;
+let woDay=.34,woToastT=0,woToastS='',woTrip=0,woNearC=null,woPkC=null,woBite=0,woBiteW=-1;
 // kosketus: woAuto = napautettu kohde ({n:hahmo}|{q:poi}), johon kävellään ja jonka kanssa toimitaan perillä; woVisC = viikon vieraiden välimuisti
 // näkymän koko maailmayksiköissä (VW×VH) ja piirtoskaala (VZ = canvas-pikseliä / yksikkö). Työpöydällä aina W×H ja 1; mobile.js asettaa mobiilissa näytön kuvasuhteen mukaan. woTopL/woTopR: HUD-peitto (yksikköjä) vasemmassa/oikeassa yläkulmassa.
 let VW=W,VH=H,VZ=1,woTopL=0,woTopR=0,woBottom=0;
@@ -403,13 +403,14 @@ function woSpeed(x,y){
 }
 const WO_PD=new Int32Array(WO_GW*WO_GH),WO_PP=new Int32Array(WO_GW*WO_GH),WO_COST=[150,100,0,130,170,0,100],WO_NX=[1,-1,0,0,1,1,-1,-1],WO_NY=[0,0,1,-1,1,-1,1,-1];
 // woPath: Dijkstra ruudukossa (polut halvempia). Palauttaa reittipisteet; jos kohteeseen ei pääse, reitti vie lähimpään saavutettavaan ruutuun.
-function woPath(sx,sy,tx,ty){const GW=WO_GW,G=WO_G,D=WO_PD,PV=WO_PP,hp=[],ice=woSeason()===3,ci=(x,y)=>Math.max(0,Math.min(WO_GH-1,(y/20)|0))*GW+Math.max(0,Math.min(GW-1,(x/20)|0)),s=ci(sx,sy),t=ci(tx,ty);
+// kaikki=true: lasketaan koko kartta loppuun, jolloin WO_PP kertoo joka ruudusta askeleen kohti lähtöpistettä (opasnuoli, js/opas.js).
+function woPath(sx,sy,tx,ty,kaikki){const GW=WO_GW,G=WO_G,D=WO_PD,PV=WO_PP,hp=[],ice=woSeason()===3,ci=(x,y)=>Math.max(0,Math.min(WO_GH-1,(y/20)|0))*GW+Math.max(0,Math.min(GW-1,(x/20)|0)),s=ci(sx,sy),t=ci(tx,ty);
  const push=v=>{let k=hp.length;hp.push(v);while(k>0){const p=(k-1)>>1;if(hp[p]<=v)break;hp[k]=hp[p];k=p}hp[k]=v};
  const pop=()=>{const top=hp[0],v=hp.pop(),n=hp.length;if(n){let k=0;for(;;){let c=2*k+1;if(c>=n)break;if(c+1<n&&hp[c+1]<hp[c])c++;if(hp[c]>=v)break;hp[k]=hp[c];k=c}hp[k]=v}return top};
  D.fill(2e9);D[s]=0;PV[s]=-1;push(s);let best=s,bd=1e18;
  while(hp.length){const v=pop(),d=Math.floor(v/32768),i=v-d*32768;if(d>D[i])continue;
   const gx=i%GW,gy=(i/GW)|0,e=(gx*20+10-tx)**2+(gy*20+10-ty)**2;if(e<bd){bd=e;best=i}
-  if(i===t){best=t;break}
+  if(i===t&&!kaikki){best=t;break}
   for(let k=0;k<8;k++){const dx=WO_NX[k],dy=WO_NY[k],nx=gx+dx,ny=gy+dy;if(nx<0||ny<0||nx>=GW||ny>=WO_GH)continue;
    const j=ny*GW+nx;if(!woOkT(G[j],ice))continue;if(dx&&dy&&(!woOkT(G[i+dx],ice)||!woOkT(G[i+dy*GW],ice)))continue;
    const nd=d+((dx&&dy?WO_COST[G[j]]*1.414:WO_COST[G[j]])|0);if(nd<D[j]){D[j]=nd;PV[j]=i;push(nd*32768+j)}}}
@@ -880,9 +881,9 @@ on('frame',()=>{if(SCREENS[screen]===SCREENS.world)woLtnUpd()});
 
 // ================= Näkymä ja kuuntelijat =================
 SCREENS.world={upd:dt=>updWorld(dt),draw:()=>b3Ei(),
- help:LL('Liiku: WASD / nuolet tai napauta karttaa · E / välilyönti: toiminto ja juttelu · M: kartta ja pikamatka · N: opasteet päälle/pois','Move: WASD / arrows or tap the map · E / space: action and talk · M: map and fast travel · N: hints on/off'),
+ help:LL('Liiku: WASD / nuolet tai napauta karttaa · E / välilyönti: toiminto ja juttelu · M: kartta ja pikamatka · N: opasnuoli','Move: WASD / arrows or tap the map · E / space: action and talk · M: map and fast travel · N: guide arrow'),
  interact(){if(woMg){woMgHit();return}const n=woNear();if(n){wp.tx=null;wp.path=null;wp.auto=null;n.f()}},
- key(k){if(woMg){if(k==='Escape'){woMgEnd(true);return true}return false}if(k==='m'){woMap();return true}if(k==='n'){woHints=!woHints;return true}return false},
+ key(k){if(woMg){if(k==='Escape'){woMgEnd(true);return true}return false}if(k==='m'){woMap();return true}if(k==='n'){opOpen();return true}return false},
  pointer(){if(woMg)woMgHit()}}; // napautukset kylässä: proto3d/trial.js
 on('load',s=>{if(!s)return;const o=woS();o.seen.p_home=1;if(o.ss==null)o.ss=woSeason();woAuto=null;woVisC=null;
  woWalking=false;wp.x=450;wp.y=400;wp.tx=null;wp.ty=null;wp.auto=null;wp.path=null;woDay=.34;woPkC=null;woNearC=null;woTrip=0});
@@ -1211,16 +1212,15 @@ function woPhNetOpt(back){if(woPh().net)return[];const own=!!woPh().own;return[{
  fn:()=>{if(S.money<WO_NET_P||!woPh().own||woPh().net)return;S.money-=WO_NET_P;woPh().net=1;log('good',LL('Riekko raaputtaa nettikortin koodin kolikolla: "Netti loppuu joskus, mutta ei vielä."','Riekko scratches the data card code with a coin: "The data runs out someday, but not yet."'));woPhDone();save();if(back)back()}}]}
 
 // ================= Kierros 49: mihin seuraavaksi? =================
-// 🎯-tavoitteen (tai opastuksen) ensimmäinen paikkaemoji → nuoli kartalla rakennuksen päällä, ja ruudun reunalla nuoli kohteen suuntaan.
-// Tavoiterivin "➜ Kävele" -nappi (meta.js) kävelyttää perille: woGoalGo(). Uusille tavoitteille riittää paikan emoji tekstissä. N piilottaa nuolen opasteiden mukana.
+// 🎯-tavoitteen paikka tulee tavoitteen omista tiedoista (meGoalO, js/meta.js). Kohteen, vaihtoehdot ja opasnuolen hoitaa js/opas.js.
+// Tavoiterivin "➜ Kävele" -nappi (meta.js) kävelyttää nuolen kohteeseen: woGoalGo(). Paikan emoji tekstissä on vara tavoitteille, jotka eivät kerro paikkaansa.
 const WO_GEMO=[['🏠','home'],['🛖','sauna'],['🎪','party'],['🏭','job'],['🍄','forest'],['🍺','bar'],['💿','label'],['🎛','shop'],['🛒','siwa'],['🚌','matka'],['🪶','mohi'],['🎣','lampi']];
-function woGoalTxt(){let h='';try{const m=S&&S.me;if(m&&m.tut>=0&&m.tut<3&&typeof meTutText==='function')h=meTutText()||''}catch(e){}
- if(!h)try{h=typeof meGoal==='function'?meGoal()||'':''}catch(e){}return String(h).replace(/<[^>]*>/g,'')}
-function woGoalPl(){if(!S)return null;const tx=woGoalTxt();let id=null,bi=1e9;for(const [e,k] of WO_GEMO){const i=tx.indexOf(e);if(i>=0&&i<bi){bi=i;id=k}}
- const p=id?PLACES.find(q=>q.id===id):null;return p&&!(p.id==='joro'&&!woJoroFound())?p:null}
+function woGoalTxt(){let h='';try{h=meGoal()||''}catch(e){}return String(h).replace(/<[^>]*>/g,'')}
+function woGoalEmo(tx){let id='',bi=1e9;for(const [e,k] of WO_GEMO){const i=String(tx).indexOf(e);if(i>=0&&i<bi){bi=i;id=k}}return id}
+function woGoalPl(){const t=opTarget();return t&&PLACES.find(p=>p.id===t.id)||null}
 function woGoPlace(id){const p=PLACES.find(q=>q.id===id);if(!p||!S)return false;if(String(screen)!=='world'){try{setScreen('world')}catch(e){return false}}
  if(woMg)return false;wp.tries=0;woAuto=null;return woGo(p.x,woDoor(p),p.id)}
-function woGoalGo(){const p=woGoalPl();return p?woGoPlace(p.id):false}
+function woGoalGo(){return opGo()}
 
 // ---------- K51: kylä kasvoi 3400×2400:aan. Vanha alue (≤2600×1800) on ennallaan; uudet polut, asema, rata, pellot, näköalakallio, mökki ja metsä. ----------
 const WO_K51={rail:2300,st:{x:1220,y:2160,sc:1.3},fields:[[1520,1880,1900,2120],[640,1900,1020,2150]],look:{x:3070,y:790},cot:{x:3160,y:1860,sc:1.2}};
@@ -1361,7 +1361,7 @@ on('frame',()=>{if(SCREENS[screen]!==SCREENS.world||!S||woMg)return;const z=woK6
  const o=woS();woToast(z.e+' '+z.n);if(!o.seen['z_'+z.id]){o.seen['z_'+z.id]=1;S.insp=cl(S.insp+2);log('',LL('Uusi metsäalue: '+z.n+'. ','New forest area: '+z.n+'. ')+z.d+LL(' +2 inspiraatiota.',' +2 inspiration.'));save()}});
 if(typeof jReg==='function')jReg(()=>{const a=[];if(!S||!S.wo)return a;const o=woS(),k=o.kk||{},nz=WO_K67Z.filter(z=>o.seen['z_'+z.id]).length;
  if(!o.seen.k67_kk)a.push({id:'k67_kk',g:'maailma',e:'🪨',t:LL('Kivi, joka ei liiku','The stone that will not move'),d:LL('Kylällä puhutaan Kalliometsän jättiläiskivestä, jonka viereen joku on pystyttänyt kyltin ÄLÄ TYÖNNÄ. Polku lähtee näköalakallion tieltä.','The village talks about a giant stone in Kalliometsä with a sign next to it: DO NOT PUSH. A trail leaves from the lookout rock road.'),s:'rumor',p:2});
- else if((k.wn|0)<10)a.push({id:'k67_kk',g:'maailma',e:'🪨',t:'Kummakivi'/*nimi*/,d:LL('Työnnä kiveä kymmenenä eri viikkona. Ei se liiku, mutta joku pitää kirjaa.','Push the stone in ten different weeks. It will not move, but someone is keeping count.'),s:'open',p:2,n:[k.wn|0,10]});
+ else if((k.wn|0)<10)a.push({id:'k67_kk',g:'maailma',e:'🪨',t:'Kummakivi'/*nimi*/,d:LL('Työnnä kiveä kymmenenä eri viikkona. Ei se liiku, mutta joku pitää kirjaa.','Push the stone in ten different weeks. It will not move, but someone is keeping count.'),s:'open',p:2,loc:'k67_kk',n:[k.wn|0,10]});
  if(nz<WO_K67Z.length)a.push({id:'k67_z',g:'maailma',e:'🧭',t:LL('Metsäalueet','Forest areas'),d:LL('Saundimetsässä on viisi omanlaistaan metsää: '+WO_K67Z.map(z=>o.seen['z_'+z.id]?z.n:'???').join(', ')+'.','Saundimetsä has five distinct forests: '+WO_K67Z.map(z=>o.seen['z_'+z.id]?z.n:'???').join(', ')+'.'),s:'open',p:1,n:[nz,WO_K67Z.length]});
  return a});
 window.ME_EXTRA=(window.ME_EXTRA||[]).concat([
@@ -1515,7 +1515,7 @@ function woK68Q3(){const Q=S&&S.wo&&S.wo.qc;if(!Q)return 0;let n=0;for(const id 
 // Skenevihko: käynnissä olevat ketjut
 if(typeof jReg==='function')jReg(()=>{const a=[];if(!S||!S.wo||!S.wo.qc)return a;
  for(const id in WO_K68Q){const q=S.wo.qc[id];if(!q||!q.on)continue;const st=WO_K68Q[id][q.s|0],N=WO_NPC.find(n=>n.id===id);if(!st||!N)continue;let ok=false;try{ok=st.ok(q.b)}catch(e){}
-  a.push({id:'k68_'+id,g:'maailma',e:'📜',t:N.n+': '+st.n,d:(ok?LL('Valmis! Kerro siitä: ','Done! Go tell ')+N.n+'.':st.g+'.'),s:'open',p:ok?3:2})}
+  a.push({id:'k68_'+id,g:'maailma',e:'📜',t:N.n+': '+st.n,d:(ok?LL('Valmis! Kerro siitä: ','Done! Go tell ')+N.n+'.':st.g+'.'),s:'open',p:ok?3:2,loc:ok?id:''})}
  const n=woK68Q3();if(n>0&&n<9)a.push({id:'k68_kyla',g:'maailma',e:'🏡',t:LL('Kylän tarinat','Village stories'),d:LL('Kyläläisten tarinoita kerrottu loppuun.','Villager stories completed.'),s:'open',p:1,n:[n,9]});return a});
 window.ME_EXTRA=(window.ME_EXTRA||[]).concat([
  {id:'k68_eka',e:'📜',n:LL('Kylän luottohenkilö','Village Confidant'),d:LL('Vie yhden kyläläisen tarina loppuun.','Complete one villager\'s story.'),t:'s',c:()=>{try{return woK68Q3()>=1}catch(e){return false}}},

@@ -106,9 +106,9 @@ function b3Player(bl){const vx=bl?0:wp.vx||0,vy=bl?0:wp.vy||0,sp=Math.hypot(vx,v
 function b3Env(){if(!S)return{dayTime:0,night:0,season:'summer',weather:'clear',week:0,fest:false,storm:false,trip:0,fullMoon:false,lightning:null,reduceFx:!woFx()};const s=woSeason(),l=woLtnQ(time);
  return{dayTime:Math.round(woDay*1e4)/1e4,night:b3N(woNight()),season:B3_SEAS[s]||'summer',seasonIndex:s,weather:woWeather(),aurora:!!woAurora(),week:S.week|0,year:woYear(),villageTier:woTier(),
   fest:!!woFest(),storm:!!woStormW(),trip:woTrip>0?b3N(woTrip):0,fullMoon:!!woK67Moon(),lightning:l>=0?b3N(l):null,reduceFx:!woFx()}}
-// v1.1: tavoitteen paikka (keltainen nuoli, 2D woGoalMark: piilossa N-näppäimellä ja alle 70 px ovesta) ja Skenevihon kiinnitys (sykkivä rengas, woPinGet)
-function b3Goal(){if(!S||woMg||!woHints)return null;const p=woGoalPl();if(!p)return null;const dy=woDoor(p);if(Math.hypot(p.x-wp.x,dy-wp.y)<70)return null;
- return{placeId:p.id,name:b3Str(p.s||p.n),text:b3Str(woGoalTxt()),doorX:p.x,doorY:dy}}
+// v1.1: nuolen kohteena oleva paikka (piilossa, kun opasnuoli on pois, ja alle 70 px ovesta; kylän muut kohteet ovat vain guide-kentässä) ja Skenevihon kiinnitys (sykkivä rengas, woPinGet)
+function b3Goal(){if(!S||woMg||SETTINGS.nuoli===false)return null;const p=opTarget();if(!p||p.q||p.c||Math.hypot(p.x-wp.x,p.y-wp.y)<70)return null;
+ return{placeId:p.id,name:b3Str(p.s),text:b3Str(woGoalTxt()),doorX:p.x,doorY:p.y}}
 function b3Pin(){if(!S)return null;const n=woPinGet();if(!n||!n.pl)return null;const p=n.pl;return{placeId:p.id,emoji:String(n.e||''),text:b3Str(n.t),doorX:p.x,doorY:woDoor(p)}}
 // K85: käynnissä oleva minipeli. 3D näyttää kylän sen taustalla. camera = kuvattava paikka, pieces/bat = kyykät ja karttu (metreinä)
 function b3Game(){const m=woMg;if(!m)return null;const g={id:m.k,camera:m.cam||null,gesture:m.pg||null,beat:m.beat==null?null:m.beat,npc:m.n?m.n.id:null};
@@ -117,7 +117,7 @@ function b3Frame(){b3Sync();const bl=b3Blocked();
  return{scene:String(screen),player:S?b3Player(bl):null,npcs:b3Npcs(),animals:b3Animals(),
   vehicles:S&&WO_BIKE.on?[{id:'bike',modelId:'bike',x:b3N(WO_BIKE.x),y:b3N(WO_BIKE.y),dx:WO_BIKE.d<0?-1:1,dy:0,speed:125,animation:'ride'}]:[],
   pickups:S?woPkList().map(q=>({id:'forage_'+q.i,modelId:B3_PICK[q.k]||'berry',kind:'forage',x:q.x,y:q.y})).concat(woBotList().map(q=>({id:'bottle_'+q.i,modelId:'bottle',kind:'bottle',x:b3N(q.x),y:b3N(q.y)}))):[],
-  environment:b3Env(),interaction:bl&&!woMg?null:b3Inter(),dialogOpen:!!dlg,inputBlocked:bl,goal:b3Goal(),pinned:b3Pin(),game:b3Game()}}
+  environment:b3Env(),interaction:bl&&!woMg?null:b3Inter(),dialogOpen:!!dlg,inputBlocked:bl,goal:b3Goal(),pinned:b3Pin(),guide:bl?null:opGuide(),game:b3Game()}}
 
 // ---------- Ulkonäkö ----------
 function b3LookOf(L){if(!L)return null;
@@ -184,7 +184,7 @@ function b3CityFrame(){if(!b3InCity())return null;const r=KP,p=kpPl,d=b3Dir('cit
   vehicles:(r.V||[]).map((v,i)=>({id:'vehicle_'+i,modelId:v.R.im||(v.R.bike?'bike':v.R.car==='van'?'van':'car'),x:b3N(v.x),y:b3N(v.y),dx:b3N(v.ux||0),dy:b3N(v.uy||0),
    speed:v.stop?0:Math.round(v.R.sp),animation:v.stop?'idle':'drive',stopped:!!v.stop})),
   characters:kpChars().map(c=>({id:String(c.ch),name:b3Str(KP_CHN[c.ch]||c.ch),x:b3N(c.x),y:b3N(c.y)})),
-  interaction:dlg?null:b3CityInter(),goal:b3Str(kpGoalTxt())||null,dialogOpen:!!dlg,inputBlocked:b3Blocked()}}
+  interaction:dlg?null:b3CityInter(),goal:b3Str(kpGoalTxt())||null,guide:opCity(),dialogOpen:!!dlg,inputBlocked:b3Blocked()}}
 function b3CityTick(){if(!b3InCity()){b3CPrev=null;B3_CV[0]=B3_CV[1]=0;if(b3CSig)b3CSig='';return}
  const p=kpPl;if(b3CPrev){B3_CV[0]=p.x-b3CPrev[0];B3_CV[1]=p.y-b3CPrev[1]}b3CPrev=[p.x,p.y];b3CityChk()}
 

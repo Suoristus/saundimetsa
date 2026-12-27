@@ -288,6 +288,11 @@ function iaVillage(){const T=iaT(),n=iaXe('vil'),why=T.left<1?LL('Päiviä ei ol
 if(typeof IA_H!=='undefined'){IA_H.goa.push({x:230,y:420,n:LL('Katusoittajat','Street Musicians'),e:'🪘',d:()=>iaXe('mus')>=2,fn:()=>iaMus()},{x:650,y:240,n:LL('Matkamuistokoju','Souvenir Hut'),e:'🛍️',fn:()=>iaShop()},{x:240,y:235,n:LL('Kujien sokkelo','Maze of Alleys'),e:'🧭',d:()=>iaXe('lost')>=2,fn:()=>iaLost()});
  IA_H.mt.push({x:300,y:200,n:LL('Kylänkulma','Village Corner'),e:'🏘️',d:()=>iaXe('vil')>=1&&iaSvOwn('ia_wool')&&iaSvOwn('ia_flag'),fn:()=>iaVillage()})}
 const iaHs=()=>{const T=iaT();return T?(IA_H[T.map]||[]).filter(h=>!h.v||h.v()):[]};
+// Opasnuolen kohde reissulla (js/opas.js, proto3d/goa.js): seuraava vaihe tarinasta, jonka peli on jo kertonut. null = ei selvää kohdetta. Salaisen rannan pylväät saa etsiä itse.
+function iaKohde(){const T=iaT(),a=S&&S.ia;if(!T||!a||T.hush||IA_G)return null;let e='';
+ if(T.map==='goa'&&a.olio1&&!a.dm)e=(a.clue|0)<1?'☕':a.clue===1?'🧺':iaLow()?'🪨':'';
+ else if(T.map==='mt'&&!a.muuk){const s=a.sauna|0;e=s===0?(T.carry?'🛖':'🪵'):s===1?'🪨':s===2?'🛖':!a.dm?'':!a.gift?(S.bag?.pihka|0)>0?'🪶':'🌲':iaLv()<3?'🪶':iaShReq().every(r=>r[1])?'🌀':''}
+ return e&&iaHs().find(h=>h.e===e)||null}
 const iaDn=h=>!!(h.d&&h.d()); // K87: tehty tältä erää, merkki piiloon (paikassa voi silti käydä)
 const iaNm=h=>typeof h.n==='function'?h.n():h.n;
 const iaNear=()=>{const p=IA_P;let b=null,bd=62;iaHs().forEach(h=>{const d=Math.hypot(h.x-p.x,h.y-p.y);if(d<bd){bd=d;b=h}});return b};

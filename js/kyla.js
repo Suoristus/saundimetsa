@@ -61,14 +61,14 @@ const KY_RT={
  tapsa:[[.3,41.4,35.4,12,LL('istuu ostarin edessä','hanging out by the mall'),'juoma'],[.48,53,19.6,34,LL('valvoo baarin terassia','guarding the bar terrace'),'juoma']],
  jonne:[[.26,67,19.4,34,LL('kantaa demoja','carrying demos'),null],[.46,39.6,35.6,16,LL('hakee pomolle kahvia','getting coffee for the boss'),0],[.58,67,19.4,30,LL('keittää lisää kahvia','making more coffee'),'puhelin'],[.8,55.2,19.8,16,LL('kuuntelee demoja baarin terassilla','listening to demos on the bar terrace'),'tahti'],[.96,67,19.2,12,LL('nukkuu demopinon päällä','sleeping on the demo pile'),'puhelin']],
  make:[[.22,80,21,40,LL('on töissä varastolla','working at the warehouse'),null],[.47,73.6,31.4,14,LL('syö eväitä pysäkillä','eating lunch at the bus stop'),'juoma'],[.56,80,21,36,LL('on töissä varastolla','working at the warehouse'),null],[.7,61.6,45.3,16,LL('heittää kyykkää töiden jälkeen','throwing kyykkä after work'),0],[.92,76,32,0,LL('nukkuu','asleep'),0,'off']],
- kelo:[[.3,54.4,44.2,30,LL('kelaa kaapeleita Bileaukiolla','coiling cables at the party clearing'),null],[.48,39,19.4,16,LL('hypistelee nuppeja laitekaupalla','fondling knobs at the gear shop'),0],[.62,54.4,44.2,60,LL('virittelee Bileaukiota','tuning up the party clearing'),'tahti']],
+ kelo:[[.3,61.6,41,30,LL('kelaa kaapeleita Bileaukiolla','coiling cables at the party clearing'),null],[.48,39,19.4,16,LL('hypistelee nuppeja laitekaupalla','fondling knobs at the gear shop'),0],[.62,61.6,41,50,LL('virittelee Bileaukiota','tuning up the party clearing'),'tahti']],
  henna:[[.22,33,43.6,14,LL('tervehtii aurinkoa','greeting the sun'),'puu'],[.38,77,46.6,60,LL('kuuntelee metsää','listening to the forest'),0],[.62,56,31.5,70,LL('kerää kukkia niityltä','picking flowers in the meadow'),'pick'],[.84,77,46.6,40,LL('odottaa kuuta','waiting for the moon'),'lotus']],
  sirkka:[[.2,87.8,52,60,LL('sienestää','picking mushrooms'),'pick'],[.46,45.2,33.6,16,LL('myy sieniä torin laidalla','selling mushrooms by the square'),0],[.66,87.8,52,70,LL('tarkistaa sienipaikkoja','checking the mushroom spots'),'pick']],
  kauko:[[.2,40.2,51.4,20,LL('kalastaa laiturilla','fishing on the pier'),'fish'],[.42,31.7,49.2,14,LL('paikkaa verkkoja vajalla','mending nets at the shed'),'knit'],[.6,40.2,51.4,20,LL('kalastaa laiturilla','fishing on the pier'),'fish'],[.84,41,48.4,12,LL('odottaa saunavuoroa','waiting for a turn in the sauna'),0]],
- eemeli:[[.25,45,25.4,60,LL('jahtaa oravaa','chasing the squirrel'),null],[.46,39.6,50.6,14,LL('heittelee leipiä','skipping stones'),0],[.58,57.6,43.6,24,LL('esiintyy Hirvilavan tyhjälle yleisölle','performing to an empty crowd at Hirvilava'),'dance'],[.72,45.6,12.6,0,LL('nukkuu','asleep'),0,'off']]};
+ eemeli:[[.25,45,25.4,60,LL('jahtaa oravaa','chasing the squirrel'),null],[.46,39.6,50.6,14,LL('heittelee leipiä','skipping stones'),0],[.58,61.8,39.4,24,LL('esiintyy Hirvilavan tyhjälle yleisölle','performing to an empty crowd at Hirvilava'),'dance'],[.72,45.6,12.6,0,LL('nukkuu','asleep'),0,'off']]};
 // Tanssi-iltana Bileaukiolle, Hirvilavan eteen levitetylle lattialle (keskipiste KY_LX, KY_LY)
-const KY_LX=58,KY_LY=43.9;
-const KY_LT={mummo:[56.5,43.5],tapsa:[55.4,42.7],henna:[59.7,43.8],sirkka:[60.5,42.8],kauko:[55.7,45.2],kelo:[60.2,45.1]};
+const KY_LX=62,KY_LY=39; // K108: lava katsoo itään, joten lattia on tien pohjoispuolella nurmikolla
+const KY_LT={mummo:[61.6,40.5],tapsa:[60.8,41.6],henna:[61.9,37.3],sirkka:[60.9,36.5],kauko:[63.3,41.3],kelo:[63.2,36.8]};
 const kyLavaVk=()=>!!S&&woSeason()!==3&&woSi()%4===2,kyLavaIlta=()=>woDay>=.58&&woDay<.94;
 function kyLavaSeur(){for(let k=0;k<49;k++){const i=(woSi()+k)%48;if(i<36&&i%4===2)return k}return 0}
 const KY_LS={};for(const id in KY_LT)KY_LS[id]=[.58,KY_LT[id][0],KY_LT[id][1],0,LL('tanssii Hirvilavan edessä','dancing in front of Hirvilava'),'dance'];
@@ -132,7 +132,7 @@ function kyKuplat(dt){KY.bt-=dt;KY.cht-=dt;const c=KY.ch;
  if(KY.bt>0)return;let q=null,bd=125;for(const n of WO_NPC){if(n.on===false||(n.kyb||0)>time||!KY_B[n.id]&&n.id!==HK_PV.id)continue;const d=Math.hypot(n.x-wp.x,n.y-wp.y);if(d<bd){bd=d;q=n}}
  if(!q){KY.bt=.4;return}const t=kyLine(q);if(t)kySays(q,t);q.kyb=time+R(32,64);KY.bt=R(3.4,6)}
 // Pelimanni-Paavo soittaa Hirvilavalla jokaisena tanssi-iltana. Jos hän on viikon vieras, vieras siirtyy illaksi lavalle.
-let KY_PAA=null;const KY_PAX=57.4*20,KY_PAY=40.02*20,KY_PAR=.54;
+let KY_PAA=null;const KY_PAX=58.02*20,KY_PAY=39.6*20,KY_PAR=.54;
 function kyPaavo(){if(!S||!KY.on||!kyLavaVk()||!kyLavaIlta())return null;const v=woVisList().find(n=>n.id==='h_pelimanni');if(v)return v;
  if(!KY_PAA){KY_PAA=woMkVis(WO_HAP.find(d=>d.id==='pelimanni'));KY_PAA.talk=()=>kyLavaDlg();KY_PAA.x=KY_PAX;KY_PAA.y=KY_PAY;KY_PAA.raise=KY_PAR}return KY_PAA}
 function kyPaavoUpd(){const v=woVisList().find(n=>n.id==='h_pelimanni');if(!v)return;if(v.hx==null){v.hx=v.x;v.hy=v.y}const on=!!kyPaavo();v.x=on?KY_PAX:v.hx;v.y=on?KY_PAY:v.hy;v.raise=on?KY_PAR:0}
@@ -207,7 +207,7 @@ function kyKyLoppu(m){const o=kyS().kk,w=woWk(),id=m.n.id,first=!w.kyk;o.n=(o.n|
 function kyKyDlg(){const o=kyS().kk,near=KY_F.map(kyNpc).filter(n=>n&&n.on!==false).sort((a,b)=>Math.hypot(a.x-wp.x,a.y-wp.y)-Math.hypot(b.x-wp.x,b.y-wp.y)).slice(0,6),st=n=>{const k=KY_KT[n.id];return k>.8?LL('kylän mestari','village champion'):k>.6?LL('kova heittäjä','a strong thrower'):k>.45?LL('tasainen','steady'):LL('heittää tunteella','throws with feeling')};
  openDlg({title:LL('🪵 Kyykkäkenttä','🪵 Kyykkä field'),text:LL('Hiekassa on neliö ja sen etureunassa kymmenen puista kyykkää. Karttu on raskaampi kuin näyttää. Käkiahon säännöt: viisi heittoa kumpikin, jokainen neliöstä lentänyt kyykkä on piste, eikä ketään lohduteta.','There is a square in the sand with ten wooden kyykkäs along its front edge. The bat is heavier than it looks. Käkiaho rules: five throws each, every kyykkä knocked out of the square is a point, and nobody is consoled.')
   +(o.n?'<br><small>'+LL('Pelejä ','Games ')+o.n+LL(' · voittoja ',' · wins ')+(o.v|0)+LL(' · paras tulos ',' · best score ')+(o.b|0)+'</small>':''),
-  opts:[...(S.energy<4?[{t:LL('Haasta joku','Challenge somebody'),sub:LL('Tarvitset 4 energiaa','You need 4 energy'),dis:true}]:near.map(n=>({t:n.e+' '+n.n,sub:st(n)+LL(' · −4 energiaa',' · −4 energy'),fn:()=>kyKyPeli(n)}))),{t:LL('Ei nyt','Not now')}]})}
+  opts:[...(S.energy<4?[{t:LL('Haasta joku','Challenge somebody'),sub:LL('Tarvitset 4 energiaa','You need 4 energy'),dis:true}]:near.map(n=>({t:n.e+' '+n.n,sub:st(n)+LL(' · −4 energiaa',' · −4 energy'),fn:()=>kyKyPeli(n)}))),{t:LL('Ei nyt','Not now'),yl:1}]})}
 
 // ---------- Lavatanssit: humppaa 140 iskua minuutissa ----------
 const KY_LB=60/140,KY_LN2=16,KY_LT0=2.1;
@@ -298,26 +298,27 @@ function kyVaja(){const b=siwaBag(),w=woWk(),T=LL('🐟 Kaukon kalavaja','🐟 K
 const KY_TO=[[23,36,28,40,'kerttula',25.5,40.2],[5,14,10,18,'reiskala',7.5,18.2],[30,45,34,48,'kalavaja',32,48]];
 const KY_TI=[[14,420,822,510,822],[12,150,366,150,424],[10,790,960,640,975]];
 /** @type {any[][]} */
-const KY_ES=[['omenapuu',10.9,19.3],['kyykkakentta',65,47.8],['tanssilattia',KY_LX,KY_LY,()=>kyLavaVk()],['ilmoitustaulu',48.6,22.6],
+const KY_ES=[['omenapuu',10.9,19.3],['kyykkakentta',65,47.8],['tanssilattia',KY_LX,KY_LY,()=>kyLavaVk()],['dekokatos',KY_LX,KY_LY,()=>woSeason()!==3],['lumipiha',KY_LX,KY_LY,()=>woSeason()===3],['ilmoitustaulu',48.6,22.6],
  ['kasvimaa_0',16.7,25,()=>kyPmV()===0],['kasvimaa_1',16.7,25,()=>kyPmV()===1],...Object.keys(KY_PK).flatMap(k=>[['kasvimaa_2'+k,16.7,25,()=>kyPmV()===2&&kyPmL()===k],['kasvimaa_3'+k,16.7,25,()=>kyPmV()===3&&kyPmL()===k]]),['kasvimaa_4',16.7,25,()=>kyPmV()===4],
- ...[[52.6,49.4],[57.2,49.7],[62.6,51.2],[73.6,54.2],[73.8,58.6]].map(p=>['heinaseivas',p[0],p[1],()=>woSeason()===1||woSeason()===2]),['heinakuorma',55.6,38.4,()=>woSeason()!==3],...[[50.2,30.6],[53.4,33.4]].map(p=>['kukkaketo',p[0],p[1],()=>woSeason()<2]),
+ ...[[52.6,49.4],[57.2,49.7],[62.6,51.2],[73.6,54.2],[73.8,58.6]].map(p=>['heinaseivas',p[0],p[1],()=>woSeason()===1||woSeason()===2]),['heinakuorma',52.4,40.4,()=>woSeason()!==3],...[[50.2,30.6],[53.4,33.4]].map(p=>['kukkaketo',p[0],p[1],()=>woSeason()<2]),
  ...[[48.4,50.9],[50.9,50.9],[53.4,50.9],[59.9,50.9],[62.4,50.9],[64.9,50.9],[67.4,50.9]].map(p=>['riukuaita',p[0],p[1]]),['pyykkinaru',28.9,42.6,()=>woSeason()!==3],['mehilaiset',29.4,37.4,()=>woSeason()!==3]];
-const KY_BL=[[14,24,2],[15,24,2],[16,24,2],[17,24,2],[18,24,2],[14,25,2],[15,25,2],[16,25,2],[17,25,2],[18,25,2],[48,22,2],[10,19,2],[55,38,2]]; // kiinteiden esineiden esteruudut
+const KY_BL=[[14,24,2],[15,24,2],[16,24,2],[17,24,2],[18,24,2],[14,25,2],[15,25,2],[16,25,2],[17,25,2],[18,25,2],[48,22,2],[10,19,2],[52,40,2]]; // kiinteiden esineiden esteruudut
 const KY_PO=[
  {id:'k85_tupa',t:'act',x:510,y:822,r:34,n:LL('Kertun tupa','Kerttu\'s cottage'),go:kyTupa},{id:'k85_reiska',t:'act',x:150,y:386,r:34,n:LL('Reiskan piha','Reiska\'s yard'),go:kyReiska,done:w=>w.kyrk&&(w.kyo||woSeason()!==2)},{id:'k85_vaja',t:'act',x:640,y:980,r:34,n:LL('Kaukon kalavaja','Kauko\'s fishing shed'),go:kyVaja,done:w=>w.kyn&&siwaBag().kala<1},
- {id:'k85_lava',t:'act',on:()=>kyLavaVk(),x:KY_LX*20,y:926,r:40,n:LL('Lavatanssit','Village dance'),go:kyLavaDlg},{id:'k85_kyykka',t:'act',x:1196,y:956,r:36,n:LL('Kyykkäkenttä','Kyykkä field'),go:kyKyDlg},{id:'k85_pelto',t:'act',x:334,y:538,r:34,n:LL('Oma kasvimaa','Your garden plot'),go:kyPmDlg,done:kyPmOk},{id:'k85_taulu',t:'act',x:972,y:470,r:32,n:LL('Ilmoitustaulu','Notice board'),go:kyTaulu,done:w=>w.kytl}];
+ {id:'k85_lava',t:'act',on:()=>kyLavaVk(),x:1292,y:816,r:40,n:LL('Lavatanssit','Village dance'),go:kyLavaDlg},{id:'k85_kyykka',t:'act',x:1196,y:956,r:36,n:LL('Kyykkäkenttä','Kyykkä field'),go:kyKyDlg},{id:'k85_pelto',t:'act',x:334,y:538,r:34,n:LL('Oma kasvimaa','Your garden plot'),go:kyPmDlg,done:kyPmOk},{id:'k85_taulu',t:'act',x:972,y:470,r:32,n:LL('Ilmoitustaulu','Notice board'),go:kyTaulu,done:w=>w.kytl}];
 function kyAsenna(){if(KY.on)return;KY.on=1;const G=WO_G,ix=(x,y)=>Math.floor(y)*WO_GW+Math.floor(x),tree=o=>(o.dr==='woDrTree'||o.dr==='woDrFt')&&!o.k69&&!o.k69o;
  // Puut pois tonteilta, poluilta ja talojen etupuolen näkymästä (katseen suunta +x, +y)
- const pois=o=>{const x=o.x/20,y=o.y/20;return KY_TO.some(([a,b,c,d,,u,v])=>x>a-1&&x<c+1&&y>b-1&&y<d+1||x-u+y-v>-.5&&x-u+y-v<8&&Math.abs(x-u-y+v)<4.2)||x>59.5&&x<71&&y>45&&y<50.5||x>13&&x<20&&y>23&&y<28||KY_TI.some(p=>woLineD(o.x,o.y,p,1)<20)};
+ const pois=o=>{const x=o.x/20,y=o.y/20;return KY_TO.some(([a,b,c,d,,u,v])=>x>a-1&&x<c+1&&y>b-1&&y<d+1||x-u+y-v>-.5&&x-u+y-v<8&&Math.abs(x-u-y+v)<4.2)||x>59.5&&x<71&&y>45&&y<50.5||x>59&&x<66.5&&y>34.5&&y<43||x>13&&x<20&&y>23&&y<28||KY_TI.some(p=>woLineD(o.x,o.y,p,1)<20)};
  const gone=new Set();for(let i=WO_STAT.length-1;i>=0;i--){const o=WO_STAT[i];if(!tree(o)||!pois(o))continue;gone.add(o);WO_STAT.splice(i,1);if(G[ix(o.x/20,o.y/20)]===2)G[ix(o.x/20,o.y/20)]=0}
  for(const l of [WO_SQT,WO_SQT2])for(let i=l.length-1;i>=0;i--)if(gone.has(l[i]))l.splice(i,1);
  for(const p of KY_TI){WO_PATHS.push(p);for(let i=0;i<G.length;i++)if(G[i]===0&&woLineD(i%WO_GW*20+10,Math.floor(i/WO_GW)*20+10,p,1)<=Math.max(11,p[0]/2+3))G[i]=1}
- for(const [a,b,c,d] of [[55,42,61,46],[60,46,70,50]])for(let y=b;y<d;y++)for(let x=a;x<c;x++)if(G[ix(x,y)]===0)G[ix(x,y)]=1; // Hirvilavan edusta ja kyykkähiekka ovat tallattuja, eikä niissä kasva heinää
+ for(const [a,b,c,d] of [[60,46,70,50]])for(let y=b;y<d;y++)for(let x=a;x<c;x++)if(G[ix(x,y)]===0)G[ix(x,y)]=1; // kyykkähiekassa ei kasva heinää
+ for(let y=34;y<44;y++)for(let x=60;x<67;x++)if(G[ix(x,y)]===0&&((x+.5-62.6)/3.75)**2+((y+.5-39)/4)**2<1)G[ix(x,y)]=1; // Hirvilavan edusta on tanssittu paljaaksi (plots.js: danced)
  for(const [a,b,c,d,id,x,y] of KY_TO){for(let j=b;j<d;j++)for(let i=a;i<c;i++)if(G[ix(i,j)]<2)G[ix(i,j)]=2;WO_STAT.push(/** @type {any} */({im:id,x:x*20,y:y*20,dr:'woDrKy'}))}
  for(const [x,y,t] of KY_BL)if(G[ix(x,y)]<2)G[ix(x,y)]=t;
  for(const [id,x,y,f] of KY_ES)WO_STAT.push(/** @type {any} */(Object.assign({im:id,x:x*20,y:y*20,dr:'woDrKy'},f?{on:f}:{})));
  WO_POI.push(.../** @type {any} */(KY_PO));
- const pa=WO_HAP.find(h=>h.id==='pelimanni');if(pa){pa.x=1256;pa.y=850}woVisC=null; // Paavo Hirvilavan vieressä
+ const pa=WO_HAP.find(h=>h.id==='pelimanni');if(pa){pa.x=1200;pa.y=858}woVisC=null; // Paavo Hirvilavan vieressä
  for(const p of WO_PKP)if(!woFree(p.x,p.y,6)){const q={x:p.x,y:p.y};woUnstick(q);p.x=q.x;p.y=q.y}
  HK_PV_WP.splice(0,HK_PV_WP.length,[408,745],[396,800],[340,830],[285,808]);HK_PV.on=false; // Pahlavin partio uuden kirkon edustalla (kirkon kulma peittää oven, kun hän on itäseinällä)
  for(const id in KY_RT){const n=kyNpc(id);if(n){n.kys=null;n.upd=dt=>kyUpd(n,dt)}}}
@@ -325,8 +326,8 @@ function kyAsenna(){if(KY.on)return;KY.on=1;const G=WO_G,ix=(x,y)=>Math.floor(y)
 // ---------- Skenevihko ja saavutukset ----------
 if(typeof jReg==='function')jReg(()=>{const a=[];if(!S)return a;const o=kyS(),k=KY_F.filter(id=>kyLv(id)>=2).length;
  if(KY_F.some(id=>kyP(id)>0)&&k<KY_F.length)a.push({id:'k85_kaverit',g:'maailma',e:'💛',t:LL('Kylän kaverit','Village friends'),d:LL('Juttele kyläläisille joka viikko, auta heidän tarinoissaan ja vie satoa. Kaveri antaa lahjan, hyvä ystävä auttaa joka viikko.','Talk to the villagers every week, help with their stories and bring them harvest. A friend gives a gift, a good friend helps every week.'),s:'open',p:1,n:[k,KY_F.length]});
- if(KY.on&&kyLavaVk()&&!woWk().kyl)a.push({id:'k85_tanssit',g:'maailma',e:'💃',t:LL('Lavatanssit tänään','Village dance today'),d:LL('Tanssilattia on levitetty Bileaukiolle Hirvilavan eteen. Humppa alkaa illalla.','The dance floor is laid at the Party Clearing in front of Hirvilava. The humppa starts in the evening.'),s:'open',p:2});
- if(KY.on&&kyPmV()===3)a.push({id:'k85_sato',g:'maailma',e:'🧺',t:LL('Sato on kypsä','The harvest is ripe'),d:LL('Kasvimaa on kotisi eteläpuolella tien toisella puolella.','The garden plot is south of your home, across the road.'),s:'open',p:2});
+ if(KY.on&&kyLavaVk()&&!woWk().kyl)a.push({id:'k85_tanssit',g:'maailma',e:'💃',t:LL('Lavatanssit tänään','Village dance today'),d:LL('Tanssilattia on levitetty Bileaukiolle Hirvilavan eteen. Humppa alkaa illalla.','The dance floor is laid at the Party Clearing in front of Hirvilava. The humppa starts in the evening.'),s:'open',p:2,loc:'k85_lava'});
+ if(KY.on&&kyPmV()===3)a.push({id:'k85_sato',g:'maailma',e:'🧺',t:LL('Sato on kypsä','The harvest is ripe'),d:LL('Kasvimaa on kotisi eteläpuolella tien toisella puolella.','The garden plot is south of your home, across the road.'),s:'open',p:2,loc:'k85_pelto'});
  return a});
 window.ME_EXTRA=(window.ME_EXTRA||[]).concat([
  {id:'k85_ystava',e:'💛',n:LL('Hyvä ystävä','Good Friend'),d:LL('Ystävysty yhden kyläläisen kanssa kunnolla.','Become good friends with one villager.'),t:'s',c:()=>!!S.ky&&KY_F.some(id=>kyLv(id)>=3)},

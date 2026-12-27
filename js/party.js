@@ -433,7 +433,7 @@ function paTalk(n){const p=P,M=p.M,g=p.mode!=='guest',cost=s=>{if(g)p.t-=s},sub=
    {t:LL('Vaihda tuotantovinkkejä','Swap production tips'),sub:sub(5,LL('inspiraatiota','inspiration')),dis:!!n.tip,fn:()=>{cost(5);n.tip=1;p.insp+=6;p.fiilis=cl(p.fiilis+4);toast(LL('🎛️ Opit tempun sivuketjusta. (+inspiraatiota)','🎛️ You learned a sidechain trick. (+inspiration)'))}},
    {t:LL('Lainaa kaapelia','Borrow a cable'),sub:sub(3,LL('ratkaisee kaapelipulman','solves the cable shortage')),dis:p.cable!==false,fn:()=>{cost(3);p.cable=true;p.picks=p.picks.filter(k=>k.id!=='cable');paDone('cable',LL('🔌 "Pidä hyvänäs, mulla on näitä solmussa repullinen."','🔌 "Keep it, I\'ve got a whole backpack of these, all tangled up."'))}},
    {t:LL('Kysy, millä lavalla soitat','Ask which stage you\'re playing'),sub:sub(2,''),dis:p.stageKnown,fn:()=>{cost(2);paReveal(LL('🎧 "Etkö tiedä?" ','🎧 "Don\'t you know?" '))}},
-   {t:LL('Moikkaa vaan','Just say hi')}].filter(Boolean)})}
+   {t:LL('Moikkaa vaan','Just say hi'),yl:1}].filter(Boolean)})}
  else if(n.type==='bounce'){if(p.pass){toast(LL('🚧 "Ranneke kunnossa. Hyvää settiä!"','🚧 "Wristband checks out. Have a great set!"'));return}
   paDlg({title:ttl,text:LL('"Ranneke?" Hän ei räpäytä silmiään. Portti pysyy kiinni.','"Wristband?" They don\'t even blink. The gate stays shut.'),opts:[
    {t:LL('Haen rannekkeen','I\'ll get a wristband'),sub:p.M.poi.ticket?p.M.poi.ticket.n:''},
@@ -448,7 +448,7 @@ function paTalk(n){const p=P,M=p.M,g=p.mode!=='guest',cost=s=>{if(g)p.t-=s},sub=
    {t:LL('Kehu kokoelmaa','Praise the collection'),sub:sub(4,LL('fiilis +6','vibe +6')),fn:()=>{cost(4);p.fiilis=cl(p.fiilis+6);p.xfans+=1;toast(LL('🎩 Hannu liikuttui ja lupasi tulla keikalle. Fiilis +6, +1 fani','🎩 Hannu was moved and promised to come to your gig. Vibe +6, +1 fan'))}},
    {t:LL('Osta sienihattu (8 €)','Buy a mushroom hat (8 €)'),sub:sub(2,LL('fiilis +10, hattu päähän','vibe +10, hat on your head')),dis:!(S.money>=8),fn:()=>{cost(2);S.money-=8;p.fiilis=cl(p.fiilis+10);toast(LL('🍄 Sienihattu päässä olet itse metsä. Fiilis +10','🍄 With a mushroom hat on, you are the forest itself. Vibe +10'))}},
    {t:LL('Vaihda eväät rahaksi','Trade your snacks for cash'),sub:sub(3,'+15 €'),dis:!paHas('evas'),fn:()=>{cost(3);paDrop('evas');p.loot+=15;toast(LL('🥪 Hannu maksoi eväistä 15 € ja nyökkäsi syvästi.','🥪 Hannu paid 15 € for the snacks and nodded deeply.'))}},
-   {t:LL('Moikkaa vaan','Just say hi')}]})}
+   {t:LL('Moikkaa vaan','Just say hi'),yl:1}]})}
  else if(n.type==='philo'){n.talk=false;
   paDlg({title:ttl,text:LL('Putkiteltan suulta kuuluu: "Jos kick on ympyrä, onko hi-hat vain ympyrän ajatus itsestään?" Hän katsoo sinua kuin vastausta odottaen.','From the mouth of the tube tent comes: "If the kick is a circle, is the hi-hat just the circle\'s thought of itself?" They look at you as if awaiting an answer.'),opts:[
    {t:LL('Pohdi yhdessä','Ponder together'),sub:sub(9,LL('fiilis +14, sekavuus +6','vibe +14, confusion +6')),fn:()=>{cost(9);p.fiilis=cl(p.fiilis+14);p.sek+=6;p.insp+=3;toast(LL('🧘 Kaikki on rytmiä, ja rytmi on kaikki. Fiilis +14, sekavuus +6','🧘 Everything is rhythm, and rhythm is everything. Vibe +14, confusion +6'))}},

@@ -27,6 +27,9 @@ export const gaits={ // kävelytyyli
 };
 export const strideOf=(v,L,run,k=1)=>(run?1.05+.30*v:.52+.33*v)*(L/.66)**.8*k;
 export const running=(v,L)=>v>3.6*sqrt(L/.66);
+// K108: etunoja vie pään ja rinnan kääntymisakselin eteen, jolloin pää heilahti käännöksissä sivulle. Koko vartalo siirtyy taaksepäin noin pään ennakon verran,
+// joten hahmo kääntyy pään ja rinnan ympäri. Siirto on sama lantiolle ja jaloille, joten askel ei luista.
+function tasaa(p,m){const d=.7*(m.H*.32*sin(p.sx)+(m.cy-m.L-m.H*.6)*sin(p.sx+p.cx));p.hz-=d;p.lz-=d;p.rz-=d}
 function walk(p,x){
  const {m,r,v,c}=x,g=x.gait,run=running(v,m.L),A0=strideOf(v,m.L,run,g.step||1),duty=run?.36:.6,A=min(m.L*.72,A0*duty/2),B=(g.bounce??1)*m.L/.66,u=C(c),sway=g.sway??1;
  if(g.ski)return ski(p,x);
@@ -39,8 +42,9 @@ function walk(p,x){
  if(run){p.hy=(-.085+.075*(.5-.5*C(2*(c-duty/2))))*m.L/.66;p.sx=.16+(g.lean||0);p.cx=.06;p.nx=-.18;const w=.85*(g.arm??1);p.arf=w*u+.05;p.alf=-w*u+.05;p.are=1.35+.35*u;p.ale=1.35-.35*u;p.alo=p.aro=.22;p.hry=-.26*u;p.cy=.42*u}
  else{p.hy=(-.03-.012*B-.022*B*C(2*c)-.03*min(1,v/3))*m.L/.66;p.sx=.045+(g.lean||0);p.nx=-.03-(g.lean||0)*.7+.03*B*C(2*c+.12);const w=(.32+.14*v)*(g.arm??1);p.arf=w*u+.05;p.alf=-w*u+.05;p.are=.32+.28*max(0,u);p.ale=.32+.28*max(0,-u);p.hry=-.17*u;p.cy=.26*u}
  p.hrz=-.045*sway*S(c);p.hx=.018*sway*S(c);p.sz=.05*sway*S(c);p.nz=-.035*sway*S(c);
+ tasaa(p,m);
 }
-function ski(p,x){const {m,c}=x,u=C(c),A=m.L*.55;p.lz=A*u;p.rz=-A*u;p.lp=max(0,-u)*.6;p.rp=max(0,u)*.6;p.lx*=.8;p.rx*=.8;p.lw=p.rw=0;p.hy=-.10-.03*C(2*c);p.sx=.3;p.cx=.1;p.nx=-.3;p.arf=.2+1.0*u;p.alf=.2-1.0*u;p.are=.5;p.ale=.5;p.cy=.3*u;p.hry=-.2*u}
+function ski(p,x){const {m,c}=x,u=C(c),A=m.L*.55;p.lz=A*u;p.rz=-A*u;p.lp=max(0,-u)*.6;p.rp=max(0,u)*.6;p.lx*=.8;p.rx*=.8;p.lw=p.rw=0;p.hy=-.10-.03*C(2*c);p.sx=.3;p.cx=.1;p.nx=-.3;p.arf=.2+1.0*u;p.alf=.2-1.0*u;p.are=.5;p.ale=.5;p.cy=.3*u;p.hry=-.2*u;tasaa(p,m)}
 
 export const idles={
  seiso(p,{m,t,k}){weight(p,m,sin(t*.55+k*6));lookAt(p,.35*sin(t*.37+k*9)*ramp(.2,.6,abs(sin(t*.21+k))),.03*sin(t*.9))},

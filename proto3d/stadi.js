@@ -16,6 +16,7 @@ import {tampereTalot,tampereMerkit,tampereKalusteet,tampereSeutu,taRatikka} from
 import {pienet,isot as yhteiset,puu,vaunu,bussi,metrojuna,lahijuna,auto,vene} from './stadi-kalusteet.js';
 import {placeLife,skate,board} from './stadi-vaki.js';
 import {zoomNow,zoomWheel} from './zoomaus.js';
+import {guideArrow,guideMeters} from './opasnuoli.js';
 
 const S2=Math.SQRT1_2,regions=['stadi','porvoo','oulu','tampere'];
 // omat = mallit, jotka on tehty talon oikeaan kokoon (ei skaalata pohjan mukaan)
@@ -76,6 +77,7 @@ export function cityView(id,d,r,models,season){
  const hero=makeHero(scene),player=hero.actor.position,shadow=new T.Mesh(new T.CircleGeometry(.38,15),new T.MeshBasicMaterial({transparent:true,opacity:.32,color:0x1e2833,depthWrite:false}));shadow.rotation.x=-Math.PI/2;scene.add(shadow);
  const halo=new T.PointLight(0xffd9b0,0,6,1.5);scene.add(halo);
  const mark=new T.Mesh(new T.RingGeometry(.3,.4,24).rotateX(-Math.PI/2),new T.MeshBasicMaterial({color:0x7dff6a,transparent:true,opacity:.8,depthWrite:false}));mark.visible=false;scene.add(mark);
+ const guide=guideArrow(scene,{ground:H});
  // Lumisade tai syyslehdet pelaajan ympärillä
  const flakes=season>=2?new T.InstancedMesh(new T.PlaneGeometry(1,1),new T.MeshBasicMaterial({color:winter?0xffffff:0xffffff,side:T.DoubleSide}),winter?260:46):null;if(flakes){flakes.frustumCulled=false;const c=new T.Color();for(let i=0;i<flakes.count;i++)flakes.setColorAt(i,c.set(winter?0xffffff:[0xf0a23a,0xd9702f,0xe8c84a][i%3]));scene.add(flakes)}
  // Ajoneuvot
@@ -100,7 +102,7 @@ export function cityView(id,d,r,models,season){
   time+=dt;const p=frame.player,x=p.x/20,z=p.y/20,speed=p.speed?Math.hypot(x-player.x,z-player.z)/(dt||1):0,foot=H(x,z);player.set(x,foot+.02,z);hero.animate(time,dt,p.speed?Math.min(8.5,speed||8):0,Math.atan2(p.dx,p.dy),false);
   if(!prev||target.distanceToSquared(player)>40)target.set(x,foot,z);else{v.set(x,foot,z);target.lerp(v,1-Math.exp(-12*dt))}prev=true;
   for(const c of ground.covers)c.o.visible=!(x>c.x0&&x<c.x1&&z>c.y0&&z<c.y1);for(const m of items)if(m.roof)m.roof.visible=!(x>m.rect[0]&&x<m.rect[2]&&z>m.rect[1]&&z<m.rect[3]);
-  shadow.position.set(x,foot+.07,z);halo.position.set(x+.6,foot+2.4,z+.6);halo.intensity=9*dark;iso.follow(target,zoom);halfW=iso.camera.right/zoom;halfH=Math.max(iso.camera.top,-iso.camera.bottom)/zoom;
+  guide.update({x,z,guide:guideMeters(frame.guide),dt,zoom,fx,camera:iso.camera});shadow.position.set(x,foot+.07,z);halo.position.set(x+.6,foot+2.4,z+.6);halo.intensity=9*dark;iso.follow(target,zoom);halfW=iso.camera.right/zoom;halfH=Math.max(iso.camera.top,-iso.camera.bottom)/zoom;
   const high=renderer.shadowMap.enabled;sun.castShadow=high;
   const warm=Math.max(0,1-Math.abs(dark-.42)*2.6),angle=(hour-6)*Math.PI/12,e=Math.abs(Math.sin(angle));
   scene.fog.color.copy(noon).lerp(dusk,warm*.75).lerp(night,Math.pow(dark,.8));scene.background.copy(scene.fog.color);iso.fog(scene.fog,true);scene.fog.near+=14;scene.fog.far+=40;

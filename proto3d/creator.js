@@ -174,7 +174,9 @@ export function installCreator(){
    vw.thumb(rd,full?r:{...r,gear:(r.gear||[]).filter(g=>g[0]!=='reppu')},full?[.5,2.35,.35]:[.84,.92,.3],h*2,c,w*2);pics.set(k,c);if(pics.size>12)pics.delete(pics.keys().next().value);return c}
   catch(e){console.warn('Muotokuva 3D',e);pics.set(k,null);return null}finally{vw?.dispose();rd?.dispose();rd?.forceContextLoss?.()}
  }
- function stop(){cancelAnimationFrame(raf);raf=0;view?.dispose();view=null;renderer?.dispose();renderer?.forceContextLoss?.();renderer=null;cv?.remove();cv=null;sizeKey='';ready=0;done.clear()}
+ // Jos varjostimien käännös on kesken, vapautetaan vasta sen jälkeen: Three.js kyselee vielä materiaalien tilaa.
+ function stop(){cancelAnimationFrame(raf);raf=0;const v=view,r=renderer,pois=()=>{v?.dispose();r?.dispose();r?.forceContextLoss?.()};if(ready===1&&warm)warm.then(pois);else pois();warm=null;view=null;renderer=null;cv?.remove();cv=null;sizeKey='';ready=0;done.clear()}
+ let warm=null; // käännöksen lupaus
  const done=new Map(); // pikkukuva → resepti, jolla se on piirretty
  const variant=(L,k,o)=>{const x={...L.x};if(k==='gr'||k==='fx')x[k]=[...new Set([...x[k].filter(a=>!(k==='gr'&&['glasses','shades','rose'].includes(a)&&['glasses','shades','rose'].includes(o))),o])];else x[k]=o||null;
   if(k==='h'||k==='fc'||k==='ns'||k==='es'||k==='br'||k==='su')x.ht=null;if(k==='es'||k==='br')x.gr=x.gr.filter(a=>!['glasses','shades','rose'].includes(a));if(k==='pt'||k==='tp'||k==='lg'||k==='lp')x.gr=x.gr.filter(a=>a!=='essu'&&a!=='bag'&&a!=='vyölaukku'&&a!=='kamera');if(k==='lp'||k==='lg'||k==='sh')if(x.tp==='takki'||x.tp==='mekko')x.tp='tee';if(k==='gr'&&['reppu','siivet'].includes(o))x.gr=[o];return{...L,x}};
@@ -187,7 +189,7 @@ export function installCreator(){
    if(until&&now>until){until=0;pose='idle';api.sync?.()}
    const se=(d.season|0)%4,L=d.sea?pcSeasonLook({...d.look,cust:1},se,true):d.look;view.weather(se);view.wear(outfitLook({...asLook({...d.look,hat:L.hat,acc:L.acc},L!==d.look&&d.sea)}));view.look(d.tab);host.closest('.cr-3').dataset.tab=d.tab;
    // Varjostimet käännetään taustalla ennen ensimmäistä kuvaa, jotta valikko ei jähmety.
-   if(!ready){const me=view;ready=1;const go=()=>{if(view===me)ready=2};renderer.compileAsync(view.scene,view.cam).then(go,go)}if(ready<2)return;
+   if(!ready){const me=view;ready=1;const go=()=>{if(view===me)ready=2};warm=renderer.compileAsync(view.scene,view.cam).then(go,go)}if(ready<2)return;
    if(ready===2){view.draw(renderer,0,{w,h});ready=3}else thumbs(d,coarse?5:9);view.draw(renderer,dt,{pose,rfx:rfx(),w,h})
   }catch(e){console.warn('Hahmonluonti 3D',e);dead=true;stop();window.CR_3D=null;if(meView==='create')meShow('create')}}
  document.addEventListener('pointerdown',e=>{const s=e.target.closest?.('#cr-stage');if(s){drag=e.clientX;s.setPointerCapture?.(e.pointerId)}});

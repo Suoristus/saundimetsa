@@ -39,6 +39,7 @@ addCss(`
 #trial-map button,#trial-controls button{position:absolute;background:#152b29ef;color:#fff4cd;border:1px solid #e8dfaa72;border-radius:9px;padding:5px 9px;min-height:28px;font-size:13px;font-weight:bold;white-space:nowrap;line-height:1.15;cursor:pointer}
 #trial-map button{transform:translate(-50%,-100%);background:#fff7deeb;color:#19352b}
 #trial-map button:hover,#trial-controls button:hover{background:#f9dd79;color:#1c342f}
+#trial-map button.goal{background:#ffd84a;border-color:#241438;color:#241438}
 #trial-map button[hidden],#trial-controls [hidden]{display:none}
 #trial-controls{position:absolute;left:8px;top:8px}
 #trial-controls select{max-width:145px;margin-left:4px;padding:4px;background:#152b29ef;color:#fff4cd;border-radius:8px;font-size:13px}
@@ -318,7 +319,7 @@ function draw(state){
   const b=labels.get(p.id);
   if(!b)continue;
   point.set(p.x,p.h+.18,p.z).project(view.camera);
-  const atDoor=frame.interaction?.type==='place'&&frame.interaction.id===p.id;
+  const atDoor=frame.interaction?.type==='place'&&frame.interaction.id===p.id;b.classList.toggle('goal',frame.guide?.id===p.id);
   if(atDoor||frame.inputBlocked||Math.abs(point.z)>1)b.hidden=true;
   else place(b,point,28+b.textContent.length*8.6,32);
  }

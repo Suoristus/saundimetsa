@@ -95,6 +95,7 @@ body.hu-party #me-goal,body.hu-pn #me-goal,body.hud3 #me-goal .me-jnew{display:n
 #hu-card #me-goal>span{order:2;font-size:15px}#hu-card #me-goal>b{order:3;flex:1 1 82%;width:0;min-width:0;font-weight:650;color:#fff3cc;text-wrap:balance}
 body:not(.hu-pn) #hu-card .me-tn{order:1;flex-basis:100%;border:0;padding:0;background:none;color:#9dffba;font-size:11px}
 body:not(.hu-pn) #hu-card #me-tut>div{order:4;flex:1 1 100%;color:#e9e4ff}
+body:not(.hu-pn) #hu-card .me-op{order:6;font-size:15px;min-height:34px;min-width:38px;margin-left:-4px;padding:4px 10px;border-radius:11px;background:linear-gradient(180deg,#ffe27a,#f5b638);box-shadow:inset 0 1px #fff9,0 2px 8px #0006}
 body:not(.hu-pn) #hu-card .me-go{order:5;font-size:13px;min-height:34px;padding:4px 13px;border-radius:11px;background:linear-gradient(180deg,#ffe27a,#f5b638);box-shadow:inset 0 1px #fff9,0 2px 8px #0006}
 body:not(.hu-pn) #hu-card #me-tut button{order:6;min-height:34px;padding:4px 12px;font-size:12.5px;border-radius:11px;background:#ffffff14;border-color:#ffffff2e;color:#dcd2ff}
 body.hu-pn #hu-card{display:block}

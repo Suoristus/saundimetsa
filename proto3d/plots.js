@@ -8,7 +8,7 @@ export const plots={
  label: [1340,330,64,12,70,16],
  job:   [1640,370,79,13,85,18],
  sauna: [820,950,38,43,43,47],
- party: [1160,850,55,37,61,42],
+ party: [1210,780,55,36,60,42,1], // K108: lava katsoo itään tanssialueelle, ei tielle
  forest:[1700,930,83,45,87,46],
  mohi:  [1860,1250,90,57,96,62],
  lampi: [2040,910,100,42,104,45], // K77: syvällä metsässä Kummakuusen takana (pelin oma 2D-kartta: 1260,640)
@@ -23,6 +23,7 @@ export const plots={
 const shifts=[
  [2390,1510,2396,1420],[2390,1500,2396,1410], // Jörön kolmas viitta talon takaa polun varteen
  [1806,1044,1776,1010],[1806,1034,1776,1000], // Mohikaanin viitta
+ [1250,770,1270,694],[1240,843,1312,690], // kaapelikelat tanssialueelta lavan pohjoispuolelle
  [1466,566,1466,606],[1444,566,1444,606] // pysäkin tarra matkatoimiston mukana
 ];
 
@@ -30,7 +31,7 @@ const shifts=[
 const roads=[
  [700,430,[18,740,350,740,430]],
  [640,430,[18,650,430,650,600,630,600]],
- [1160,832,[18,1160,850,1160,870]],
+ [1160,832,[18,1210,780,1244,800,1244,880]], // tanssialueelta tielle
  [1500,430,[18,1580,430,1580,610,1500,610]],
  [1260,430,null], // lammen vanha tie poistuu, uudet polut: trails
  [420,430,[16,420,430,420,890]], // kirkkotie jatkuu järven rantaan
@@ -66,6 +67,9 @@ export function plotData(id){
 // Torin aukio: puut pois ja kalusteiden alle esteruudut [x, y].
 export const paved=(x,z)=>Math.abs((x-38.5)/5.35)**5+Math.abs((z-30.65)/4)**5<1&&z>27;
 const square={left:33,top:25,right:45,bottom:36,blocks:[[36,30],[37,30],[40,32],[41,32],[39,29],[36,33],[42,30],[34,32],[34,28],[36,27],[42,28]]};
+
+// K108: Hirvilavan eteen tampattu tanssipaikka. Säde suunnassa a (metreinä), out laajentaa reunaa.
+export const danced=(a,out=0)=>{const w=1+.09*Math.sin(3*a+1)+.06*Math.sin(5*a+2.4)+.03*Math.sin(9*a);return[62.6+(3.5*w+out)*Math.cos(a),39+(3.75*w+out)*Math.sin(a)]};
 
 export function redesign({places,grid,width,paths,objects,points=[],squirrels,tree,lineDistance}){
  const lots=places.map(p=>plotData(p.id)).filter(Boolean);
@@ -113,7 +117,7 @@ export function redesign({places,grid,width,paths,objects,points=[],squirrels,tr
   }else if(o.x===532&&o.y===518){o.x=636;o.y=536
   }else if(o.x===628&&o.y===556){o.x=636;o.y=664
   }else if(o.x===768&&o.y===938&&o.k2==='wood'){o.x=752
-  }else if(o.y===836&&[1112,1208].includes(o.x)&&o.k2==='lant'){o.y=854
+  }else if(o.y===836&&[1112,1208].includes(o.x)&&o.k2==='lant'){o.y=780+(1160-o.x);o.x=1214
   }else if(o.x===350&&o.y===462&&o.k2==='wel'){o.x=398
   }else if(o.x===2346&&o.y===1612&&o.b===1){
    // Vanha este jää uuden sokkelin alle. Tynnyrit nostetaan talon takaa pihan reunaan.
@@ -121,8 +125,9 @@ export function redesign({places,grid,width,paths,objects,points=[],squirrels,tr
   }
  }
  for(const [x,y,u,v] of shifts)for(const list of [objects,points])for(const o of list)if(Math.abs(o.x-x)<3&&Math.abs(o.y-y)<3&&!tree(o)){
-  const i=index(o.x,o.y-1);if(list===objects&&grid[i]===2)grid[i]=0;
-  o.x+=u-x;o.y+=v-y;
+  const i=index(o.x,o.y-1),solid=list===objects&&o.pi&&o.w&&grid[i]===2;if(list===objects&&grid[i]===2)grid[i]=0;
+  if(solid&&grid[i+1]===2)grid[i+1]=0; // iso esine vie kaksi ruutua
+  o.x+=u-x;o.y+=v-y;if(solid){const j=index(o.x,o.y-1);grid[j]=grid[j+1]=2}
  }
  // Katseen suunta on +X,+Z. Säästä taustan puut ja kaikki tapahtumapuut.
  const inView=(x,y)=>lots.some(({left,top,right,bottom,doorX,doorY,water})=>{

@@ -18,7 +18,7 @@ const avoid={forest:[[-4.7,9.8,1.3],[0,9.6,.4]],club:[[4.6,11.4,3.6],[-5.8,12.6,
 
 // Sama tahti kuin pelin omassa piirrossa (drawDJ): bp = iskut, pulse 1 → 0 iskun aikana.
 export function pulseOf(D){
- const play=D.ph==='play',sg=D.segs[D.k],bl=sg?sg.d*4:.405,bp=play?(D.t-(sg?sg.t0:0))/bl:D.vt/.405;
+ const play=D.ph==='play'&&!D.od,sg=D.segs[D.k],bl=sg?sg.d*4:.405,bp=play?(D.t-(sg?sg.t0:0))/bl:D.vt/.405;
  return {play,bl,bp,pulse:1-(bp-floor(bp)),bar:floor(bp/4),hy:D.hype/100,dr:min(1,D.drop)};
 }
 // Ruudun yleisöpaikat metreiksi. Ruudun vasen on DJ:n selän takaa katsottuna +x. Päällekkäiset työnnetään erilleen.
@@ -185,8 +185,8 @@ export function gigView(D,models,t,{gig,artist='',logo=null}={}){
   }
   table.draw(D,q,time,fx);
   // Kamera: valikon aikana salin puolelta, soittaessa DJ:n selän takaa. Alkulasku pysyy taustakankaan (z −3,45) edessä.
-  const mode=play?'soitto':'sali';if(cut!==mode){cut=mode;age=0}const drift=fx?1:0;
-  if(play){const k=1-Math.pow(1-min(1,age/2.2),3),bob=fx?hy*.018*abs(sin(bp*PI)):0;toEye.set(-.12+.16*sin(time*.21)*drift,H+2.5+(home(id)?.4:2.6)*(1-k)+bob,-3.05-(home(id)?0:.3)*(1-k)+.12*dr*drift);toAim.set(-.05+.2*sin(time*.17)*drift,H+.72+.25*(1-k),3.2)}
+  const lava=D.ph==='play',mode=lava?'soitto':'sali';if(cut!==mode){cut=mode;age=0}const drift=fx?1:0;
+  if(lava){const k=1-Math.pow(1-min(1,age/2.2),3),bob=fx?hy*.018*abs(sin(bp*PI)):0;toEye.set(-.12+.16*sin(time*.21)*drift,H+2.5+(home(id)?.4:2.6)*(1-k)+bob,-3.05-(home(id)?0:.3)*(1-k)+.12*dr*drift);toAim.set(-.05+.2*sin(time*.17)*drift,H+.72+.25*(1-k),3.2)}
   else{const z=stage.own?7.6:home(id)?3.9:6;toEye.set((home(id)?-.6:-1.2)+.7*sin(time*.12*drift+.7),H+(home(id)?1.75:2.1),z);toAim.set(home(id)?-.8:-1.7,H+(stage.own?1.9:1.15),-.4)}
   eye.copy(toEye);if(D.shake>0&&fx){eye.x+=.05*D.shake*sin(time*71);eye.y+=.05*D.shake*sin(time*83)}aimAt.copy(toAim);camera.position.copy(eye);camera.up.set(fx?.012*(D.sway||0)*sin(time*.9):0,1,0);camera.lookAt(aimAt);
   renderer.render(scene,camera);return q;

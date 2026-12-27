@@ -7,6 +7,7 @@ import {palm} from './gig-venues.js';
 import {decoModel} from './bileet-paikat.js';
 import {critters} from './critters.js';
 import {fromLook,heroLook,someone} from './folk-cast.js';
+import {guideArrow} from './opasnuoli.js';
 import {TAU,VH,VW,clamp,damp,ease,fr,hash,lerp,look,mixc,noise,place,sea,shoreZ,taxi,terrain} from './matka-kit.js';
 
 const {sin,cos,abs,min,max,PI,floor,hypot}=Math;
@@ -23,9 +24,10 @@ export const boards=s=>{for(const x of[-.55,.55])s.p.beam(0x7a5230,[x,0,0],[x,1.
 export function walker(A,{pin,camZ=.6,limit=8.5,eyeY=5.0,change,back=11.6}){
  const hero=A.hero(change),ring=new T.Mesh(new T.RingGeometry(.30,.42,28).rotateX(-PI/2),new T.MeshBasicMaterial({color:0xfff6d0,transparent:true,opacity:.8,depthTest:false,fog:false}));ring.renderOrder=4;ring.visible=false;A.scene.add(ring);
  const log=A.build(s=>{s.p.put(geo.cyl(1,10),(x,y)=>tone(0x8a5a30,.85+.3*hash(floor(x*20),floor(y*9))),0,0,0,[.13,1.9,.13],0,0,PI/2);for(const e of[-1,1])s.p.put(geo.cyl(1,10),0xe8c088,e*.955,0,0,[.115,.02,.115],0,0,PI/2)});log.root.visible=false;
- let last=null,seen=0,placed=[];
+ let last=null,seen=0,placed=[];const nuoli=guideArrow(A.scene,{ground:(x,z)=>A.ground(x,z)});
  const W={hero,placed,step(dt,p,carry){
    const x=X(p.x),z=Z(p.y);if(last&&hypot(x-last.x,z-last.z)<3){const dx=x-last.x,dz=z-last.z,v=hypot(dx,dz)/max(.001,dt);hero.speed=v>.15?damp(hero.speed,v,14,dt):0;if(v>.15)hero.ry=Math.atan2(dx,dz)}last={x,z};hero.x=x;hero.z=z;seen+=dt;
+   {const g=opTrip();nuoli.update({x,z,dt,fx:woFx(),camera:A.cam,guide:g&&{id:g.id,dx:g.dx,dz:g.dy,dist:g.dist/K+1.8,x:X(g.x),z:Z(g.y)}})}
    ring.visible=p.tx!=null;if(ring.visible){const rx=X(p.tx),rz=Z(p.ty);ring.position.set(rx,A.ground(rx,rz)+.05,rz);ring.scale.setScalar(1+.15*sin(A.t*8))}
    log.root.visible=!!carry;if(carry){const y=A.ground(x,z)+1.42;log.root.position.set(x+cos(hero.ry)*-.24,y+.02*sin(A.t*9),z+sin(hero.ry)*.24);log.root.rotation.set(0,hero.ry+PI/2,.05)}},
   camera(dt,fx,o={}){const m=min(limit,max(-limit,hero.x)),cx=m*.86,cz=1.0+(hero.z-1.0)*camZ,t=A.t,b=fx?1:0;A.look([cx+.12*sin(t*.21)*b,eyeY+(o.y||0)+.06*sin(t*.33)*b,cz+back+(o.z||0)],[lerp(cx,hero.x,.22),1.75+(o.ly||0),cz-6],3.2,dt)},

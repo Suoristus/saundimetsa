@@ -7,6 +7,7 @@ import {shared} from './astra-kit.js';
 import {buildings,props,festaribussi} from './astra-models.js';
 import {festivalGround,hides} from './astra-land.js';
 import {zoomNow,zoomWheel} from './zoomaus.js';
+import {guideArrow,guideMeters} from './opasnuoli.js';
 
 // Esteet ruutuina mallin mukaan: [puolileveys, puolisyvyys] tai lista osista [x, z, puolileveys, puolisyvyys].
 const solid={astra_asuntoauto:[2.4,.9],astra_auto:[1.7,.7],astra_bajamaja:[1.8,.5],astra_vesipiste:[1.1,.5],astra_teltta_kupoli:[1.4,1.3],astra_aggregaatti:[1,.5],astra_graffitiseina:[2.2,.2],
@@ -47,7 +48,7 @@ export function festivalView(d,models,t){
  const bulbs=Array.from({length:4},()=>{const l=new T.PointLight(0xffffff,0,12,1.6);scene.add(l);return l});
  const hero=makeHero(scene),player=hero.actor.position,shadow=new T.Mesh(new T.CircleGeometry(.38,15),new T.MeshBasicMaterial({transparent:true,opacity:.32,color:0x1e2833,depthWrite:false}));shadow.rotation.x=-Math.PI/2;scene.add(shadow);
  const at=id=>d.buildings.find(b=>b.id===id)||d.props.find(p=>p.modelId===id);
- const halo=new T.PointLight(0xffd9b0,0,6,1.5);scene.add(halo);const people=new Map();
+ const halo=new T.PointLight(0xffd9b0,0,6,1.5);scene.add(halo);const people=new Map(),guide=guideArrow(scene);
  const dancers=crowd.map(([id,x,z,type],i)=>{const b=at(id);return{id:'yleiso_'+i,type,x:b.x/20+x,z:b.y/20+z,face:id==='astra_nuotio'||id==='astra_hengailu_alue'?-1.9:Math.PI,dx:0,dz:0,phase:(i*.37)%1,dance:!/nuotio|hengailu/.test(id)}});
  function person(id,type,x,z,angle,speed,gesture,dt,phase){
   v.set(x,.9,z).project(iso.camera);let n=people.get(id);
@@ -62,7 +63,7 @@ export function festivalView(d,models,t){
  function draw(renderer,frame,{zoom=1,dark=0,hour=12,fx=true,dt=0}){
   time+=dt;const p=frame.player,x=p.x/20,z=p.y/20,speed=p.speed?Math.hypot(x-player.x,z-player.z)/(dt||1):0;player.set(x,0,z);hero.animate(time,dt,p.speed?Math.min(8.5,speed||8):0,Math.atan2(p.dx,p.dy),false);
   if(!prev||target.distanceToSquared(player)>16)target.copy(player);else target.lerp(player,1-Math.exp(-12*dt));prev=true;
-  shadow.position.set(x,.03,z);halo.position.set(x+.6,2.4,z+.6);halo.intensity=9*dark;iso.follow(target,zoom);const high=renderer.shadowMap.enabled;sun.castShadow=high;land.detail(high);
+  shadow.position.set(x,.03,z);guide.update({x,z,guide:guideMeters(frame.guide),dt,zoom,fx,camera:iso.camera});halo.position.set(x+.6,2.4,z+.6);halo.intensity=9*dark;iso.follow(target,zoom);const high=renderer.shadowMap.enabled;sun.castShadow=high;land.detail(high);
   const day=1-dark,warm=Math.max(0,1-Math.abs(dark-.42)*2.6),angle=(hour-6)*Math.PI/12,e=Math.abs(Math.sin(angle));
   scene.fog.color.copy(noon).lerp(dusk,warm*.75).lerp(night,Math.pow(dark,.8));scene.background.copy(scene.fog.color);iso.fog(scene.fog,true);scene.fog.near+=9;scene.fog.far+=26;
   sky.color.copy(light).lerp(moon,dark);sky.groundColor.set(0x8a9a78).lerp(C(0x5a3f86),dark);sky.intensity=1.62-.92*dark;

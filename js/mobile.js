@@ -90,11 +90,11 @@ let MB=false,MB_LAND=false;
  const mk=(t,lab,fn)=>{const b=el('button',null,t,ctx);b.setAttribute('aria-label',lab);b.title=lab;
   b.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();if(!dlg)try{fn()}catch(x){}});return b};
  const ctxM=mk('🗺️',LL('Kartta ja pikamatka (M)','Map and fast travel (M)'),()=>{if(typeof woMap==='function')woMap()});
- const ctxN=mk('🪧',LL('Opasteet päälle/pois (N)','Signposts on/off (N)'),()=>{if(typeof woHints!=='undefined')woHints=!woHints});
+ const ctxN=mk('🧭',LL('Valitse, mihin opasnuoli osoittaa (N)','Choose where the guide arrow points (N)'),()=>opOpen(ctxN));ctxN.id='mb-op';
  // K14: game-icons-ikonit emojien tilalle kun ladattu (emoji-vara); päivittyy on('assets')
  const mbI=(n,px,emo)=>{let s='';try{s=asIcon(n,px)}catch(e){}return s||emo};
  function mbIcons(){try{infoB.innerHTML=mbI('sound-waves',18,'📊');jB.innerHTML=mbI('notebook',20,'📓');menuB.innerHTML=mbI('hamburger-menu',22,'☰');logB.innerHTML=mbI('open-book',20,'📜');if(fsB)fsB.innerHTML=mbI('expand',20,'⛶');
-  ctxM.innerHTML=mbI('treasure-map',24,'🗺️');ctxN.innerHTML=mbI('pin',22,'🪧');lastCh=null;hudSync()}catch(e){}}
+  ctxM.innerHTML=mbI('treasure-map',24,'🗺️');ctxN.innerHTML=mbI('compass',24,'🧭');lastCh=null;hudSync()}catch(e){}}
  on('assets',k=>{if(k==='ico')mbIcons()});
 
  // --- HUD-pikkuruudut ja ℹ️-laatikko: rakennetaan HUD_STATS:sta, joten uudet tilastot tulevat laatikkoon automaattisesti ---

@@ -3,6 +3,7 @@
 // Paikat ja estesolut: js/kyla.js (KY_TO, KY_ES, KY_BL).
 import * as T from './lib/three.module.js';
 import {geo,letters} from './astra-kit.js';
+import {danced} from './plots.js';
 
 const {sin,cos,PI,abs,min,max,floor,round,sqrt}=Math,TAU=PI*2,G=2.39996,lerp=(a,b,k)=>a+(b-a)*k,fr=x=>x-floor(x),pw=(x,e)=>Math.sign(x)*abs(x)**e;
 const tone=(c,k)=>new T.Color(c).multiplyScalar(k).getHex(),SNOW=0xeaf2fb,WHITE=0xfff6e4,GLOW=0xffd98a;
@@ -115,17 +116,53 @@ function kalavaja(s,winter,season,q){
  for(let i=0;i<2;i++){const o=s.move(0,0,0,h=>{h.g.put(geo.ball(0),0xffe07a,0,0,0,[.055,.04,.02]);h.g.box(0xffe07a,.045,.08,0,.016,.17,.016)});s.tick(t=>{const c=fr(t*.35+i/2);o.position.set(1.25+.12*sin(c*7+i),.70+.62*c,-.10);o.scale.setScalar(sin(PI*c)+.001)})}
 }
 
-// ---- Tanssilattia: levitetään Hirvilavan eteen vain tanssiviikoiksi. Etukulmassa hengittävä haitari ja kyltti
+// ---- Dekokatos tanssipaikan yllä keväästä syksyyn: tähtikangas neljän pylvään varassa, sienilamppu ja valonauha.
+// Kamera katsoo kaakosta 35 asteen kulmassa. Kangas on niin korkealla, että se peittää niittyä lavan takana eikä tanssijoita tai soittajaa.
+const MASTS=[[-3.65,5.5,-1.75],[-3.45,6.0,1.25],[3.25,5.0,2.45],[3.35,5.3,-1.45]]; // lounas, kaakko (sivussa, ettei se osu tanssiparin eteen), koillinen, luode. Malli on käännetty itään.
+const NEON=[0xff5fa8,0xffd84a,0x5fe0ff,0xa8ff6a,0xff8a2a,0xc88aff];
+const wire=(s,A,B,sag,n,r=.07,L=NEON)=>{const at=u=>[lerp(A[0],B[0],u),lerp(A[1],B[1],u)-sag*4*u*(1-u),lerp(A[2],B[2],u)];for(let i=0;i<n;i++){const a=at(i/n),c=at((i+1)/n);s.p.beam(0x3a3440,a,c,.011,1,3);if(i){s.g.put(geo.ball(1),L[i%L.length],a[0],a[1]-r*1.3,a[2],[r,r*1.35,r]);s.p.put(geo.cyl(1,5),0x3a3440,a[0],a[1]-.005,a[2],[.03,.05,.03])}}};
+function dekokatos(s,winter,season,q){
+ const k=s.p;s.yaw=PI/2;
+ // Pylväät nauhoineen ja harusköydet
+ const PEG=[[-3.80,-3.1],[-3.60,2.9],[4.5,3.5],[4.5,-2.5]];
+ MASTS.forEach(([x,y,z],i)=>{k.beam(0xd9b27c,[x*.985,0,z*.985],[x,y+.12,z],.075,.72,8);k.put(geo.cyl(.8,8),0x6a4a34,x*.985,.07,z*.985,[.20,.14,.20]);for(let j=0;j<9;j++)s.u.put(geo.cyl(1,8),NEON[(j+i)%6],lerp(x*.985,x,j/9),.55+j*(y-1)/9,z,[.082-.0022*j,.20,.082-.0022*j]);
+  s.u.put(geo.ball(1),NEON[i],x,y+.24,z,.13);k.beam(0xe8dcc0,[x,y-.05,z],[PEG[i][0],.05,PEG[i][1]],.012,1,3);k.beam(0x6a4a34,[PEG[i][0],0,PEG[i][1]],[PEG[i][0]*1.01,.24,PEG[i][1]*1.01],.035,.6,5)});
+ // Kahdeksan kärkeä: neljä pylväissä, neljä valonauhan keskellä
+ const TIP=[],C=[-.05,6.15,.30];MASTS.forEach((a,i)=>{const b=MASTS[(i+1)%4],m=[(a[0]+b[0])/2,(a[1]+b[1])/2-.30,(a[2]+b[2])/2];TIP.push(a.map((n,j)=>j===1?n-.08:n*.95),m.map((n,j)=>j===1?n+.02:n*.97));wire(s,a,b,.30,10,.055);k.beam(0xe8dcc0,a,TIP[i*2],.014,1,3)});
+ const edge=u=>{const m=u*8,i=floor(m)%8,f=m-floor(m),a=TIP[i],b=TIP[(i+1)%8],w=1-.24*Math.pow(sin(PI*f),.85);return[0,1,2].map(j=>j===1?lerp(a[1],b[1],f)+.16*sin(PI*f):lerp(a[j],b[j],f)*w)};
+ const cloth=(u,v)=>{const e=edge(u%1),r=lerp(.05,1,v);return[lerp(C[0],e[0],r),lerp(C[1],e[1],r)-.42*sin(PI*r)*(1-.3*r),lerp(C[2],e[2],r)]};
+ // Kuosi: aurinko, liekit, terälehdet ja silmät
+ const dye=(u,v)=>{const m=u*8,p=abs(fr(m)-.5)*2,tip=round(m)%8,ray=abs(fr(u*16)-.5)*2;
+  if(v>.955)return 0xffe07a;if(v>.90)return 0xff4f9a;
+  if(v<.12)return 0xffe95a;if(v<.17)return fr(u*24)<.5?0xff5fa8:0xffe95a;
+  if(v<.21+.17*ray)return 0xff8a1e;if(v<.27+.19*ray)return 0xf0348a;if(v<.31+.20*ray)return 0x7a2ad8;
+  const h=(v-.60)/.31,d=Math.hypot(h,(1-p)*2.1);
+  if(d<.16)return 0x1a1038;if(d<.36)return 0xfff6c8;if(d<.56)return tip%2?0x2ad0ff:0xffb81e;if(d<.80)return tip%2?0x1a7af0:0xff5a2a;if(d<.98)return tip%2?0x5fffc0:0xffe95a;
+  return fr(u*48+floor(v*22)*.5)<.16?0xa8ff6a:0x34147a};
+ s.u.sheet(128,26,cloth,dye);s.u.put(geo.ball(1),0xffe95a,C[0],C[1]+.06,C[2],[.22,.10,.22]);
+ // Sienilamppu ja sen ympärillä kiertävät helmet
+ const mob=s.move(0,C[1]-.15,C[2],h=>{h.p.beam(0x3a3440,[0,0,0],[0,-.72,0],.012,1,3);h.u.put(geo.dome(14),0xff3f4f,0,-1.02,0,[.44,.34,.44]);h.g.put(geo.cyl(.8,10),0xfff0c0,0,-1.16,0,[.17,.34,.17]);h.p.put(geo.disc(14),0xffe0c8,0,-1.02,0,.43,PI/2);for(let i=0;i<9;i++){const a=i*G,e=.35+.75*(i/9);h.g.put(geo.ball(0),0xfff6e4,.44*sin(e)*cos(a),-1.02+.34*cos(e),.44*sin(e)*sin(a),.052)}
+  for(let i=0;i<8;i++){const a=i*TAU/8,x=.82*cos(a),z=.82*sin(a);h.p.beam(0x3a3440,[0,-.30,0],[x,-.62,z],.008,1,3);h.p.beam(0x3a3440,[x,-.62,z],[x,-.80-.14*(i%2),z],.008,1,3);h.g.put(geo.ball(1),NEON[i%6],x,-.88-.14*(i%2),z,.062)}});
+ s.tick((t,e)=>{const w=e?.storm?2.2:1;mob.rotation.set(.035*w*sin(t*.9),t*.22,.03*w*sin(t*.7+1))});
+}
+
+// ---- Talvella tanssipaikka on lumen alla. Yhdet askelmerkit alkavat keskeltä ja päättyvät keskelle.
+function lumipiha(s,winter,season,q){
+ const b=s.boards,edge=u=>danced(u*TAU,.75);
+ b.sheet(64,7,(u,v)=>{const [x,z]=edge(u%1);return[(x-62)*v,.016+.03*sin(PI*min(1,v*1.02))*(.6+.4*sin(u*40+v*9)),(z-39)*v]},(u,v)=>tone(0xd4e4f4,.965+.05*q()));
+ for(const [x,,z] of MASTS){s.p.put(geo.cyl(.9,8),0x7a5236,x*.985,.13,z*.985,[.10,.26,.10]);s.p.put(geo.ball(1),SNOW,x*.985,.03,z*.985,[.34,.13,.30]);cap(s.p,x*.985,.25,z*.985,.13,.09,.13)} // katoksen pylväät on purettu talveksi, jalat jäivät
+ for(let i=0;i<26;i++){const a=i*TAU/26,R=1.75*sin(a/2),A=a*1.5+.4,x=.4+R*cos(A),z=R*sin(A),h=A+PI/2+(i%2?.10:-.10),o=(i%2?1:-1)*.11,X=x+o*cos(A),Z=z+o*sin(A);for(const [d,w,l] of[[.06,.075,.13],[-.12,.055,.065]])b.put(geo.disc(9),0x93abc8,X+cos(h)*d,.062,Z+sin(h)*d,[l,w,1],-PI/2,-h)}
+}
+
+// ---- Tanssilattia: levitetään katoksen alle vain tanssiviikoiksi. Etukulmassa hengittävä haitari ja kyltti
 function tanssilattia(s,winter,season,q){
- const k=s.p,b=s.boards,HW=3.0,HD=1.8;
+ const k=s.p,b=s.boards,HW=3.0,HD=1.8;s.yaw=PI/2; // etureuna itään, kuten lavalla
  for(let r=0;r<14;r++){let x=-HW;while(x<HW-.05){const w=min(HW-x,1.1+1.3*q());b.box(tone([0xd8a464,0xc8935a,0xe0b074][floor(q()*3)],.94+.1*q()),x+w/2,.05,-HD+.13+r*.257,w-.02,.045,.243);x+=w}}
  for(const e of[-1,1]){k.box(0x8a5a38,0,.04,e*(HD+.05),HW*2+.2,.10,.10);k.box(0x8a5a38,e*(HW+.05),.04,0,.10,.10,HD*2+.1)}
  b.put(geo.disc(28),0xb8763a,0,.075,0,1.12,-PI/2);for(let i=0;i<16;i++){const a=i*TAU/16;b.put(new T.CircleGeometry(1.06,2,a-.17,.34),i%2?0xf2c14a:0xe89a3a,0,.079,0,1,-PI/2)}b.put(geo.disc(18),0x7a4a30,0,.083,0,.40,-PI/2);b.put(geo.disc(16),0xd2404a,0,.087,0,.30,-PI/2);
- // Lyhtynarut kulmatolpasta tolppaan
- const X=HW+.22,P=[[-X,2.7,-HD-.1],[X,2.7,-HD-.1],[X,2.7,HD+.15],[-X,2.7,HD+.15]],L=[0xffd36a,0xff8ac8,0x7fe0ff,0xb8ff8a];
- for(const [x,y,z] of P){k.beam(0xfff0d0,[x,0,z],[x,y,z],.055,.85,7);for(let i=0;i<5;i++)k.put(geo.cyl(1,7),0xd2404a,x,.35+i*.5,z,[.060,.14,.060]);k.put(geo.ball(1),0xd8a83a,x,y+.06,z,.10);k.put(geo.cyl(.7,8),0x6a4a34,x,.07,z,[.20,.14,.20])}
- const wire=(A,B,sag,n)=>{const at=u=>[lerp(A[0],B[0],u),lerp(A[1],B[1],u)-sag*4*u*(1-u),lerp(A[2],B[2],u)];for(let i=0;i<n;i++){const a=at(i/n),c=at((i+1)/n);k.beam(0x3a3440,a,c,.011,1,3);if(i){s.g.put(geo.ball(1),L[i%4],a[0],a[1]-.09,a[2],[.07,.095,.07]);k.put(geo.cyl(1,5),0x3a3440,a[0],a[1]-.005,a[2],[.03,.05,.03])}}};
- wire(P[0],P[3],.34,7);wire(P[1],P[2],.34,7);wire(P[3],P[2],.42,11);wire(P[0],P[2],.48,11);wire(P[1],P[3],.48,11);
+ // Lyhtynarut katoksen pylväästä pylvääseen (ei lavan puolella)
+ const L=[0xffd36a,0xff8ac8,0x7fe0ff,0xb8ff8a],P=MASTS.map(([x,,z])=>[x*.99,3.05,z*.99]);
+ wire(s,P[0],P[1],.30,7,.095,L);wire(s,P[1],P[2],.42,11,.095,L);wire(s,P[2],P[3],.30,7,.095,L);
  // Kyltti: haitarin palje viuhkana, TANSSIT-kirjaimet
  k.box(0x7a5236,-2.35,.34,HD+.62,.08,.68,.08);k.box(0x7a5236,-1.25,.34,HD+.62,.08,.68,.08);k.box(0x5a3a2c,-1.8,.62,HD+.64,1.72,.46,.07);k.box(0x2a1c34,-1.8,.62,HD+.68,1.58,.34,.03);letters(s.g,'TANSSIT',0xffe07a,-1.8,.62,HD+.705,.030,.02);
  const fan=s.move(-1.8,.86,HD+.62,h=>{h.p.sheet(24,1,(u,v)=>{const i=round(u*24),a=PI*i/24,r=lerp(.14,.78,v);return[r*cos(a),r*sin(a),(i%2?.09:-.09)*v]},u=>[0xd2404a,0xfff0d0][floor(u*24)>>1&1]);for(let i=1;i<8;i++){const a=PI*i/8;h.g.put(geo.ball(0),L[i%4],.83*cos(a),.83*sin(a),.02,.036)}h.p.put(new T.CircleGeometry(.17,14,0,PI),0xd8a83a,0,0,.10,1)});
@@ -178,7 +215,7 @@ function plot(s,winter,season,q,v,kind){
 }
 
 export const pihat={
- kerttula,reiskala,omenapuu,kalavaja,tanssilattia,kyykkakentta,ilmoitustaulu,
+ kerttula,reiskala,omenapuu,kalavaja,dekokatos,lumipiha,tanssilattia,kyykkakentta,ilmoitustaulu,
  // Avanto: sahattu reikä, jäälohkareet, tikkaat, höyry, pyyhe ja lyhty
  img69(s,winter,season,q){const k=s.p,b=s.boards;b.box(0x9ac4dc,0,.030,0,1.86,.02,1.44);b.box(0x123248,0,.044,0,1.52,.012,1.10);for(const [x,z,w,d] of[[0,-.60,1.66,.13],[0,.60,1.66,.13],[-.81,0,.13,1.10],[.81,0,.13,1.10]])k.box(0xc4e4f2,x,.055,z,w,.07,d);
   for(let i=0;i<5;i++)k.box(tone(0xb0dcf0,.92+.12*q()),-1.35-.12*(i%2),.17+.27*floor(i/2),-.62+.46*(i%2),.46,.26,.40,0,.3*(i%3),0);for(const e of[-1,1]){k.beam(0xc8965c,[e*.22+.2,.02,-.66],[e*.22+.2,.92,-.80],.035);k.beam(0xc8965c,[e*.22+.2,.90,-.80],[e*.22+.2,.62,-1.06],.030)}for(let i=0;i<3;i++)k.beam(0xe0b070,[-.02,.10+i*.24,-.67-.035*i],[.42,.10+i*.24,-.67-.035*i],.026);

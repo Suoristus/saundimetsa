@@ -765,7 +765,7 @@ function caFanMake(){let ty=rnd(['venue','mood','sc','q','rel']);
  if(ty==='mood'&&typeof ST_MOOD==='undefined')ty='q';if(ty==='sc'&&typeof ST_SC==='undefined')ty='q';if(ty==='rel'&&S.tracks.length<4)ty='venue';
  if(ty==='venue'){const vs=['forest','club','festival'].filter(v=>GIGS.some(g=>g.venue===v&&!g.win&&S.fans>=g.fans&&S.tracks.length>=g.tr&&S.rep>=g.rep)),v=rnd(vs.length?vs:['livingroom']);return{t:'venue',v,b:S.cnt[v]||0,txt:LL('Soita keikka: '+CA_VN[v],'Play a gig: '+CA_VN[v])}}
  if(ty==='mood'){const m=rnd(ST_MOOD);return{t:'mood',v:m,txt:LL('Julkaise biisi tunnelmalla "'+m+'"','Release a track with the mood "'+m+'"')}}
- if(ty==='sc'){const k=rnd(Object.keys(ST_SC).filter(x=>!ST_SC[x].req));return{t:'sc',v:k,txt:LL('Tee biisi asteikolla: '+ST_SC[k].n,'Make a track in the scale: '+ST_SC[k].n)}}
+ if(ty==='sc'){const k=rnd(Object.keys(ST_SC).filter(x=>{const q=ST_SC[x].req;return!q||S.tracks.length>=q.tr||q.as&&S.stAs}));return{t:'sc',v:k,txt:LL('Tee biisi asteikolla: '+ST_SC[k].n,'Make a track in the scale: '+ST_SC[k].n)}}
  if(ty==='rel')return{t:'rel',b:S.rels.length,txt:LL('Kokoa EP tai albumi levylle','Put together an EP or an album')};
  const x=Math.max(40,Math.min(92,Math.round((bestTrack()?bestTrack().q:40)+5)));return{t:'q',v:x,txt:LL('Tee biisi, jonka laatu on vähintään '+x,'Make a track with quality of at least '+x)}}
 function caFanDlg(rq){if(!rq||!rq.txt)return;const c=caCr();

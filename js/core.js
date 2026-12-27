@@ -262,7 +262,7 @@ function renderDlg(){const e=$('dlg');dlgHost(e,!!dlg);if(!dlg){if(dlgShown)dlgR
  // numeronäppäimet 1–9; yli yhdeksännet valinnat saavat pisteen numeron tilalle (ei pikanäppäintä)
  // kasvokuva (kasvot.js): d.por = avain (tai false = ei kuvaa); puuttuessa päätellään otsikosta. Tekstin kanssa kuva kelluu vasemmalla, muuten pieni otsikon vieressä.
  let pi='',pis='';try{if(typeof kvImg==='function'){if(dlg.text)pi=kvImg(dlg,false);else pis=kvImg(dlg,true)}}catch(err){pi=pis=''}
- e.innerHTML=pxEmo('<h3>'+pis+(dlg.title==null?'':dlg.title)+'</h3>'+(dlg.text?(pi?'<div class="kvb">'+pi+'<p>'+dlg.text+'</p></div>':'<p>'+dlg.text+'</p>'):'')+dlg.opts.map((o,i)=>'<button '+(o.dis?'disabled':'')+(dlgIsBack(o)?' class="bk"':'')+' onclick="pickC('+i+')"><b class="k">'+(i<9?(i+1):'•')+'</b> '+(o.t==null?'':o.t)+dlgStatus(o)+(o.sub?'<small>'+o.sub+'</small>':'')+'</button>').join(''))+'<i class="dlg-vi" aria-hidden="true" onclick="dlgAlas()">▼</i>';dlgVih();
+ const yl=dlgYlI();e.innerHTML=pxEmo('<h3>'+(yl<0?'':'<button class="dlg-yl" title="'+LL('Takaisin','Back')+'" aria-label="'+LL('Takaisin','Back')+'" onclick="pickC('+yl+')">←</button>')+pis+(dlg.title==null?'':dlg.title)+'</h3>'+(dlg.text?(pi?'<div class="kvb">'+pi+'<p>'+dlg.text+'</p></div>':'<p>'+dlg.text+'</p>'):'')+dlg.opts.map((o,i)=>'<button '+(o.dis?'disabled':'')+(dlgIsBack(o)?' class="bk"':'')+' onclick="pickC('+i+')"><b class="k">'+(i<9?(i+1):'•')+'</b> '+(o.t==null?'':o.t)+dlgStatus(o)+(o.sub?'<small>'+o.sub+'</small>':'')+'</button>').join(''))+'<i class="dlg-vi" aria-hidden="true" onclick="dlgAlas()">▼</i>';dlgVih();
  if(dlg!==dlgShown){dlgShown=dlg;dlgT=(typeof performance!=='undefined'&&performance.now)?performance.now():0;e.scrollTop=0;
   // K14: avautumisääni (ei taukoruudulle eikä heti valinnan perään ketjutetuille dialogeille)
   try{if(!(typeof ME_HOLD!=='undefined'&&dlg===ME_HOLD)&&(!dlgT||!dlgPickT||dlgT-dlgPickT>260))uiSnd('open',.5,200)}catch(err){}
@@ -270,7 +270,7 @@ function renderDlg(){const e=$('dlg');dlgHost(e,!!dlg);if(!dlg){if(dlgShown)dlgR
   try{e.classList.remove('dlg-in');void e.offsetWidth;e.classList.add('dlg-in')}catch(err){}
   dlgFocus(e)}}
 // K104: pitkässä dialogissa näkyy alhaalla ▼, kun tekstiä tai nappeja on vielä alempana (puhelimessa ei näy vierityspalkkia)
-function dlgVih(){try{const e=$('dlg');e.classList.toggle('dlg-lis',!!dlg&&e.scrollHeight-e.scrollTop-e.clientHeight>18)}catch(err){}}
+function dlgVih(){try{const e=$('dlg');e.classList.toggle('dlg-yla',!!dlg&&dlgYlI()>=0&&(dlg.opts.length>2||e.scrollHeight-e.clientHeight>18));e.classList.toggle('dlg-lis',!!dlg&&e.scrollHeight-e.scrollTop-e.clientHeight>18)}catch(err){}}
 function dlgAlas(){try{const e=$('dlg');e.scrollBy({top:e.clientHeight*.8,behavior:'smooth'})}catch(err){}}
 try{$('dlg').addEventListener('scroll',dlgVih,{passive:true});addEventListener('resize',dlgVih)}catch(err){}
 try{addCss('#dlg .dlg-vi{display:none}#dlg.dlg-lis .dlg-vi{display:block;position:sticky;bottom:calc(-1*var(--dp,14px));height:44px;margin:-44px 0 0;line-height:56px;text-align:center;font-style:normal;font-size:20px;color:#ffe066;cursor:pointer;background:linear-gradient(180deg,rgba(17,12,36,0),rgba(17,12,36,.96) 70%)}')}catch(err){}
@@ -281,7 +281,7 @@ function dlgFocus(e){try{if(typeof document==='undefined'||!e||!e.querySelector)
  if(a&&!(e.contains&&e.contains(a))&&a!==document.body&&tg!=='BODY'&&tg!=='CANVAS'&&tg!=='HTML')dlgPrevF=a;
  if(tg==='INPUT'||tg==='TEXTAREA'||tg==='SELECT'||(a&&a.isContentEditable))return;
  if(typeof MB!=='undefined'&&MB)return;
- const b=e.querySelector('button:not(:disabled)');if(b&&b.focus)b.focus({preventScroll:true})}catch(err){}}
+ const b=e.querySelector('button:not(:disabled):not(.dlg-yl)');if(b&&b.focus)b.focus({preventScroll:true})}catch(err){}}
 function dlgRestoreFocus(){try{const p=dlgPrevF;dlgPrevF=null;if(!p||typeof document==='undefined')return;
  const a=document.activeElement,e=$('dlg');if(a&&a!==document.body&&!(e&&e.contains&&e.contains(a)))return; // käyttäjä on jo siirtänyt fokuksen muualle
  if(document.contains&&!document.contains(p))return;if(p.focus)p.focus({preventScroll:true})}catch(err){}}
@@ -294,16 +294,19 @@ function dlgTab(e){try{if(!dlg||typeof document==='undefined')return false;const
 function pickC(i){const n=(typeof performance!=='undefined'&&performance.now)?performance.now():0;if(n&&dlgT&&n-dlgT<220)return;pick(i)}
 let dlgPickT=0;
 const DLG_BACK=/^(Takaisin|Sulje|Peruuta|Poistu|Ei kiitos|Ei sittenkään|Back|Close|Cancel|Leave|Exit|No thanks|Never mind)/i;
+// K108: takaisin-nappi otsikkorivillä, ettei pitkää valikkoa tarvitse rullata. Se valitsee dialogin oman Takaisin- tai Sulje-valinnan; tarinan "Ei kiitos" jää valinnaksi. Muu poistumisvalinta merkitään yl:1.
+const DLG_YL=/^(Takaisin|Sulje(?! silm)|Peruuta|Back|Close(?! your)|Cancel)/i,dlgYlI=()=>{const A=dlg&&dlg.opts||[];for(let i=A.length-1;i>=0;i--){const o=A[i];if(o&&!o.dis&&(o===CLOSE||o.yl||DLG_YL.test(String(o.t).replace(/<[^>]+>|^[^A-Za-zÅÄÖåäö]+/g,''))))return i}return-1};
+try{addCss('body #dlg h3 button.dlg-yl{display:none;position:absolute;left:8px;top:0;bottom:0;transform:none!important;width:44px;height:44px;min-height:44px;margin:auto 0;padding:0;font-size:20px;line-height:1;text-align:center}body #dlg.dlg-yla h3{min-height:52px;padding-left:62px;display:flow-root;align-content:center}body #dlg.dlg-yla h3 button.dlg-yl{display:block}')}catch(err){}
 const dlgIsBack=o=>o===CLOSE||(o&&DLG_BACK.test(String(o.t).replace(/<[^>]+>|^[^A-Za-zÅÄÖåäö]+/g,'')));
 function pick(i){const o=dlg&&dlg.opts&&dlg.opts[i];if(o&&o.dis){uiSnd('error',.5);return}if(!o)return;
  try{dlgPickT=(typeof performance!=='undefined'&&performance.now)?performance.now():0;uiSnd(dlgIsBack(o)?'back':'select',.5,60)}catch(err){}
  dlg=null;try{if(o.fn)o.fn()}finally{renderDlg();renderHud()}}
 // Esc: Sulje-valinta tai viimeinen "Takaisin/Sulje/Peruuta/Poistu"-valinta (jos ei ole poissa käytöstä)
 function dlgEsc(){if(!dlg||!dlg.opts)return false;const i=dlg.opts.includes(CLOSE)?dlg.opts.indexOf(CLOSE):dlg.opts.length-1,o=dlg.opts[i];
- if(!o||o.dis||(o!==CLOSE&&!dlgIsBack(o)))return false;
+ if(!o||o.dis||(o!==CLOSE&&!dlgIsBack(o))){const y=dlgYlI();if(y<0)return false;pick(y);return true}
  if(o===CLOSE){uiSnd('back',.5,60);dlg=null;renderDlg();return true}pick(i);return true}
 // K14: nuolinäppäimet siirtävät fokuksen dialogin valintojen välillä (Enter/välilyönti valitsee fokusoidun napin); numerot ja Esc toimivat kuten ennen
-function dlgNav(k){try{if(!dlg||(k!=='ArrowDown'&&k!=='ArrowUp'))return false;const e=$('dlg'),bs=e&&e.querySelectorAll?Array.from(e.querySelectorAll('button:not(:disabled)')):[];if(!bs.length)return false;
+function dlgNav(k){try{if(!dlg||(k!=='ArrowDown'&&k!=='ArrowUp'))return false;const e=$('dlg'),bs=e&&e.querySelectorAll?Array.from(e.querySelectorAll('button:not(:disabled):not(.dlg-yl)')):[];if(!bs.length)return false;
  const a=document.activeElement,i=bs.indexOf(a),n=k==='ArrowDown'?(i<0?0:(i+1)%bs.length):(i<0?bs.length-1:(i-1+bs.length)%bs.length);bs[n].focus();return true}catch(err){return false}}
 const CLOSE={t:LL('Sulje','Close')};
 

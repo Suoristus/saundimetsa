@@ -194,14 +194,14 @@ export function landscape(scene,d,chunkSize=21){
   flower.part('leaf',j%2?0xffbe30:0xfff5dc,x,y,z,.077,.055,.077);
  }
  const flora=[],grassMat=new T.MeshLambertMaterial({vertexColors:true});
- // Teiden reunoille sorakiviä ja heinää, ajourien väliin matala heinäraita. Hirvilavan edusta (58, 43.9) jää tanssilattialle.
+ // Teiden reunoille sorakiviä ja heinää, ajourien väliin matala heinäraita. Hirvilavan edusta (62, 39) jää tanssilattialle.
  const verge=[],gravel=kit();
  {
   for(let j=0;j<4;j++)gravel.part('stone',[0xcbb795,0xa2968a,0xe0cda8,0x8c8078][j],(r()-.5)*.5,.02,(r()-.5)*.5,.05+.05*r(),.04+.03*r(),.05+.04*r(),0,r()*6);
   for(const {width,road,points} of trails(d))for(let i=1;i<points.length;i++){
    const [a,b]=points[i-1],[x,z]=points[i],l=Math.hypot(x-a,z-b)||1;
-   for(const e of [-1,1]){const o=e*(width/2+.02+.22*r()),X=x-(z-b)/l*o,Z=z+(x-a)/l*o;if(r()<(road?.62:.30))verge.push([r()<.40?gravel:tufts,X,Z,.8+.7*r()])}
-   if(road&&Math.sin(x*.55+z*.43)+Math.sin(x*.21-z*.37)>-.1&&r()<.5)verge.push([tufts,x+(r()-.5)*.16,z+(r()-.5)*.16,.62]);
+   for(const e of [-1,1]){const o=e*(width/2+.02+.22*r()),X=x-(z-b)/l*o,Z=z+(x-a)/l*o;if(r()<(road?.62:.30)){const v=[r()<.40?gravel:tufts,X,Z,.8+.7*r()];if(!(X>59.9&&X<64.5&&Z>35.8&&Z<42.3))verge.push(v)}}
+   if(road&&!(x>59.9&&x<64.5&&z<42.3&&z>35.8)&&Math.sin(x*.55+z*.43)+Math.sin(x*.21-z*.37)>-.1&&r()<.5)verge.push([tufts,x+(r()-.5)*.16,z+(r()-.5)*.16,.62]);
   }
  }
  const kinds=[[tufts,11000],[flower,1900],[gravel,0]];
