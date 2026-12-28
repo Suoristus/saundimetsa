@@ -351,7 +351,8 @@ const enabled=()=>!!link,restore=()=>{dirty=true};
 function prepare(resize){if(!renderer)init();if((dirty||resize)&&!layout())return null;return renderer}
 const shared={base,layer,dialog,models,button,enabled,prepare,restore};
 installDaw({layer,enabled,borrow(){if(!link)return null;if(!renderer)init();dirty=true;return renderer}}); // kotistudio ja DAW läppärin ruudulla
-const add=(file,name,start)=>import(file).then(start).catch(e=>console.error(name+' 3D',e));
+export const puuttuu=[]; // näkymät, joiden koodi ei latautunut (peli.js hakee tiedostot uudelleen)
+const add=(file,name,start)=>import(file).catch(e=>{puuttuu.push(name);throw e}).then(start).catch(e=>console.error(name+' 3D',e));
 export const scenes=Promise.all([
  add('./rooms.js','Sisätilat',rooms=>installShop({...shared,rooms,high:()=>!phone})),
  add('./astra.js','Astra',m=>m.installAstra(shared)),

@@ -180,13 +180,24 @@ var SM_KIELI='fi',LATAUS=(function(){var en=false,kysyy=false,odottaa=false,jono
  function lataa(){muisti('sm_uud','1');location.reload()}
  function sano(luokka,t,nappi){box.classList.add(luokka);vik.querySelector('span').textContent=t;var b=vik.querySelector('button');b.textContent=L('Lataa uudelleen','Reload');b.hidden=!nappi;b.onclick=function(){muisti('sm_yri',null);lataa()};if(nappi&&luokka==='vika')try{b.focus()}catch(e){}}
  function luovuta(){vaihe=2;removeEventListener('keydown',nappain,true);sano('vika',L('Osa pelin tiedostoista jäi lataamatta. Tarkista verkkoyhteys ja yritä uudelleen. Tallennuksesi on turvassa.','Some game files did not load. Check your connection and try again. Your save is safe.'),true)}
- function hae(k){Promise.all(rikki.map(function(u){return fetch(u,{cache:'reload'}).then(function(r){if(!r.ok)throw 0})})).then(function(){var y=muisti('sm_yri');if(y===null||y.split(',').length>2)return luovuta(); // y = 'a,b,' → kaksi yritystä tehty
-   muisti('sm_yri',y+rikki[0].split('?')[0].split('/').pop().replace(/\.m?js$/,'')+',');lataa()},function(){if(k<3)setTimeout(function(){hae(k+1)},1500*(k+1));else luovuta()})}
- addEventListener('error',function(e){var t=e.target;if(over||!t||t.tagName!=='SCRIPT'||!t.src||!/\/(js|proto3d)\//.test(t.src))return;rikki.push(t.src);if(vaihe)return;vaihe=1;sano('hidas',L('Yhteys pätki. Haetaan puuttuva tiedosto uudelleen…','The connection dropped. Fetching the missing file again…'));setTimeout(function(){hae(0)},600)},true);
+ // Tuore tiedosto palvelimelta: otsake kieltää sw.js:ää antamasta vanhaa kopiota. Sisältö luetaan loppuun, jotta selain tallentaa sen.
+ function tuore(u){return fetch(u,{cache:'no-cache',headers:{'x-sm-tuore':'1'}}).then(function(r){if(!r.ok&&(nimi!=='3d'||r.status!==404))throw 0;return r.arrayBuffer()})}
+ function hae(k,ei){Promise.all(rikki.map(tuore)).then(function(){var y=muisti('sm_yri');if(y===null||y.split(',').length>2)return ei(); // y = 'a,b,' → kaksi yritystä tehty
+   muisti('sm_yri',y+(nimi||rikki[0].split('?')[0].split('/').pop().replace(/\.m?js$/,''))+',');lataa()},function(){if(k<3)setTimeout(function(){hae(k+1,ei)},1500*(k+1));else ei()})}
+ // K110: 3D-koodi ei käynnistynyt (proto3d/peli.js), koska päivitys sekoitti vanhoja ja uusia tiedostoja tai osa jäi lataamatta.
+ // Kaikki sivun lataama koodi haetaan uudelleen, ja sivu ladataan kerran. Lupaus täyttyy vain, jos se ei auttanut.
+ var nimi='';
+ function koodit(){var o={},l=[];try{l=performance.getEntriesByType('resource').map(function(r){return r.name})}catch(e){}[].forEach.call(document.scripts,function(s){l.push(s.src)});
+  return l.filter(function(u){return u&&u.indexOf(location.origin+'/')===0&&/^[^?#]*\/(js|proto3d)\/[^?#]*\.js(\?|$)/.test(u)&&!o[u]&&(o[u]=1)})}
+ function korjaa(){return new Promise(function(ei){var y=muisti('sm_yri');if(vaihe)return;if(over||y===null||/(^|,)3d,/.test(y)||y.split(',').length>2)return ei();
+  vaihe=1;nimi='3d';rikki=koodit();sano('hidas',L('Osa pelistä ei latautunut. Haetaan tiedostot uudelleen…','Part of the game did not load. Fetching the files again…'));
+  hae(0,function(){vaihe=0;box.classList.remove('hidas');ei()})})}
+ try{performance.setResourceTimingBufferSize(900)}catch(e){}
+ addEventListener('error',function(e){var t=e.target;if(over||!t||t.tagName!=='SCRIPT'||!t.src||!/\/(js|proto3d)\//.test(t.src))return;rikki.push(t.src);if(vaihe)return;vaihe=1;sano('hidas',L('Yhteys pätki. Haetaan puuttuva tiedosto uudelleen…','The connection dropped. Fetching the missing file again…'));setTimeout(function(){hae(0,luovuta)},600)},true);
  setTimeout(function(){if(!vaihe&&!over&&document.readyState==='loading')sano('hidas',L('Lataus kestää tavallista kauemmin.','Loading is taking longer than usual.'),true)},45000);
  if(muisti('sm_yri'))kerro('uudelleen-'+muisti('sm_yri').split(',').slice(-2)[0]);
  if(kysyy){box.classList.add('kysy');kerro('kieli-kysytty');var kd=box.querySelector('.kie div');(en?['en','fi']:['fi','en']).forEach(function(l,i){var b=document.createElement('button');b.type='button';b.lang=l;b.textContent=l==='fi'?'Suomi':'English';if(!i)b.className='arvo';b.onclick=function(){valitse(l)};kd.appendChild(b);if(!i)try{b.focus({preventScroll:true})}catch(e){}});addEventListener('keydown',nappain,true)}
- return{askel:function(v,t){n=Math.max(n,Math.min(16,v));if(t)p.textContent=t},lukko:lukko,get auki(){return !over},get kysyy(){return kysyy},jono:function(){var j=jono||[];jono=null;return j},valmis:valmis}})();
+ return{askel:function(v,t){n=Math.max(n,Math.min(16,v));if(t)p.textContent=t},lukko:lukko,korjaa:korjaa,tuoreet:function(){nimi='3d';return Promise.all(koodit().map(function(u){return tuore(u).catch(function(){})}))},get auki(){return !over},get kysyy(){return kysyy},jono:function(){var j=jono||[];jono=null;return j},valmis:valmis}})();
 </script>
 <div id="app">
  <h1>Saundimetsä</h1>

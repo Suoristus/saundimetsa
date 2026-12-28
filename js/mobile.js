@@ -228,7 +228,7 @@ on('screen',n=>{if(n==='studio'&&!mbEhdStu&&mbEhdota('studio'))mbEhdStu=true});
 
  // --- asennettava sovellus (vain https/localhost) ---
  try{if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'||location.hostname==='127.0.0.1'))
-  addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))}catch(e){}
+  addEventListener('load',()=>navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).catch(()=>{}))}catch(e){}
 
  addCss(`html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 #mb-ui{display:none}select option{background:#1d1640;color:#fff4dc}select option:disabled{color:#9a90bd}

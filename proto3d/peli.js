@@ -19,7 +19,9 @@ function sorry(old){
    LL('Päivitä selain, laita selaimen asetuksista laitteistokiihdytys päälle tai kokeile toista laitetta.','Update your browser, turn on hardware acceleration in its settings, or try another device.')
   :LL('Osa pelin tiedostoista jäi lataamatta. Tarkista verkkoyhteys ja lataa sivu uudelleen.','Some game files did not load. Check your connection and reload the page.'))+
   '</p><p>'+LL('Tallennuksesi on turvassa.','Your save is safe.')+'</p><button type="button">'+LL('Lataa uudelleen','Reload')+'</button><button type="button">'+LL('Jatka ilman kuvaa','Continue without the view')+'</button></div>';
- const [again,close]=box.querySelectorAll('button');again.onclick=()=>location.reload();close.onclick=()=>box.remove();
+ const [again,close]=box.querySelectorAll('button');close.onclick=()=>box.remove();
+ // Pelkkä uusi lataus voi antaa saman vanhan tiedoston välimuistista, joten koodi haetaan ensin palvelimelta (enintään 15 s)
+ again.onclick=()=>{again.disabled=true;again.textContent=LL('Haetaan…','Fetching…');Promise.race([old?0:ruutu.tuoreet?.(),odota(15000)]).finally(()=>location.reload())};
  document.body.append(box);again.focus();
 }
 const can=()=>{try{const g=document.createElement('canvas').getContext('webgl2');g?.getExtension('WEBGL_lose_context')?.loseContext();return !!g}catch{return false}};
@@ -28,12 +30,14 @@ const valmis=()=>{ruutu.valmis();globalThis.SM_LAMMIN=1}; // SM_LAMMIN: valikon 
 if(!can()){console.warn('WebGL 2 puuttuu');auki();valmis();sorry(true)}
 else{
  globalThis.SM3D_LATAA=true;setTimeout(auki,25000);setTimeout(valmis,60000);ruutu.askel(5);
- const creator=import('./creator.js').then(m=>m.installCreator()).catch(e=>console.warn('Hahmonluonti 3D',e.message));
+ let vajaa=0;const ei=e=>{vajaa++;throw e}; // tiedosto ei latautunut (eri asia kuin virhe käynnistyksessä)
+ const creator=import('./creator.js').catch(ei).then(m=>m.installCreator()).catch(e=>console.warn('Hahmonluonti 3D',e.message));
  // Valikko käynnistyy vasta, kun raskas lataus on ohi, joten sen ensimmäinen kuva ei nyi
- const title=import('./title.js').then(m=>{ruutu.askel(6);return m}).catch(e=>console.warn('Valikko 3D',e.message));
- const trial=import('./trial.js').then(m=>{ruutu.askel(8);return Promise.all([m.ready.then(()=>ruutu.askel(11)),m.scenes.then(()=>ruutu.askel(12))])}).then(()=>true).catch(e=>{console.error('3D ei käynnisty',e);sorry(false);return false}).finally(auki);
+ const title=import('./title.js').catch(ei).then(m=>{ruutu.askel(6);return m}).catch(e=>console.warn('Valikko 3D',e.message));
+ const trial=import('./trial.js').then(m=>{ruutu.askel(8);return Promise.all([m.ready.then(()=>ruutu.askel(11)),m.scenes.then(()=>{vajaa+=m.puuttuu.length;ruutu.askel(12)})])}).then(()=>true).catch(async e=>{console.error('3D ei käynnisty',e);await ruutu.korjaa?.();sorry(false);return false}).finally(auki);
  (async()=>{
   const [,m,ok]=await Promise.all([creator,title,trial]);
+  if(ok&&vajaa)await ruutu.korjaa?.(); // K110: jokin näkymä jäi pois. Jos uusi haku ei auta, peli jatkuu ilman sitä.
   // Kylä piirretään kerran latausruudun takana: mallit ja varjostimet ovat valmiina, kun pelaaja pääsee kylään
   if(ok&&screen==='world')for(let i=0;i<100&&!b3Shown;i++)await odota(60);
   ruutu.askel(14);m?.installTitle();
