@@ -320,9 +320,10 @@ SCREENS.intia={help:LL('Liiku: WASD / nuolet tai napauta · Toiminto: E / välil
   K3.pins(g,near);
   if(m==='cove'&&S.ia.dig>0&&!S.ia.dm){g.fillStyle='rgba(20,12,40,.7)';g.fillRect(316,36,168,14);g.fillStyle='#ffd24a';g.fillRect(320,40,160*S.ia.dig/8,6)}
   // yläpalkki ja kehotteet
-  g.fillStyle='rgba(0,0,0,.45)';g.fillRect(0,0,W,24);label(LL('Päiviä jäljellä: ','Days left: ')+Math.max(0,T.left),90,12,13,T.left<=3?'#ff9a8a':'#fff');label(m==='goa'||m==='cove'?(T.bung?LL('🏠 Bungalow vuokrattu','🏠 Bungalow rented'):LL('⛺ Nukut rannalla','⛺ Sleeping on the beach'))+LL(' · Vuorovesi: ',' · Tide: ')+(iaLow()?LL('matala','low'):LL('korkea','high')):LL('🌲 Himalaja · pihkaa repussa: ','🌲 Himalayas · resin in bag: ')+(S.bag?.pihka|0),420,12,12);label(S.money+' €',730,12,13);
-  if(near)label(MB?LL('Napauta: ','Tap: ')+iaNm(near):'E: '+iaNm(near),W/2,H-22,15,'#ffe066');
-  if(IA_CAP.t>0)label(IA_CAP.txt,W/2,H-52,15,'#fff');
+  const [x0,x1]=mbVis(),ps=mbPan(),mid=(x0+x1)/2; // K109: pystyssä kaksi riviä kuvan näkyvässä osassa
+  g.fillStyle='rgba(0,0,0,.45)';g.fillRect(0,0,W,ps?46:24);label(LL('Päiviä jäljellä: ','Days left: ')+Math.max(0,T.left),ps?x0+60:90,12,13,T.left<=3?'#ff9a8a':'#fff');label(m==='goa'||m==='cove'?(T.bung?LL('🏠 Bungalow vuokrattu','🏠 Bungalow rented'):LL('⛺ Nukut rannalla','⛺ Sleeping on the beach'))+LL(' · Vuorovesi: ',' · Tide: ')+(iaLow()?LL('matala','low'):LL('korkea','high')):LL('🌲 Himalaja · pihkaa repussa: ','🌲 Himalayas · resin in bag: ')+(S.bag?.pihka|0),ps?mid:420,ps?34:12,12);label(S.money+' €',ps?x1-40:730,12,13);
+  if(near)label(MB?LL('Napauta: ','Tap: ')+iaNm(near):'E: '+iaNm(near),mid,H-22,15,'#ffe066');
+  if(IA_CAP.t>0)label(IA_CAP.txt,mid,H-52,15,'#fff');
   if(IA_G&&IA_G.k==='stack'){const q=IA_G,x=iaStX(q),sw=iaStW(q);g.fillStyle='rgba(0,0,0,.65)';g.fillRect(180,380,440,92);g.fillStyle=Math.abs(x)<sw?'#9dff7a':'#ffe066';g.fillRect(400-sw*180,404,sw*2*180,18);g.fillStyle='#fff';g.fillRect(212,412,376,2);
    g.fillStyle=q.fl>0?(q.ok?'#7dff6a':'#ff6a6a'):'#fff';g.fillRect(400+x*180-4,396,8,34);label(LL('Kivitorni: ','Stone tower: ')+q.n+'/5 · '+(MB?LL('napauta','tap'):LL('E/välilyönti','E/space')),400,450,14);
    }

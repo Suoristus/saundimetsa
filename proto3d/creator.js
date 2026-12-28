@@ -153,6 +153,8 @@ export function installCreator(){
   mix:{cloth:1,gear:1,hair:0,body:0},shown:new Set(),
   // Ehdotukset eivät muuta hahmoa ennen kuin pelaaja napauttaa niistä yhtä.
   style(d,s){d.sty=s;d.idea=null;d.ideaMix={...api.mix};d.ideas=outfitIdeas(s,PC_LOOK3.x,d.look,api.mix,api.shown).map(l=>{l.x=pcX(l.x);pcFlat(l);return l});api.ideas(d)},
+  // Koko hahmo kerralla (js/meta.js "Valitse puolestani", K109)
+  auto(d){const l=randomLook(Math.random()<.5?'kylä':'bile',1+floor(Math.random()*9000),PC_LOOK3.x,d.look);l.x=pcX(l.x);pcFlat(l);d.look=l;d.ideas=null;d.sty='';api.ideas(d);api.pose('dance',2600)},
   toggle(d,k){if(!(k in api.mix))return;api.mix[k]=api.mix[k]?0:1;if(!Object.values(api.mix).some(Boolean))api.mix[k]=1;if(d.sty)api.style(d,d.sty)},
   pick(d,i){const l=d.ideas?.[i];if(!l)return;d.look=dress(d.look,l,d.ideaMix);d.idea=String(i);api.pose('dance',2200)},
   ideas(d){const box=document.getElementById('cr-ideas');if(!box)return;box.hidden=!d.ideas;if(!d.ideas)return;box.innerHTML='<div class="cr-row">'+d.ideas.map((_,i)=>`<button type="button" class="cr-t" data-a="cr" data-v="idea:${i}" aria-pressed="false" aria-label="${LL('Asuehdotus','Outfit suggestion')} ${i+1}"><canvas width="112" height="150" data-idea="${i}"></canvas></button>`).join('')+`</div><button type="button" class="cr-more" data-a="cr" data-v="style:${d.sty}">🎲 ${LL('Näytä uudet ehdotukset','Show new suggestions')}</button>`},

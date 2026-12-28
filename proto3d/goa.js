@@ -34,7 +34,7 @@ export function walker(A,{pin,camZ=.6,limit=8.5,eyeY=5.0,change,back=11.6}){
   // Merkit: emoji-nappi aina, nimi kun paikka on lähellä tai näkymä juuri avautui. Päällekkäiset nousevat ylemmäs.
   pins(g,near){const mb=typeof MB!=='undefined'&&!!MB,R=mb?17:13,list=[];placed.length=0;
    for(const h of iaHs()){if(h!==near&&iaDn(h))continue;const x=X(h.x),z=Z(h.y)-.5,q=A.at(x,A.ground(x,z)+pin(h),z);if(!q||q[0]<-20||q[0]>VW+20)continue;const d=hypot(h.x-IA_P.x,h.y-IA_P.y);list.push({h,x:clamp(q[0],R+4,VW-R-4),y:clamp(q[1],46,VH-70),d,z:q[2],on:h===near})}
-   {const q=A.at(hero.x,A.ground(hero.x,hero.z)+2.1,hero.z);if(q)for(const o of list)if(o.on&&abs(o.x-q[0])<44)o.y=min(o.y,q[1]-R*1.5)}
+   {const q=A.at(hero.x,A.ground(hero.x,hero.z)+2.1,hero.z);if(q)window.MB_FX=q[0];if(q)for(const o of list)if(o.on&&abs(o.x-q[0])<44)o.y=min(o.y,q[1]-R*1.5)}
    list.sort((a,b)=>a.on-b.on||b.d-a.d);const done=[];
    for(const o of[...list].reverse()){for(let i=0;i<8&&done.some(q=>abs(q.x-o.x)<R*2.4&&abs(q.y-o.y)<R*(q.d<120?3.5:2.1));i++)o.y-=R*1.1;o.y=max(42,o.y);done.push(o);placed.push(o)}
    for(const o of list){const a=o.on?1:clamp(1.15-o.d/900,.55,1),r=o.on?R*1.25:R;g.globalAlpha=a;g.fillStyle=o.on?'#ffd84a':'rgba(24,16,44,.78)';g.strokeStyle=o.on?'#fff8e0':'rgba(255,244,214,.75)';g.lineWidth=1.8;g.beginPath();g.arc(o.x,o.y,r,0,7);g.fill();g.stroke();g.beginPath();g.moveTo(o.x-5,o.y+r-1);g.lineTo(o.x+5,o.y+r-1);g.lineTo(o.x,o.y+r+7);g.closePath();g.fill();g.globalAlpha=1;g.font=Math.round(r*1.12)+'px serif';g.textAlign='center';g.textBaseline='middle';g.fillStyle='#fff';g.fillText(o.h.e,o.x,o.y+1);

@@ -76,7 +76,7 @@ export function installShop({base,layer,dialog,button,prepare,restore,enabled,ro
  #trial-room button:hover,#trial-room button.near{background:#ffd98a;border-color:#fff4d0;color:#2a1640}
  #trial-room-tools{position:absolute;top:8px;left:8px}
  #trial-room-tools select{margin-left:5px;max-width:155px}
- body.mob #trial-room-tools{top:auto;bottom:32%;left:auto;right:5px}
+ body.mob #trial-room-tools{top:auto;bottom:32%;left:auto;right:calc(5px + var(--mbOik,0px))}
  body.mob #trial-room-tools select{max-width:110px}
  #trial-room button{display:flex;align-items:center;gap:6px;min-width:34px;min-height:34px;justify-content:center;padding:3px 7px}
  #trial-room button i{font-style:normal;font-size:17px;line-height:1}
@@ -165,6 +165,7 @@ export function installShop({base,layer,dialog,button,prepare,restore,enabled,ro
    b.hidden=!!dlg||x<-.05||x>1.05||y<-.05||y>1.05;b.style.left=x*100+'%';b.style.top=y*100+'%';
    b.classList.toggle('near',me);
   });
+  window.MB_FX=room.project(SI.p)[0]*W; // K109: pystynäytöllä kuva seuraa pelaajaa (js/mobile.js)
   room.draw(renderer,SI.p,Math.min(dt,.05),SI,time);
  }
  on('frame',dt=>{

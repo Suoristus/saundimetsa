@@ -582,7 +582,7 @@ const ME_VIEWS={
    '<p>'+LL('<b>Viikko kuluu</b>, kun julkaiset biisin, käyt töissä, saunot, retkeilet tai bilettät. Energia kuluu tekemiseen, inspiraatio parantaa biisejä.','<b>A week passes</b> when you release a track, work, sauna, go hiking or party. Energy is spent on doing things, inspiration makes your tracks better.')+'</p>'+
    '<p>'+LL('<b>Keikalla</b> pitää löytää muistitikku ja ehtiä koppiin ajoissa. DJ-setissä '+meK('painetaan D F J K (tai napautetaan kaistaa)','napautetaan kaistoja')+', kun nuotti osuu kehykseen.','<b>At a gig</b> you have to find the USB stick and reach the booth on time. In the DJ set you '+meK('press D F J K (or tap the lane)','tap the lanes')+' when a note hits the frame.')+'</p>'+
    '<p>'+LL('<b>Kosketusnäytöllä</b> pelialueen vasemmassa alakulmassa on ohjainsauva ja oikeassa toimintonappi.','<b>On a touch screen</b> there is a joystick in the bottom left of the play area and an action button in the bottom right.')+'</p>'+
-   '<h3>'+LL('Puhelimella','On a phone')+'</h3><p>'+LL('Peliä pelataan vaakanäytöllä. Zoomaa karttaa nipistämällä tai napeilla <b>−</b> ja <b>+</b>. Koko näytön saat alkuvalikosta tai ☰-valikon napista <b>⛶</b>, ja <b>📜</b> avaa lokin. Tallennus säilyy vain tässä selaimessa – siirrä peli toiseen laitteeseen Tallennukset-valikon vienti- ja tuontitoiminnolla.','The game is played in landscape. Pinch the map or use <b>−</b> and <b>+</b> to zoom. Go fullscreen from the main menu or with <b>⛶</b> in the ☰ menu, and <b>📜</b> opens the log. Your save only lives in this browser – move the game to another device with the export and import in the Saves menu.')+'</p></div>'+
+   '<h3>'+LL('Puhelimella','On a phone')+'</h3><p>'+LL('Peli toimii pystyssä ja vaakana. Vaakana näet enemmän, ja biisin tekeminen on helpompaa. Zoomaa karttaa nipistämällä tai napeilla <b>−</b> ja <b>+</b>. Koko näytön saat alkuvalikosta tai ☰-valikon napista <b>⛶</b>, ja <b>📜</b> avaa lokin. Tallennus säilyy vain tässä selaimessa – siirrä peli toiseen laitteeseen Tallennukset-valikon vienti- ja tuontitoiminnolla.','The game works in portrait and landscape. In landscape you see more, and making tracks is easier. Pinch the map or use <b>−</b> and <b>+</b> to zoom. Go fullscreen from the main menu or with <b>⛶</b> in the ☰ menu, and <b>📜</b> opens the log. Your save only lives in this browser – move the game to another device with the export and import in the Saves menu.')+'</p></div>'+
    '<h3>'+LL('Tekijät','Credits')+'</h3><p class="me-dim">'+LL('Sävellys, sanoitus ja sekoilu: sinä. Koodi: metsän tontut ja muutama ahkera tekoäly. Yhtään hirveä ei vahingoitettu, kaapeleita kyllä.','Composition, lyrics and shenanigans: you. Code: the forest gnomes and a few diligent AIs. No moose were harmed, though a few cables were.')+'</p><p class="me-dim">'+LL('Päävalikon musiikki: ','Main menu music: ')+'"indiamix"</p><div class="me-foot me-row">'+meBtn('authors',LL('Tekijät ja assetit','Credits and assets'))+meBtn('back',LL('← Takaisin','← Back'))+'</div>'}};
 // ---------- Tekijät ja assetit (K14): assets/CREDITS.md pelissä – CC-BY-ikonien maininta on lisenssivelvoite ----------
 // ME_CR_IC: [tekijä, linkki, ikonien nimet] – sama sisältö kuin assets/CREDITS.md:ssä; ikonit näytetään pieninä (asIcon) ja nimet aina tekstinä.
@@ -753,6 +753,8 @@ const crEhd=()=>((meCr&&meCr.nimet)||[]).map((n,i)=>'<button type="button" class
 const crChip=(p,v,l)=>'<button type="button" class="cr-c" data-a="cr" data-v="'+p+':'+v+'" aria-pressed="false">'+l+'</button>';
 const crGrp=(t,h)=>'<div class="cr-g"><h4>'+t+'</h4><div class="cr-row" role="group" aria-label="'+esc(t)+'">'+h+'</div></div>';
 const crDiceB=(w,l)=>'<button type="button" class="cr-dice" data-a="cr" data-v="dice:'+w+'">🎲 '+l+'</button>';
+// K109: valmis hahmo, nimi ja logo yhdellä napautuksella. Kaikkea voi vielä muuttaa, ja uudella napautuksella saa seuraavan.
+const crAutoT=d=>'🎲 '+(d.auto?LL('Näytä toinen','Show another'):LL('Valitse puolestani','Choose for me'))+'<small>'+(d.auto?LL('Kelpaako? Paina Valmis.','Happy with this one? Press Done.'):LL('Valmis hahmo, nimi ja logo. Voit muuttaa niitä myöhemmin.','A ready-made character, name and logo. You can change them later.'))+'</small>';
 function crHtml(){const d=meCr;if(!d)return'';const pg=i=>'linear-gradient(90deg,'+PC_PAL[i].c.join(',')+')';
  const title=d.mode==='new'?LL('Luo artistisi','Create your artist'):LL('Oma hahmo ja logo','My character and logo');
  const c3=window.CR_3D;
@@ -767,6 +769,7 @@ function crHtml(){const d=meCr;if(!d)return'';const pg=i=>'linear-gradient(90deg
  const foot='<div id="cr-conf" class="cr-conf" hidden><b>'+LL('Vaihdetaanko artistinimi kesken uran?','Change your stage name in the middle of your career?')+'</b><p>'+LL('Vanha nimi "'+esc(d.orig)+'" korvataan kaikkialla pelissä uudella.','The old name "'+esc(d.orig)+'" is replaced everywhere in the game by the new one.')+'</p><div class="cr-row"><button type="button" class="main" data-a="crDone">'+LL('Kyllä, vaihda','Yes, change it')+'</button><button type="button" data-a="cr" data-v="unconf:">'+LL('Peruuta','Cancel')+'</button></div></div>'+
   '<div class="me-row cr-foot"><button type="button" class="main" id="cr-done" data-a="crDone">✔ '+LL('Valmis','Done')+'</button>'+(d.mode==='old'?'<button type="button" data-a="crSkip">'+LL('Ohita nyt','Skip for now')+'</button>':'<button type="button" data-a="crBack">'+LL('← Takaisin','← Back')+'</button>')+'</div>';
  return'<div class="'+(c3?'cr-3':'')+'"><h2>🎨 '+title+'</h2><p class="me-dim">'+(d.mode==='old'?LL('Tämä peli on alkanut ennen hahmonluontia. Anna artistillesi nimi ja ulkonäkö – tai ohita; valikosta löydät tämän myöhemmin.','This game began before character creation existed. Give your artist a name and a look – or skip; you can find this in the menu later.'):LL('Kuka sinä olet? Nimi, ulkonäkö ja logo näkyvät pelissä keikkajulisteista tilastoihin.','Who are you? Your name, look and logo show up all over the game, from gig posters to statistics.'))+'</p>'+
+ (d.mode==='edit'?'':'<button type="button" class="cr-auto" data-a="cr" data-v="dice:kaikki">'+crAutoT(d)+'</button>')+
  '<div class="cr-wrap"><div class="cr-pv">'+(c3?c3.stage():'')+
   '<canvas id="cr-logo" width="360" height="120" role="img" aria-label="'+LL('Logon esikatselu','Logo preview')+'"></canvas>'+
   '<div class="cr-mini"><div><canvas id="cr-stk" width="132" height="60"></canvas><small>'+LL('Tarra','Sticker')+'</small></div><div><canvas id="cr-pst" width="132" height="60"></canvas><small>'+LL('Julisteen kulma','Poster corner')+'</small></div></div></div>'+
@@ -802,6 +805,7 @@ function crSet(p,val){const d=meCr;if(!d)return;const was=crSnap(d);
 const crNimeksi=n=>{const d=meCr;if(!d||!n)return;d.artist=n;d.conf=false;const i=$('cr-artist');if(i)i.value=n};
 function crDice(w){const d=meCr,r=n=>Math.floor(Math.random()*n);
  if(w==='name'){crNimeksi(crName(d.artist));d.nimet=niLista(5,d.artist,d.name);const e=$('cr-ehd');if(e){e.innerHTML=crEhd();e.scrollLeft=0}}
+ else if(w==='kaikki'){d.auto=1;crDice('name');crDice('logo');d.logo.t='';const t=$('cr-ltext');if(t)t.value='';window.CR_3D?.auto(d);const b=meDom.ov&&meDom.ov.querySelector('.cr-auto');if(b)b.innerHTML=pxEmo(crAutoT(d))}
  else if(w==='logo'){d.logo.f=r(6);d.logo.p=r(6);d.logo.s=Math.random()<.85?1+r(7):0;d.logo.l=r(3);d.logo.a=Math.random()<.6?0:1+r(2);d.logo.g=Math.random()<.8?1:0}}
 function crSync(){if(meCr&&!window.CR_3D)meCr.tab='logo';const d=meCr;if(!d||!meDom.ov)return;
  try{meDom.ov.querySelectorAll('[data-a="cr"][data-v]').forEach(b=>{const v=b.getAttribute('data-v'),i=v.indexOf(':'),p=v.slice(0,i),val=v.slice(i+1);let on=null;
@@ -831,7 +835,8 @@ function crDone(){const d=meCr;if(!d)return;const a=pcClean(d.artist,PC_ARTMAX);
  if(!pcSet({artist:a,name:d.name,look:d.look,logo:d.logo,sea:d.sea})){d.touched=1;crSync();return}
  meLS.set(KEY+'_pc',JSON.stringify(S.pc));meCr=null;
  if(d.mode==='edit'){meMsg=LL('Hahmo tallennettu.','Character saved.');meShow(d.ret&&ME_VIEWS[d.ret]&&d.ret!=='create'?d.ret:meRoot)}
- else{meClose();meToast('<span class="me-te">🎤</span><div><b>'+esc(a)+'</b><i>'+(d.mode==='new'?LL('Uusi ura alkaa. Läppäri, kuulokkeet ja unelma.','A new career begins. A laptop, headphones and a dream.'):LL('Hahmo luotu.','Character created.'))+'</i></div>')}}
+ else{meClose();const t=()=>meToast('<span class="me-te">🎤</span><div><b>'+esc(a)+'</b><i>'+(d.mode==='new'?LL('Uusi ura alkaa. Läppäri, kuulokkeet ja unelma.','A new career begins. A laptop, headphones and a dream.'):LL('Hahmo luotu.','Character created.'))+'</i></div>');
+  if(d.mode!=='new'||!mbEhdota('kyla',a,t))t()}}
 function crLeave(skip){const d=meCr;meCr=null;if(skip&&S&&S.pc){S.pc.skip=1;try{save()}catch(e){}meClose();return}
  meShow(d&&d.ret&&ME_VIEWS[d.ret]&&d.ret!=='create'?d.ret:meRoot)}
 function meShow(v){
@@ -895,7 +900,7 @@ function meAct(a,v){
   case'crDone':crDone();break;
   case'crBack':crLeave(false);break;
   case'crSkip':crLeave(true);break;
-  case'start':try{const lt=/** @type {any} */(window).LATAUS;if(MB&&lt&&!(window.matchMedia&&matchMedia('(display-mode: fullscreen),(display-mode: standalone)').matches))lt.lukko()}catch(e){} // Android: koko näyttö ja vaaka-asento heti ensimmäisestä napautuksesta (K91)
+  case'start':try{const lt=/** @type {any} */(window).LATAUS;if(MB&&lt&&!(window.matchMedia&&matchMedia('(display-mode: fullscreen),(display-mode: standalone)').matches))lt.lukko('vapaa')}catch(e){} // Android: koko näyttö heti ensimmäisestä napautuksesta (K91), asento saa olla kumpi vain (K109)
    meMusGate=false;meWake();meMusSync(true);meShow('title');break;
   case'new':if(meHasSave()||(S&&S.week>1))meShow('confirmNew');else meAct('newYes');break;
   case'newYes':meWake();if(meDoNew()){crOpen('new')}else{meMsg=LL('Ei onnistu kesken bileiden.','Not possible in the middle of a party.');meShow(meRoot)}break;
@@ -1315,6 +1320,7 @@ body.me-rfx *,body.me-rfx *::before,body.me-rfx *::after{animation-duration:.01m
 .me-pcl{margin-top:8px;min-height:44px}.me-pcl img,.me-who img{max-width:100%;height:auto;filter:drop-shadow(0 2px 8px rgba(0,0,0,.5))}
 .pc-hudl{grid-column:1/-1;display:flex;align-items:center;gap:8px;margin:0 0 6px;min-height:28px;overflow:hidden}.pc-hudl b{font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--dim)}
 .me-box.me-v-create{max-width:920px}
+#me-ov button.cr-auto{display:block;width:100%;margin:0 0 12px;min-height:58px;padding:9px 16px;text-align:center;font-size:18px;font-weight:700;border:1px solid #ffd46d;background:linear-gradient(180deg,#7a4fc4,#4a2f8f)}#me-ov button.cr-auto small{display:block;margin-top:2px;font-size:13.5px;font-weight:400;opacity:.92}
 .cr-wrap{display:grid;grid-template-columns:minmax(210px,290px) 1fr;gap:14px;align-items:start}
 .cr-pv{position:sticky;top:6px;z-index:2;display:grid;gap:8px;justify-items:center;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:8px}
 .cr-pv canvas{display:block;max-width:100%;height:auto;border-radius:9px}

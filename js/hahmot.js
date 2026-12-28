@@ -10,6 +10,10 @@ let MBL_ON=false;
 const mbPort=()=>{try{return typeof MB!=='undefined'&&!!MB&&typeof MB_LAND!=='undefined'&&!MB_LAND}catch(e){return false}};
 (function(){const _l=window.label;if(typeof _l!=='function')return;
  window.label=function(t,x,y,size,col){
+  const v=mbVis();
+  if(mbPan()&&x>=v[0]&&x<=v[1]){ // K109: kuvan näkyvään osaan sovitettu teksti, pitkä rivi jaetaan
+   const s=size||13,mx=v[1]-v[0]-14,L=[];let w=0;try{cx.font='600 '+s*fsK()+'px system-ui,sans-serif';let r='';for(const q of String(t).split(' ')){const n=r?r+' '+q:q;if(r&&+cx.measureText(n).width>mx){L.push(r);r=q}else r=n}L.push(r);w=Math.max(...L.map(r=>+cx.measureText(r).width||0))}catch(e){L.length=0;L.push(t)}
+   w=Math.min(w,mx);x=Math.max(v[0]+w/2+7,Math.min(v[1]-w/2-7,x));const lh=s*fsK()*1.3,y0=y>H/2?y-(L.length-1)*lh:y;L.forEach((r,i)=>_l.call(this,r,x,y0+i*lh,s,col));return}
   if(MBL_ON&&mbPort()){let s=size||13;s=s<=18?s*1.6:s*1.15;
    try{cx.font='600 '+s+'px system-ui,sans-serif';const w=+cx.measureText(String(t)).width||0,mx=W-16;const fw=Math.min(w,mx);if(w>mx)s=Math.max(11,s*mx/w);x=Math.max(fw/2+8,Math.min(W-fw/2-8,x))}catch(e){}
    size=s}

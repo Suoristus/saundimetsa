@@ -5,6 +5,21 @@
 // Maailmakartta (world.js) piirretään näytön kuvasuhteessa: canvas muutetaan koko näytön kokoiseksi ja world.js:n VW/VH/VZ kertovat näkymän (yksiköt) ja skaalan.
 // Keikka (dj) täyttää ruudun ja toimii myös pystyssä (K94). Muissa canvas-näkymissä (bileet…) canvas on takaisin 800×520 ja sovitetaan ruutuun suhteet säilyttäen.
 let MB=false,MB_LAND=false;
+// K109: puhelimella pelataan kummin päin vain, vaaka on suositus. Kortti (#kaanna, saundimetsa.html) tulee hahmonluonnin jälkeen ('kyla') ja painokkaampana studiossa ('studio', kerran avausta kohti).
+// Peli odottaa kortin ajan (window.MB_EHD, js/main.js). Kortti sulkeutuu napista tai kun puhelin kääntyy. sitten = mitä tehdään sulkemisen jälkeen.
+let mbEhdK='',mbEhdS=null,mbEhdStu=false;
+function mbEhdota(k,nimi,sitten){try{if(!MB||MB_LAND||window.MB_EHD||Math.min(innerWidth,innerHeight)>=600)return false;const e=$('kaanna'),q=s=>e.querySelector(s),st=k==='studio',can=djVoi();
+  q('h2').textContent=st?LL('Studio toimii parhaiten vaakana','The studio works best in landscape'):LL('Kylä odottaa, ','The village awaits, ')+nimi+'!';
+  q('p').textContent=st?LL('Käännä puhelin ennen kuin aloitat. Vaakana koko tahti näkyy yhdellä rivillä, ja biisin tekeminen on selvästi helpompaa.','Turn your phone before you start. In landscape the whole bar fits on one row, and making a track is much easier.'):LL('Vaakana näet enemmän metsää. Voit pelata myös pystyssä.','In landscape you see more of the forest. You can also play in portrait.');
+  q('.kai').textContent=LL('Käännä vaakaan','Turn to landscape');q('.kai').hidden=!can;q('.silti').textContent=LL('Jatka pystyssä','Continue in portrait');
+  q('small').textContent=can?'':LL('Käännä puhelin, niin kuva kääntyy. Jos ei käänny, ota pystylukitus pois päältä.','Turn your phone and the picture turns too. If it does not, switch off portrait lock.');
+  e.classList.toggle('vahva',st);mbEhdK=k;mbEhdS=sitten||null;for(const n in KEYS)KEYS[n]=0;window.MB_EHD=true;document.body.classList.add('ehd');emit('ehdotus',k,'nahty');
+  q('.kai').onclick=()=>{try{/** @type {any} */(window).LATAUS.lukko()}catch(x){}setTimeout(()=>mbEhdPois('ei-kaantynyt'),900)};q('.silti').onclick=()=>mbEhdPois('pysty');q(can?'.kai':'.silti').focus({preventScroll:true});return true}catch(e){return false}}
+function mbEhdPois(miten){if(!window.MB_EHD)return;window.MB_EHD=false;try{document.body.classList.remove('ehd');/** @type {any} */(document.activeElement)?.blur?.()}catch(e){}const f=mbEhdS;mbEhdS=null;emit('ehdotus',mbEhdK,MB_LAND?'kaansi':miten);if(f)f()}
+// K109: pystyssä sisätilat, bileet ja Intia näkyvät isona. 800×520-kuva on silloin ruutua leveämpi ja liukuu pelaajan mukana.
+// mbVis() = kuvan näkyvä osa [vasen, oikea] kankaan yksiköissä: mittarit ja tekstit asetellaan sen mukaan. window.MB_FX = pelaajan paikka kuvassa (3D-näkymä kertoo).
+let mbNakyy=[0,W];const mbVis=()=>mbNakyy,mbPan=()=>mbNakyy[1]-mbNakyy[0]<W-1;
+on('screen',n=>{if(n==='studio'&&!mbEhdStu&&mbEhdota('studio'))mbEhdStu=true});
 (function(){
  const q=(()=>{try{return new URLSearchParams(location.search).get('mobile')}catch(e){return null}})();
  const coarse=(()=>{try{return matchMedia('(pointer: coarse)').matches===true}catch(e){return false}})();
@@ -17,6 +32,7 @@ let MB=false,MB_LAND=false;
  // --- päällyskerros: HUD-pikkuruudut, ☰-valikko, ℹ️-laatikko, opastus ---
  const ui=el('div','mb-ui'),bd=el('div','mb-bd',null,ui),hbox=el('div','mb-hbox',null,ui),row=el('div','mb-row',null,hbox),chips=el('div','mb-chips',null,row);
  const infoB=el('button','mb-infob','📊',row);infoB.setAttribute('aria-label',LL('Tilastot','Stats'));infoB.title=LL('Tilastot','Stats');
+ el('div','mb-vihje',LL('↻ Vaakana kuva on isompi','↻ The picture is bigger in landscape'),ui);
  const jB=el('button','mb-jb','📓',row);jB.setAttribute('aria-label',LL('Skenevihko','Scene Notebook'));jB.title=LL('Skenevihko','Scene Notebook');
  jB.onclick=()=>{jB.blur();try{if(typeof meAct==='function')meAct('journal')}catch(e){}};
  on('hud',()=>{try{const nc=typeof meJNewCount==='function'&&typeof meView!=='undefined'&&meView!=='journal'?meJNewCount():0;
@@ -66,7 +82,7 @@ let MB=false,MB_LAND=false;
  try{if(!standalone){fsB=el('button','mb-fs','⛶',btns);fsB.className='me-ib';fsB.title=LL('Koko näyttö','Fullscreen');fsB.setAttribute('data-lbl',LL('Koko näyttö','Fullscreen'));
   const full=()=>{if(document.fullscreenElement){document.exitFullscreen().catch(()=>{});return}
    if(!document.fullscreenEnabled||!document.documentElement.requestFullscreen){fsInfo();return}
-   document.documentElement.requestFullscreen({navigationUI:'hide'}).then(()=>{try{window.screen.orientation.lock(/** @type {any} */(screen)==='dj'&&!MB_LAND?'portrait':'landscape').catch(()=>{})}catch(e){}}).catch(()=>fsInfo())};
+   document.documentElement.requestFullscreen({navigationUI:'hide'}).catch(()=>fsInfo())};
   fsB.onclick=()=>{fsB.blur();full()};/** @type {any} */(window).mbFull=full}}catch(e){} // mbFull: sama toiminto alkuvalikossa (meta.js, K93)
  logBox.addEventListener('click',e=>{if(e.target===logBox)body.classList.remove('mb-logopen')});
 
@@ -134,7 +150,12 @@ let MB=false,MB_LAND=false;
   return{w:sw,h,cw,ch,VW:cw/z,VH:vh,VZ:z}}
  const mbWideS=s=>s==='world'||s==='kaupunki'||s==='valtaus'||s==='sisatila'; // K50: kaupunki käyttää kylän leveää näkymää
  const deskTop=()=>{try{return stage.getBoundingClientRect().top+(window.pageYOffset||0)}catch(e){return 120}};
+ const PAN={inside:()=>window.MB_FX,party:()=>P&&PA_3D.iso?PA_3D.iso.point(P.x,P.y)[0]:W/2,intia:()=>window.MB_FX},panHal=()=>MB&&!MB_LAND&&!!PAN[screen]&&!PANELS[screen]&&!(String(screen)==='intia'&&(IA_G||iaT()?.hush));
+ let panX=-1,panK=1,panW=0;
+ function pan(dt){if(mbPan()!==panHal()&&stage.clientWidth>0)fit();if(!mbPan())return;const m=W*panK-panW,f=+PAN[screen]?.(),t=Math.max(0,Math.min(m,(f>0||f<0?f:W/2)*panK-panW/2));
+  panX=panX<0||Math.abs(t-panX)>panW?t:panX+(t-panX)*(1-Math.exp(-6*dt));const x=Math.round(panX);stage.style.left=-x+'px';stage.style.setProperty('--mbVas',x+'px');stage.style.setProperty('--mbOik',Math.round(m)-x+'px');mbNakyy=[x/panK,(x+panW)/panK]}
  function fit(){
+  if(mbPan()||stage.style.left){stage.style.width=stage.style.left=cv.style.top='';mbNakyy=[0,W]}
   if(!MB){
    const iw=window.innerWidth||0,ih=window.innerHeight||0,hu=typeof huOn!=='undefined'&&huOn,wide=mbWideS(screen)&&!PANELS[screen]&&(hu||iw>=DESK_MIN); // K79: hu = palkki on pelikuvan päällä (hud.js)
    // K15: valikko auki (body.me-open → overflow:hidden poistaa vierityspalkin): leveyttä ei mitata, ettei canvas jää palkin verran liian leveäksi; meta.js kutsuu mbFit():iä valikon sulkeuduttua
@@ -157,6 +178,7 @@ let MB=false,MB_LAND=false;
    const z=cw/vw,ch=Math.round(vh*z);
    VZ=z;VW=cw/z;VH=ch/z;rs(cw,ch);cv.style.width=sw+'px';cv.style.height=sh+'px'}
   else if(/** @type {any} */(screen)==='dj'){const z=Math.min(2,mbDpr());VW=sw;VH=sh;VZ=z;woTopL=woTopR=0;rs(Math.round(sw*z),Math.round(sh*z));cv.style.width=sw+'px';cv.style.height=sh+'px'} // K94: keikka täyttää ruudun, yksikkö = CSS-pikseli (js/dj.js djLayout)
+  else if(panHal()){VW=W;VH=H;VZ=1;woTopL=woTopR=0;rs(W,H);panW=sw;panK=Math.max(sw/W,Math.min(1.1,sh*.66/H));panX=-1;stage.style.width=Math.floor(W*panK)+'px';cv.style.width=Math.floor(W*panK)+'px';cv.style.height=Math.floor(H*panK)+'px';cv.style.top='44%';mbNakyy=[0,sw/panK];pan(0)}
   else{VW=W;VH=H;VZ=1;woTopL=woTopR=0;rs(W,H);const k=Math.min(sw/W,sh/H);cv.style.width=Math.floor(W*k)+'px';cv.style.height=Math.floor(H*k)+'px'}
   layout()}
  // HUD-kerroksen mitat -> world.js:lle (yksikköinä): piirtotekstit ja minikartta alkavat HUD-laatikon alta, ☰ siirtyy minikartan viereen
@@ -171,15 +193,14 @@ let MB=false,MB_LAND=false;
   const cpu=cv.clientWidth/VW,bot=hbox.getBoundingClientRect().bottom-cv.getBoundingClientRect().top;
   woTopL=hbox.offsetHeight?Math.max(0,Math.round((bot+4)/cpu-8)):0;woTopR=0;
   // Jätä kartan nimikylteille vain ohjaimista ja opastuksesta vapaa alue.
-  const tip=$('me-tut'),gap=MB_LAND?8:166;
+  const tip=$('me-tut'),gap=MB_LAND?8:184;
   woBottom=(tip&&tip.offsetHeight?tip.offsetHeight+gap:MB_LAND?0:146)/cpu;
   ui.style.setProperty('--mbR','6px');
   try{body.style.setProperty('--mbHud',Math.max(0,Math.round(hbox.getBoundingClientRect().bottom))+'px')}catch(e){}} // toastit alkavat HUD-laatikon alta (pysty)
  function apply(){
   const on=want();MB=on;
   MB_LAND=on&&(window.innerWidth||0)>(window.innerHeight||0);
-  body.classList.toggle('mob',on);body.classList.toggle('mb-land',MB_LAND);body.classList.toggle('mb-port',on&&!MB_LAND);body.classList.toggle('mb-ei',!on);window.MB_PYSTY=on&&!MB_LAND; // K91: peli toimii puhelimella vain vaakana (#kaanna, saundimetsa.html), pystyssä peli odottaa (js/main.js). Keikka toimii myös pystyssä (K94)
-  if(window.MB_PYSTY){try{for(const k in KEYS)KEYS[k]=0;const a=/** @type {any} */(document.activeElement);if(a&&a.blur&&!/^(INPUT|TEXTAREA)$/.test(a.tagName))a.blur()}catch(e){}}
+  body.classList.toggle('mob',on);body.classList.toggle('mb-land',MB_LAND);body.classList.toggle('mb-port',on&&!MB_LAND);body.classList.toggle('mb-ei',!on);if(!on||MB_LAND)mbEhdPois('kaansi');
   if(typeof huSync==='function'&&!on){unbuild();huSync()}
   if(on){if(typeof huSync==='function')huSync();build();try{if(!mePad.seen&&SETTINGS.touch!=='off'){mePad.seen=true;meSync()}}catch(e){}}else{unbuild();body.classList.remove('mb-logopen')}
   last='';sync();try{if(typeof meTutSync==='function')meTutSync()}catch(e){}hudSync();fit();requestAnimationFrame(fit)}
@@ -187,7 +208,7 @@ let MB=false,MB_LAND=false;
  function sync(){
   const pn=!!PANELS[screen],canvas=!pn;
   const st=[MB,screen,!!dlg,canvas].join();if(st===last)return;last=st;
-  body.className=body.className.replace(/\bmb-s-\S+/g,'').trim();body.classList.add('mb-s-'+screen);body.classList.toggle('mb-pn',MB&&pn);body.classList.toggle('mb-dlg',MB&&!!dlg);
+  body.className=body.className.replace(/\bmb-s-\S+/g,'').trim();body.classList.add('mb-s-'+screen);body.classList.toggle('mb-pn',MB&&pn);body.classList.toggle('mb-dlg',MB&&!!dlg);body.classList.toggle('mb-suuri',panHal());
   if(typeof huSync==='function')huSync();
   ctx.style.display=MB&&screen==='world'&&!dlg?'flex':'none';
   closeAll();fit();requestAnimationFrame(fit)}
@@ -195,7 +216,7 @@ let MB=false,MB_LAND=false;
  on('hud',()=>{if(deskOn&&!MB&&!(typeof huOn!=='undefined'&&huOn))fit()}); // työpöydän laaja näkymä: HUD:n korkeus voi muuttua -> canvasin korkeus mukaan
  try{window.mbFit=fit;window.mbDeskCalc=deskCalc;window.mbStage=stage;window.mbBody=body}catch(e){} // testit
  try{window.screen.orientation&&window.screen.orientation.addEventListener('change',()=>setTimeout(apply,120))}catch(e){}
- on('screen',sync);on('frame',dt=>{sync();lt+=dt;if(lt>.25){lt=0;layout()}});on('ready',apply);
+ on('screen',sync);on('frame',dt=>{sync();if(MB)pan(dt);lt+=dt;if(lt>.25){lt=0;layout()}});on('ready',apply);
  // asetus "Kosketusohjain" vaikuttaa myös asetteluun
  const ms=typeof meSet==='function'?meSet:null;
  if(ms)window.meSet=function(k,v){const r=ms.apply(this,arguments);if(k==='touch')apply();return r};
@@ -319,9 +340,13 @@ body.mb-land #me-toasts{left:calc(50% + 6px);right:auto;transform:none;align-ite
 body.mb-port .me-stick,body.mb-port.mb-s-party .me-stick{bottom:14px;width:118px;height:118px}body.mb-port .me-act{bottom:30px;width:76px;height:76px}body.mb-port #mb-ctx{flex-direction:row;right:auto;left:50%;transform:translateX(-50%);bottom:48px}
 body.mb-port #me-pad::before{content:'';position:absolute;left:0;right:0;bottom:0;height:150px;background:linear-gradient(rgba(10,7,22,0),rgba(10,7,22,.6) 45%)}
 body.mb-port.mb-s-dj #me-pad::before{display:none}
+body.mb-port.mb-suuri #me-pad{left:var(--mbVas,0);right:var(--mbOik,0)}body.mb-port.mb-suuri #me-toasts{top:calc(8px + env(safe-area-inset-top));max-width:calc(100vw - 72px)}
+body.mb-port #me-goal .me-jnew{display:none!important}body.mb-port #me-goal{align-items:center;padding:5px 5px 5px 9px;font-size:13px}body.mb-port #me-goal .me-go{min-height:44px;padding:4px 12px}
+/* K109: pienenä näkyvissä paikoissa muistutus vaa'asta */
+#mb-vihje{display:none;position:absolute;left:0;right:0;top:calc(50% - 32.5vw - 46px);text-align:center;color:#cfd0ee;font-size:14px;pointer-events:none}body.mb-port:not(.mb-s-world):not(.mb-s-dj):not(.mb-pn):not(.mb-dlg):not(.mb-suuri):not(.mb-s-kaupunki):not(.mb-s-valtaus):not(.mb-s-sisatila) #mb-vihje{display:block}
 body.mb-port #mb-drawer{left:8px;right:8px;bottom:164px;max-height:50%;border-radius:12px;transform:translateY(120%)}
 body.mb-port #mb-drawer #hud .stats{grid-template-columns:repeat(3,1fr)}
-body.mb-port #me-tut{left:8px;right:8px;bottom:166px}
+body.mb-port #me-tut{left:8px;right:8px;bottom:184px}
 body.mb-port.mb-pn #me-tut{bottom:6px}
 body.mb-port #me-toasts{top:calc(var(--mbHud,90px) + 6px);right:auto;left:calc(8px + env(safe-area-inset-left));max-width:calc(100vw - 146px - env(safe-area-inset-left) - env(safe-area-inset-right))}
 body.mb-port.mb-s-world #me-toasts{top:calc(var(--mbHud,90px) + 38px)}
@@ -334,6 +359,7 @@ body.mob.mb-land #me-tut .me-tn{justify-self:start}
 body.mob.mb-land #me-tut>div{grid-column:1}
 body.mob.mb-land #me-tut button{grid-column:2;grid-row:1/3;max-width:128px}
 body.mob.mb-s-studio #me-tut{grid-template-columns:auto 1fr auto;align-items:center;left:104px;right:8px;bottom:4px;padding:3px 6px;line-height:1.3}body.mob.mb-s-studio #me-tut>div{grid-column:2}body.mob.mb-s-studio #me-tut button{grid-column:3;grid-row:1}
+body.mob.mb-port.mb-s-studio #me-tut{left:4px;right:4px;grid-template-columns:1fr auto}body.mob.mb-port.mb-s-studio #me-tut .me-tn{grid-column:1/-1;justify-self:start}body.mob.mb-port.mb-s-studio #me-tut>div{grid-column:1}body.mob.mb-port.mb-s-studio #me-tut button{grid-column:2;grid-row:2}body.mob.mb-port.mb-s-studio #me-tut:not([style*="none"]){display:grid!important}body.mb-port.mb-s-studio #me-toasts{top:auto;bottom:96px}
 body.mob.mb-land #me-hint{flex-wrap:nowrap;background:#180f2bf7}
 body.mob.mb-land #me-hint>div{flex:1}
 body.mob.mb-land:not(.mb-pn) #me-hint{bottom:calc(38px + env(safe-area-inset-bottom))}

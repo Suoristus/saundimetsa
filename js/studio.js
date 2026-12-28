@@ -2287,6 +2287,14 @@ body.mob .st-m .stg{--mch:clamp(36px,calc((100dvh - 128px - env(safe-area-inset-
 body.mob .st-m .stg .cell{height:var(--mch)!important;border-radius:6px}body.mob .st-m .stg .lbl:not(.st-phl){min-height:var(--mch);padding:0 4px;background:#1d1640;border-radius:6px;font-size:12.5px;color:#e9e4ff}
 body.mob .st-m .st-t-b,body.mob .st-m .st-t-s,body.mob .st-m .st-t-r,body.mob .st-m .st-t-a{padding:0 4px 8px}body.mob .st-m .st-viz{height:64px}body.mob .st-m .st-room,body.mob .st-m .st-h2{display:none}
 body.mob .st-m .st-t-b .row,body.mob .st-m .st-t-s .row{gap:8px}
+/* K109: studio pystyssä. Palkki kahdella rivillä, soittimet ruudukon yläpuolella ja tahti kahdessa kahdeksan askeleen rivissä, jotta ruutuihin osuu. */
+body.mob.mb-port .st-m .st-mini{flex-wrap:wrap;height:auto;padding:4px 0}body.mob.mb-port .st-m .st-mini::after{content:'';order:1;flex:0 0 100%;height:0;margin-top:-5px}
+body.mob.mb-port .st-m .st-mini button{min-width:40px;padding:0 8px}body.mob.mb-port .st-m .st-mini #stpl2{flex:1 1 auto;min-width:72px}body.mob.mb-port .st-m .st-mini .st-mr{margin-right:52px}
+body.mob.mb-port .st-m .st-mini .st-mt{order:2;flex:1 1 0;min-width:0;padding:0 3px;font-size:14px}
+body.mob.mb-port .st-m .st-mgrid{grid-template-columns:minmax(0,1fr);gap:4px}body.mob.mb-port .st-m .st-rail{position:static;height:auto;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}body.mob.mb-port .st-m .st-rail button.st-rb{min-height:40px!important;font-size:13px}
+body.mob.mb-port .st-m .st-mrivi{flex-wrap:wrap}body.mob.mb-port .st-m .st-mrivi .st-nauha{flex:1 1 100%}body.mob.mb-port .st-m .st-mrivi .st-mpk{flex:1 1 0;max-width:none}
+body.mob.mb-port .st-m #st-pos-mini{top:100px;grid-template-columns:76px repeat(8,minmax(0,1fr));gap:1px 3px}body.mob.mb-port .st-m #st-pos-mini b{grid-row:span 2;align-self:center}body.mob.mb-port .st-m .stg{--mch:clamp(34px,4.6dvh,42px);grid-template-columns:76px repeat(8,minmax(0,1fr));gap:3px;row-gap:3px}
+body.mob.mb-port .st-m .stg .lbl:not(.st-phl):not(.lock){grid-row:span 2;margin-bottom:5px}body.mob.mb-port .st-m .stg .cell:nth-child(n){min-width:0}
 .p0{--pc:#9dff6e}.p1{--pc:#62c8ff}.p2{--pc:#d08bff}.p3{--pc:#ffbf4d}.p4{--pc:#ff8f8f}.p5{--pc:#6fe5cf}.p6{--pc:#ffe66b}.p7{--pc:#c3bdff}
 .st-dr,.st-mrivi{display:flex;gap:5px;align-items:stretch;margin:2px 0 4px;min-width:0}.st-nauha{display:flex;gap:5px;flex:1 1 auto;min-width:0}.st-nl{position:relative;display:flex;gap:4px;flex:0 1 auto;min-width:0;overflow-x:auto;scrollbar-width:none;overscroll-behavior-x:contain}.st-nl::-webkit-scrollbar{display:none}
 .st-sm .st-nk{flex:0 0 auto;width:78px;padding:2px 4px;line-height:1.15;font-size:12.5px;font-weight:700;text-align:center}.st-nk small{display:block;font-weight:400;font-size:10.5px;opacity:.75}

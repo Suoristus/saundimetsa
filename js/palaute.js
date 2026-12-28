@@ -5,7 +5,7 @@
 //   Verkkoversiossa (ei artifaktia) Lähetä avaa lisäksi valmiiksi täytetyn GitHub-issuen (pfGhUrl, PF_GH) uuteen välilehteen.
 // Pelin tiedot (versio, viikko, ruutu, asetukset, näytön koko, 6 lokiriviä, viimeiset virheet) liitetään vain, kun "Liitä pelin tiedot" on päällä; esikatselu näyttää sisällön.
 // Ei sähköpostiosoitteita, ei selaimen tunnistetta, ei tallennusta S:ään. Luonnos muistetaan selaimessa (sm_pf_draft).
-const PF_VER='v59',PF_NIMI='0.5'; // PF_VER = julkaisun numero (tools/release.js nostaa), PF_NIMI = pelaajalle näkyvä versio (K91)
+const PF_VER='v60',PF_NIMI='0.5'; // PF_VER = julkaisun numero (tools/release.js nostaa), PF_NIMI = pelaajalle näkyvä versio (K91)
 const PF_ERR=[];
 function pfErr(m){try{const s=String(m==null?'':m).replace(/\s+/g,' ').trim().slice(0,220);if(!s)return;
  let w='';try{w=typeof S!=='undefined'&&S&&S.week?'vk '+S.week+': ':''}catch(e){}PF_ERR.push(w+s);while(PF_ERR.length>6)PF_ERR.shift()}catch(e){}}
@@ -134,5 +134,5 @@ on('india',e=>{if(e&&e.what==='end')pfkEhdota(e.loc==='goa'?'matka-goa':'matka-h
 on('week',()=>{if(!pfkAihe&&S&&S.week>2){const a=PF_YLEIS.filter(k=>!pfkKysytty()[k]);if(a.length)pfkEhdota(a[Math.floor(Math.random()*a.length)],.1)}});
 // Kysymys näytetään vasta, kun pelaaja seisoo rauhassa kylässä tai sisällä. Yli 90 s vanhaa aihetta ei enää kysytä.
 on('frame',dt=>{pfkS+=dt;if(!pfkAihe)return;if(pfkS-pfkT>90){pfkAihe='';return}
- const vapaa=['world','inside'].includes(String(screen))&&!dlg&&!meView&&!P&&!window.MB_PYSTY&&!Object.keys(KEYS).some(k=>KEYS[k])&&!(typeof wp!=='undefined'&&wp&&wp.tx!=null);
+ const vapaa=['world','inside'].includes(String(screen))&&!dlg&&!meView&&!P&&!window.MB_EHD&&!Object.keys(KEYS).some(k=>KEYS[k])&&!(typeof wp!=='undefined'&&wp&&wp.tx!=null);
  pfkRauha=vapaa?pfkRauha+dt:0;if(pfkRauha<1.5)return;pfkRauha=0;const id=pfkAihe;pfkAihe='';pfkKysy(id)});

@@ -112,17 +112,18 @@ function mtOstot(s,alku){if(!s)return;const n={koti:+s.homeLv||0};for(const k in
  if(!alku&&mtOs&&mtUra())for(const k in n)if(n[k]>(mtOs[k]||0))mtLaske('osto/'+mtId(k)+'/'+n[k],true);mtOs=n}
 // Näkymä, jossa pelaaja on nyt. Latausruutu ja kielen valinta peittävät valikon, joten ne erotellaan siitä (K100).
 const mtRu=()=>String(screen);
-function mtNak(){const lt=mtLt();if(lt&&lt.kysyy)return'kielivalinta';if(typeof window!=='undefined'&&window.MB_PYSTY&&mtRu()!=='dj')return'kaanna-pyynto';if(lt&&lt.auki)return'lataus';if(meView)return'valikko-'+mtId(meView);
+function mtNak(){const lt=mtLt();if(lt&&lt.kysyy)return'kielivalinta';if(lt&&lt.auki)return'lataus';if(meView)return'valikko-'+mtId(meView);if(typeof window!=='undefined'&&window.MB_EHD)return'kaanna-ehdotus'; // K109
  const r=mtRu();return r==='inside'&&SI?'sisalla-'+mtId(SI.id):r==='turkki'&&TK_G?'turkki-'+mtId(TK_G.k):r==='party'&&P?'party-'+mtId(P.mode):mtId(r)}
 // Aika näkymittäin ja puhelimen asento näkymittäin (kun näkymässä on oltu yhteensä 10 s), latausaika, ikkunan korkeus, jumissa olo
 const mtNa={},MT_NA=[[10,'10s'],[60,'1min'],[300,'5min'],[900,'15min'],[2700,'45min']],mtKr=new Set();
 const mtKerta=k=>{if(mtKr.has(k))return;mtKr.add(k);mtLaske(k,true)}; // kerran avausta kohti
 function mtNakAika(d){const k=mtNak(),pu=mtL()==='puhelin',v=mtNa[k]||0;mtNa[k]=v+d;for(const [s,n] of MT_NA)if(v<s&&v+d>=s)mtLaske('nakyma/'+k+'/'+n,true);
- if(pu){const a=MB_LAND?'vaaka':'pysty',q=k+'|'+a,w=(mtNa[q]||0)+d;mtNa[q]=w;if(w>=10)mtKerta('asento/'+(k==='kaanna-pyynto'?mtId(screen):k)+'/'+a);
-  if(k==='kaanna-pyynto')mtKerta('kaanna/nahty');else if(mtKr.has('kaanna/nahty')&&MB_LAND)mtKerta('kaanna/totteli');
+ if(pu){const a=MB_LAND?'vaaka':'pysty',q=k+'|'+a,w=(mtNa[q]||0)+d;mtNa[q]=w;if(w>=10)mtKerta('asento/'+k+'/'+a);
   if(MB_LAND&&w>=10)mtKerta('korkeus/'+mtLk(window.innerHeight,[330,360,390,430]))}
  if(window.SM_LAMMIN===1&&!mtNa._l){mtNa._l=1;mtLaske('lataus/'+mtL()+'/'+mtLk(performance.now()/1000,[5,10,20,40])+'s',true)}
  if(/^(world|sisalla|intia)/.test(k)&&!dlg&&mtS-mtSyo<30){mtHil+=d;if(mtHil>=120)mtKerta('jumissa/'+k+'/'+mtVk())}}
+// Ehdotus kääntää puhelin (js/mobile.js mbEhdota): nahty, kaansi tai pysty (K109)
+on('ehdotus',(k,m)=>mtKerta('ehdotus/'+mtId(k)+'/'+mtId(m)));
 // Napit (vain pelin omat toimintojen nimet) ja ohjaustapa, kerran avausta kohti
 try{if(typeof document!=='undefined'&&document.addEventListener){
  document.addEventListener('click',e=>{try{const t=/** @type {any} */(e.target),b=t&&t.closest&&t.closest('button');if(!b||!e.isTrusted)return;const a=b.getAttribute('data-a'),f=(/^(\w+)\(/.exec(b.getAttribute('onclick')||'')||[])[1];

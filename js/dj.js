@@ -25,7 +25,7 @@ function djMitat(){const cl=(v,a,b)=>Math.max(a,Math.min(b,v));
  if(DJ_PY){DJ_LW=Math.min(150,w/4);DJ_MBY=Math.round(h-cl(h*.1,62,86)-10);DJ_PB=DJ_MBY-5;DJ_HY=Math.round(DJ_PB-cl(h*.1,62,88)-20);DJ_TOP=h<620?112:126;DJ_STX=w*.64}
  else{DJ_LW=Math.min(170,(w-2*cl(w*.17,112,160))/4);DJ_MBY=Math.round(h-cl(h*.28,92,130));DJ_PB=h-6;DJ_HY=Math.round(h-cl(h*.2,70,100));DJ_TOP=-6}
  DJ_X0=(w-4*DJ_LW)/2;if(!DJ_PY)DJ_STX=DJ_X0+4*DJ_LW;DJ_LEN=DJ_HY-DJ_TOP;DJ_MY=DJ_TOP+DJ_LEN*.5}
-// Puhelin (K94): keikka toimii kummin päin vain, muu peli vain vaakana. Vaakana peli ehdottaa kääntämistä. Valinta muistetaan laitteella: SETTINGS.keikka '' | 'p' pysty | 'v' vaaka.
+// Puhelin (K94): keikka toimii kummin päin vain, ja vaakana peli ehdottaa kääntämistä pystyyn (muu peli suosittelee vaakaa, K109: js/mobile.js mbEhdota). Valinta muistetaan laitteella: SETTINGS.keikka '' | 'p' pysty | 'v' vaaka.
 let DJ_LUKKO=0;
 function djPuh(){try{return djMb()&&Math.min(innerWidth,innerHeight)<600}catch(e){return false}}
 function djVaaka(){try{return djPuh()&&!!MB_LAND}catch(e){return false}}
@@ -105,7 +105,7 @@ function djPc(){return typeof pcArtist==='function'}
 function djLogoHtml(px){try{if(typeof pcLogoHTML==='function'){const s=pcLogoHTML(px);return typeof s==='string'?s:''}}catch(e){}return ''}
 // Kääntöehdotus ennen settilistaa: Android kääntää kuvan napista, iPhonessa ikkuna sulkeutuu, kun puhelin on käännetty (updDJ)
 function djKaannaDlg(){const D=DJ,voi=djVoi();
- openDlg({title:LL('📱 Käännä puhelin pystyyn?','📱 Turn your phone upright?'),text:'<div class="dj-kn" aria-hidden="true"><i></i></div>'+LL('Keikka on helpoin soittaa pystyssä: kaistat ovat suoraan peukaloiden alla. Keikan jälkeen peli jatkuu taas vaakana.','A gig is easiest to play upright: the lanes are right under your thumbs. After the gig the game continues sideways again.')+(voi?'':'<br><b>'+LL('Käännä puhelin, niin settilista aukeaa.','Turn your phone and the set list opens.')+'</b>'),
+ openDlg({title:LL('📱 Käännä puhelin pystyyn?','📱 Turn your phone upright?'),text:'<div class="dj-kn" aria-hidden="true"><i></i></div>'+LL('Keikka on helpoin soittaa pystyssä: kaistat ovat suoraan peukaloiden alla. Keikan jälkeen voit taas jatkaa vaakana.','A gig is easiest to play upright: the lanes are right under your thumbs. After the gig you can continue sideways again.')+(voi?'':'<br><b>'+LL('Käännä puhelin, niin settilista aukeaa.','Turn your phone and the set list opens.')+'</b>'),
   opts:[...(voi?[{t:LL('Käännä pystyyn','Turn upright'),fn:()=>{D.kys=1;djAsento('p');djKaanna('portrait');djSetDlg()}}]:[]),
    {t:LL('Soita vaakana','Play sideways'),sub:LL('voit vaihtaa asentoa settilistasta','you can change this in the set list'),fn:()=>{D.kys=1;djAsento('v');djSetDlg()}}]});D.kd=dlg}
 function djSetDlg(){const D=DJ;D.kd=null;

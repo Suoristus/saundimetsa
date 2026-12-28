@@ -771,38 +771,39 @@ function paVeil(g,p,t,dawn,on,sx,sy){const fx=p.fx,M=p.M;
 // HUD: mittarit, efektit, kello, tehtävät, reppu (2D ja 3D)
 function paHud(g,p,sx,sy,dawn){const fx=p.fx,guest=p.mode==='guest',nx=paNext();
  // mittarit: puhelimella (kanvas skaalautuu ~380 px:iin) isompi koko ja tummempi tausta, jotta luku näkyy
- const hk=typeof MB!=='undefined'&&MB?1.45:1,bw=170*hk,bh=18*hk,bs=22*hk;
- const bar=(i,l,v,col)=>{const y=10+i*bs;g.fillStyle=hk>1?'rgba(0,0,0,.75)':'rgba(0,0,0,.6)';g.fillRect(10,y,bw,bh);g.fillStyle=col;g.fillRect(12,y+2,(bw-4)*Math.max(0,Math.min(100,v))/100,bh-4);g.font='700 '+Math.round(12*hk)+'px system-ui';g.textAlign='left';g.textBaseline='middle';g.lineWidth=3;g.strokeStyle='rgba(0,0,0,.7)';const s=paTx(l)+' '+Math.round(v);if(hk>1)g.strokeText(s,16,y+bh/2+1);g.fillStyle='#fff';g.fillText(s,16,y+bh/2+1)};
+ const [x0,x1]=mbVis(),ps=mbPan(),hk=typeof MB!=='undefined'&&MB?ps?1.001:1.45:1,bw=170*hk,bh=18*hk,bs=22*hk;
+ const bar=(i,l,v,col)=>{const y=10+i*bs;g.fillStyle=hk>1?'rgba(0,0,0,.75)':'rgba(0,0,0,.6)';g.fillRect(x0+10,y,bw,bh);g.fillStyle=col;g.fillRect(x0+12,y+2,(bw-4)*Math.max(0,Math.min(100,v))/100,bh-4);g.font='700 '+Math.round(12*hk)+'px system-ui';g.textAlign='left';g.textBaseline='middle';g.lineWidth=3;g.strokeStyle='rgba(0,0,0,.7)';const s=paTx(l)+' '+Math.round(v);if(hk>1)g.strokeText(s,x0+16,y+bh/2+1);g.fillStyle='#fff';g.fillText(s,x0+16,y+bh/2+1)};
  bar(0,LL('Fiilis','Vibe'),p.fiilis,'#3d9a2f');bar(1,LL('Sekavuus','Confusion'),p.sek,p.sek>60?'#c43050':'#7a3fb0');bar(2,LL('Kunto','Stamina'),p.sta,p.sta<30?'#c47a30':'#2f7fb0');if(!guest)bar(3,LL('Yleisö','Crowd'),p.crowd,'#d0731f');
- const fy=10+(guest?3:4)*bs+10*hk;let fxX=14;for(const k in fx)if(fx[k]>0&&PA_FXE[k]){paEmo(g,PA_FXE[k],fxX+8*hk,fy,15*hk);paT(g,Math.ceil(fx[k]),fxX+18*hk,fy+1,10*hk,'#ffd84a');fxX+=40*hk}
- const sx0=Math.round(18+bw);if(hk>1){g.fillStyle='rgba(0,0,0,.45)';if(p.hid||p.dark)g.fillRect(sx0-4,6,Math.min(300,W/2-sx0-60),22)}
- if(p.hid)paT(g,paTx(LL('piilossa väkijoukossa','hidden in the crowd')),sx0,19,11*Math.min(hk,1.2),'#7dff6a');else if(p.dark)paT(g,paTx(p.lamp?LL('pimeässä – lamppu näyttää tien','in the dark – the lamp shows the way'):LL('pimeässä – kukaan ei löydä sinua','in the dark – nobody can find you')),sx0,19,11*Math.min(hk,1.2),'#9a8fc4');
- if(p.plugs)paT(g,'🔇',sx0,19+22*Math.min(hk,1.2),12*hk);
- if(guest){const hh=23+Math.min(1.2,p.night)*6.2,H2=Math.floor(hh)%24,mm=Math.floor(hh%1*60);label(paTx(LL('Vieraana bileissä','Party guest'))+' · '+String(H2).padStart(2,'0')+':'+String(mm).padStart(2,'0'),W/2,18,14,dawn>.5?'#ffd84a':'#fff')}
- else{const s=Math.ceil(Math.abs(p.t)),tt=Math.floor(s/60)+':'+String(s%60).padStart(2,'0');label(p.t>=0?paTx(LL('Setti alkaa','Set starts'))+': '+tt:paTx(LL('MYÖHÄSSÄ','LATE'))+' '+tt,W/2,18,hk>1?22:18,p.t<10?'#ff5f7a':fx.slow>0?'#7fb8ff':'#fff');
-  if(p.nbT>0)label('😠 '+Math.ceil(p.nbT)+' s',W/2,40,12,'#ff5f7a');if(p.copT>0)label('🚓 '+Math.ceil(p.copT)+' s',p.nbT>0?W/2+80:W/2,40,12,'#ff5f7a')}
- if(!guest&&p.gig&&p.gig.loc)paT(g,'📍 '+paTx(String(p.gig.loc)),W/2,76,12,'#9fe8ff','center');
- paArcHud(g,p);
- if(p.kpT>0)label('☕ '+paTx(LL('aika kiitää','time flies'))+' '+Math.ceil(p.kpT)+' s',W/2,guest?36:58,12,'#ffb347');
- const tkf=hk>1?1.3:1,tl0=p.tasks.filter(k=>!k.done),tl=hk>1?tl0.sort((a,b)=>(b===nx)-(a===nx)).slice(0,5):tl0.slice(0,9); // puhelimella vain tärkein viisi, isommalla fontilla
- if(hk>1&&tl.length){g.fillStyle='rgba(0,0,0,.4)';g.fillRect(W-330,4,326,tl.length*16*tkf+8)}
- let ty=14*tkf;for(const k of tl){paT(g,paTx(k.t)+(k.opt?' ◇':' ▢'),W-10,ty,11.5*tkf,k===nx?'#ffb347':k.opt?'#9fd8ff':'#ddd','right');ty+=16*tkf}
+ const fy=10+(guest?3:4)*bs+10*hk;let fxX=x0+14;for(const k in fx)if(fx[k]>0&&PA_FXE[k]){paEmo(g,PA_FXE[k],fxX+8*hk,fy,15*hk);paT(g,Math.ceil(fx[k]),fxX+18*hk,fy+1,10*hk,'#ffd84a');fxX+=40*hk}
+ const sx0=ps?x0+12:Math.round(18+bw),py=ps?fy+22:19,kx=ps?(x0+16+bw+x1)/2:W/2;if(hk>1&&!ps){g.fillStyle='rgba(0,0,0,.45)';if(p.hid||p.dark)g.fillRect(sx0-4,6,Math.min(300,W/2-sx0-60),22)}
+ if(p.hid)paT(g,paTx(LL('piilossa väkijoukossa','hidden in the crowd')),sx0,py,11*Math.min(hk,1.2),'#7dff6a');else if(p.dark)paT(g,paTx(p.lamp?LL('pimeässä – lamppu näyttää tien','in the dark – the lamp shows the way'):LL('pimeässä – kukaan ei löydä sinua','in the dark – nobody can find you')),sx0,py,11*Math.min(hk,1.2),'#9a8fc4');
+ if(p.plugs)paT(g,'🔇',sx0,py+22*Math.min(hk,1.2),12*hk);
+ if(guest){const hh=23+Math.min(1.2,p.night)*6.2,H2=Math.floor(hh)%24,mm=Math.floor(hh%1*60);label(paTx(LL('Vieraana bileissä','Party guest'))+' · '+String(H2).padStart(2,'0')+':'+String(mm).padStart(2,'0'),kx,18,14,dawn>.5?'#ffd84a':'#fff')}
+ else{const s=Math.ceil(Math.abs(p.t)),tt=Math.floor(s/60)+':'+String(s%60).padStart(2,'0');label(p.t>=0?paTx(LL('Setti alkaa','Set starts'))+': '+tt:paTx(LL('MYÖHÄSSÄ','LATE'))+' '+tt,kx,18,hk>1&&!ps?22:18,p.t<10?'#ff5f7a':fx.slow>0?'#7fb8ff':'#fff');
+  if(p.nbT>0)label('😠 '+Math.ceil(p.nbT)+' s',ps?kx-40:W/2,40,12,'#ff5f7a');if(p.copT>0)label('🚓 '+Math.ceil(p.copT)+' s',p.nbT>0?kx+(ps?40:80):kx,40,12,'#ff5f7a')}
+ if(!guest&&p.gig&&p.gig.loc)paT(g,'📍 '+paTx(String(p.gig.loc)),kx,76,12,'#9fe8ff','center');
+ paArcHud(g,p,kx);
+ if(p.kpT>0)label('☕ '+paTx(LL('aika kiitää','time flies'))+' '+Math.ceil(p.kpT)+' s',kx,guest?36:58,12,'#ffb347');
+ const tkf=hk>1&&!ps?1.3:1,tl0=p.tasks.filter(k=>!k.done),tl=hk>1?tl0.sort((a,b)=>(b===nx)-(a===nx)).slice(0,5):tl0.slice(0,9); // puhelimella vain tärkein viisi, isommalla fontilla
+ if(hk>1&&tl.length){g.fillStyle='rgba(0,0,0,.4)';if(ps)g.fillRect(x1-236,104,232,tl.length*16+8);else g.fillRect(W-330,4,326,tl.length*16*tkf+8)}
+ let ty=ps?116:14*tkf;for(const k of tl){paT(g,paTx(k.t)+(k.opt?' ◇':' ▢'),(ps?x1:W)-10,ty,11.5*tkf,k===nx?'#ffb347':k.opt?'#9fd8ff':'#ddd','right');ty+=16*tkf}
  const bg=paBag(),mb=bg.mb;
  p.inv.forEach((it,i)=>{const r=bg.slot(i),x=r.x,y=r.y;g.fillStyle=mb&&p.armed===i&&p.armT>0?'rgba(70,110,40,.85)':'rgba(0,0,0,.6)';g.fillRect(x,y,r.w,r.h);if((it.id==='tulpat'&&p.plugs)||(it.id==='lamppu'&&p.lamp)){g.strokeStyle='#7dff6a';g.lineWidth=2;g.strokeRect(x+1,y+1,r.w-2,r.h-2)}
   if(mb){const big=r.w>80;paEmo(g,it.e,x+r.w/2,y+r.h/2+2,r.w*.55);paT(g,i+1,x+4,y+(big?14:9),big?20:12,'#ffd84a');if(it.id==='vesi'||it.id==='kp')paT(g,'×'+it.q,x+r.w-4,y+r.h-(big?14:9),big?20:12,'#fff','right')}
   else{paEmo(g,it.e,x+17,y+19,18);paT(g,i+1,x+3,y+7,10,'#ffd84a');if(it.id==='vesi'||it.id==='kp')paT(g,'×'+it.q,x+31,y+28,10,'#fff','right')}});
  if(mb)for(let i=p.inv.length;i<6;i++){const r=bg.slot(i);g.strokeStyle='rgba(255,255,255,.18)';g.lineWidth=1;g.strokeRect(r.x+.5,r.y+.5,r.w-1,r.h-1)}
  {const b=bg.run;g.fillStyle=p.run||KEYS.Shift?'rgba(60,140,60,.8)':'rgba(0,0,0,.6)';g.fillRect(b.x,b.y,b.w,b.h);
-  if(mb&&b.h>80){paT(g,'⇧',b.x+b.w/2,b.y+b.h/2-14,34,'#fff','center');paT(g,paTx(LL('juoksu','run')),b.x+b.w/2,b.y+b.h/2+24,19,'#fff','center')}else if(mb)paT(g,'⇧ '+paTx(LL('juoksu','run')),b.x+b.w/2,b.y+b.h/2,15,'#fff','center');else{paT(g,'⇧',b.x+25,H-33,13,'#fff','center');paT(g,paTx(LL('juoksu','run')),b.x+25,H-18,10,'#ddd','center')}
+  if(mb&&b.h>80){paT(g,'⇧',b.x+b.w/2,b.y+b.h/2-14,34,'#fff','center');paT(g,paTx(LL('juoksu','run')),b.x+b.w/2,b.y+b.h/2+24,19,'#fff','center')}else if(ps){paT(g,'⇧',b.x+b.w/2,b.y+15,17,'#fff','center');paT(g,paTx(LL('juoksu','run')),b.x+b.w/2,b.y+b.h-11,10.5,'#fff','center')}else if(mb)paT(g,'⇧ '+paTx(LL('juoksu','run')),b.x+b.w/2,b.y+b.h/2,15,'#fff','center');else{paT(g,'⇧',b.x+25,H-33,13,'#fff','center');paT(g,paTx(LL('juoksu','run')),b.x+25,H-18,10,'#ddd','center')}
   const c=bg.no;g.fillStyle=p.nocd>0?'rgba(60,20,20,.6)':'rgba(0,0,0,.6)';g.fillRect(c.x,c.y,c.w,c.h);
-  if(mb&&c.h>80){paT(g,'✋',c.x+c.w/2,c.y+c.h/2-14,34,'#fff','center');paT(g,paTx(LL('ei nyt','not now')),c.x+c.w/2,c.y+c.h/2+24,19,'#fff','center')}else if(mb)paT(g,'✋ '+paTx(LL('ei nyt','not now')),c.x+c.w/2,c.y+c.h/2,15,'#fff','center');else{paT(g,'Q ✋',c.x+25,H-33,12,'#fff','center');paT(g,paTx(LL('ei nyt','not now')),c.x+25,H-18,10,'#ddd','center')}}
+  if(mb&&c.h>80){paT(g,'✋',c.x+c.w/2,c.y+c.h/2-14,34,'#fff','center');paT(g,paTx(LL('ei nyt','not now')),c.x+c.w/2,c.y+c.h/2+24,19,'#fff','center')}else if(ps){paT(g,'✋',c.x+c.w/2,c.y+15,17,'#fff','center');paT(g,paTx(LL('ei nyt','not now')),c.x+c.w/2,c.y+c.h-11,10.5,'#fff','center')}else if(mb)paT(g,'✋ '+paTx(LL('ei nyt','not now')),c.x+c.w/2,c.y+c.h/2,15,'#fff','center');else{paT(g,'Q ✋',c.x+25,H-33,12,'#fff','center');paT(g,paTx(LL('ei nyt','not now')),c.x+25,H-18,10,'#ddd','center')}}
  // kosketus: napautetun esineen nimi ja vaikutus
- if(mb&&p.armT>0&&p.inv[p.armed]){const it=p.inv[p.armed],r=bg.slot(p.armed);label(paTx(it.n+': '+(PA_INVH[it.id]||'')),W/2,r.y-58,12,'#ffd84a');label(paTx(LL('napauta uudelleen: käytä','tap again: use')),W/2,r.y-42,11,'#fff')}
- const pr=!dlg&&partyPrompt();if(pr)label((pr.k?(mb?'👆 ':'[E] '):'')+paTx(pr.t),Math.max(90,Math.min(W-90,sx)),Math.min(mb?bg.top-84:H-60,sy+18),mb?17:14,pr.k?'#7dff6a':'#ff5f7a');
- if(p.toastT>0)label(paTx(p.toast),W/2,(mb?bg.top-20:H-66),mb?16:14,'#7dff6a')}
+ if(mb&&p.armT>0&&p.inv[p.armed]){const it=p.inv[p.armed],r=bg.slot(p.armed);label(paTx(it.n+': '+(PA_INVH[it.id]||'')),(x0+x1)/2,r.y-58,12,'#ffd84a');label(paTx(LL('napauta uudelleen: käytä','tap again: use')),(x0+x1)/2,r.y-42,11,'#fff')}
+ const pr=!dlg&&partyPrompt();if(pr)label((pr.k?(mb?'👆 ':'[E] '):'')+paTx(pr.t),Math.max(x0+90,Math.min(x1-90,sx)),Math.min(mb?bg.top-84:H-60,sy+18),mb?17:14,pr.k?'#7dff6a':'#ff5f7a');
+ if(p.toastT>0)label(paTx(p.toast),(x0+x1)/2,(mb?bg.top-20:H-66),mb?16:14,'#7dff6a')}
 // Reppu ja napit: pöydällä alhaalla vasemmalla pienenä, mobiilissa isompana alareunan keskellä (ei joystickin / E-napin päällä)
 function paBag(){const mb=typeof MB!=='undefined'&&!!MB;
  if(!mb){const bx=10+6*38+6;return{mb:0,top:H-44,slot:i=>({x:10+i*38,y:H-44,w:34,h:34}),run:{x:bx,y:H-44,w:50,h:34},no:{x:bx+54,y:H-44,w:50,h:34}}}
+ if(mbPan()){const [a,b]=mbVis(),gap=2,sz=Math.floor((b-a-4-7*gap)/8),y=H-sz-4,sl=i=>({x:a+2+i*(sz+gap),y,w:sz,h:sz});return{mb:1,top:y,slot:sl,run:sl(6),no:sl(7)}} // K109: iso kuva pystyssä
  if(typeof MB_LAND!=='undefined'&&!MB_LAND){ // pystytasossa (≈360 px leveä ruutu): yksi rivi, 6 reppupaikkaa + juoksu + ”ei nyt”, jokainen ≥ 44 px ruudulla
   const sz=98,gap=2,x0=Math.max(0,Math.round((W-(8*sz+7*gap))/2)),y=H-sz-4,sl=i=>({x:x0+i*(sz+gap),y,w:sz,h:sz});
   return{mb:1,top:y,slot:sl,run:sl(6),no:sl(7)}}
@@ -861,8 +862,8 @@ function paK12Tick(p,dt){if(!p.M)return;const i=paArcIdx(p);if(i===p.arc)return;
  else{p.wave=Math.max(p.wave||0,i);const tp=p.tixP==='low'?3:p.tixP==='high'?-1:p.tix?1:0,gain=4+tp;p.crowd=cl(p.crowd+gain);
   if(i===1)toast(LL('🚪 Väkeä alkaa virrata sisään. Yleisö +'+gain+'.','🚪 People start streaming in. Crowd +'+gain+'.'));
   else if(i===2){const fan=paPcOn()&&p.crowd>=55&&(+S.fans||0)>=100;toast(fan?LL('🗣️ Yleisö huutaa nimeäsi: ”'+paArt()+'! '+paArt()+'!” Yleisö +'+gain+'.','🗣️ The crowd chants your name: “'+paArt()+'! '+paArt()+'!” Crowd +'+gain+'.'):LL('🎧 Lattia täyttyy – kohta sinun vuorosi! Yleisö +'+gain+'.','🎧 The floor fills – your turn soon! Crowd +'+gain+'.'));if(fan)p.fiilis=cl(p.fiilis+2)}}}
-function paArcHud(g,p){const tb=p.mode==='guest'?PA_ARC_G:PA_ARC_H;if(!(p.arc>=0)||!tb[p.arc])return;const q=tb[p.arc],y=p.mode==='guest'?(p.kpT>0?54:36):94;
- paT(g,paTx(q[2]+' '+q[1])+'  '+tb.map((x,i)=>i<=p.arc?'●':'○').join(' '),W/2,y,11,'#cfc8ee','center')}
+function paArcHud(g,p,kx=W/2){const tb=p.mode==='guest'?PA_ARC_G:PA_ARC_H;if(!(p.arc>=0)||!tb[p.arc])return;const q=tb[p.arc],y=p.mode==='guest'?(p.kpT>0?54:36):94;
+ paT(g,paTx(q[2]+' '+q[1])+'  '+tb.map((x,i)=>i<=p.arc?'●':'○').join(' '),kx,y,11,'#cfc8ee','center')}
 // Emoji-varalla: jos järjestelmän fontti ei piirrä emojia (laatikko tai tyhjä), piirretään yksinkertainen symboli
 const PA_EMO_OK={},PA_EMO_FB={'✨':'✦','🏮':'☗','💾':'▣','🎧':'∩','🐕':'♞','🔌':'~','❓':'?','💧':'●','🥞':'≡','🎟️':'#','⚙️':'✱','🟢':'●','🧘':'♀','📱':'▯','🪩':'◍','🧊':'□','🚰':'≈','🛏️':'▭','⚡':'ϟ','🪴':'♣','🛋️':'▬','🌭':'⌐','🍲':'◡','♪':'♪'};
 function paEmoOk(e){let r=PA_EMO_OK[e];if(r!==undefined)return r;r=true;
