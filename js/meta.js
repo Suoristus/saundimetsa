@@ -374,17 +374,17 @@ function meSanitize(d){
  d.log=d.log.filter(l=>Array.isArray(l)).slice(0,40);
  return d}
 function meParse(txt){txt=String(txt||'').trim();if(!txt)return null;
- try{return meSanitize(JSON.parse(txt[0]==='{'?txt:meB64d(txt.replace(/^SM1\./,''))))}catch(e){return null}}
+ try{return meSanitize(igPura(JSON.parse(txt[0]==='{'?txt:meB64d(txt.replace(/^SM1\./,'')))))}catch(e){return null}}
 const meBusy=()=>!!P;
 function meBackup(){const c=meLS.get(KEY);if(c&&meJ(c))meLS.set(ME_BAK,JSON.stringify({t:Date.now(),d:c}))}
 // meReload: lataa KEY-avaimen sisällön peliin ja palauttaa pelaajan kartalle (vain pelaajan napinpainalluksesta)
-function meReload(){
+function meReload(d){
  try{if(typeof stop==='function')stop()}catch(e){}
- loadGame();try{if(typeof newStudio==='function')ST=newStudio()}catch(e){}
+ loadGame(d);try{if(typeof newStudio==='function')ST=newStudio()}catch(e){}
  dlg=null;renderDlg();renderHud();setScreen('world')}
 function meImport(txt){
  if(meBusy())return false;const d=meParse(txt);if(!d)return false;
- meBackup();if(!meLS.set(KEY,JSON.stringify(d)))return false;meReload();return true}
+ meBackup();if(!meLS.set(KEY,JSON.stringify(d)))return false;emit('ura');meReload();return true}
 // K86: tallennus linkistä (osoitteen loppu #tuo=SM1.…). Ladataan vain pelaajan vahvistuksella, nykyisestä jää varmuuskopio.
 // meLink: linkin teksti odottaa vahvistusta (null = ei linkkiä, '' = rikkinäinen linkki)
 let meLink=null;
@@ -396,7 +396,7 @@ function meSlotInfo(n){const o=meJ(meLS.get(typeof n==='number'?ME_SLOT(n):n));i
 function meSlotSave(n){if(!S)return false;return meLS.set(ME_SLOT(n),JSON.stringify({t:Date.now(),d:JSON.stringify(S)}))}
 function meSlotLoad(n){
  if(meBusy())return false;const o=meJ(meLS.get(typeof n==='number'?ME_SLOT(n):n)),d=o&&meParse(o.d);if(!d)return false;
- if(n!==ME_BAK)meBackup();if(!meLS.set(KEY,JSON.stringify(d)))return false;meReload();return true}
+ meBackup();if(!meLS.set(KEY,JSON.stringify(d)))return false;emit('ura');meReload();return true} // varmuuskopion palautus vaihtaa pelit keskenään (K118)
 function meSlotDel(n){meLS.del(ME_SLOT(n))}
 function meHasSave(){const d=meJ(meLS.get(KEY));return d&&d.week?d:null}
 function meDoNew(){
@@ -476,9 +476,9 @@ const meLangFirst=()=>{try{return localStorage.getItem('sm_lang')==null}catch(e)
 const meLangName=()=>LL('suomi','English');
 const meLangBtn=(first)=>first&&meLangFirst()?meBtn('lang','🌐 Language / Kieli',EN?'Switch to suomi':'Switch to English · Vaihda englanniksi',{cls:'main'}):meBtn('lang',LL('🌐 Kieli: suomi','🌐 Language: English'),LL('Switch to English · Vaihda englanniksi','Vaihda suomeksi · Switch to Finnish'));
 // Valikkonappien kuvakkeet (K11): vain päävalikon/taukovalikon toiminnoille
-const ME_ICO={palaute:'💬',devlog:'📰',journal:'📓',create:'🎨',continue:'▶',new:'🌱',saves:'📂',settings:'⚙️',ach:'🏆',stats:'📊',diary:'📖',credits:'❓',authors:'✨',title:'🏠',save:'💾',full:'⛶'};
+const ME_ICO={palaute:'💬',devlog:'📰',journal:'📓',create:'🎨',continue:'▶',new:'🌱',saves:'📂',igLogin:'👤',igTili:'☁️',tulossa:'🎁',settings:'⚙️',ach:'🏆',stats:'📊',diary:'📖',credits:'❓',authors:'✨',title:'🏠',save:'💾',full:'⛶'};
 // K14: game-icons-ikonit valikkoihin (asIcon, currentColor); ennen latausta / ilman ikonitiedostoa emoji-vara (ME_ICO). Näkymät piirretään uudelleen kun ikonit latautuvat (on('assets')).
-const ME_ICN={journal:'notebook',create:'microphone',continue:'campfire',new:'mushroom',saves:'save',settings:'settings-knobs',ach:'trophy',stats:'sound-waves',diary:'open-book',credits:'compass',authors:'rune-stone',title:'house',save:'save',full:'expand'};
+const ME_ICN={journal:'notebook',create:'microphone',continue:'campfire',new:'mushroom',saves:'save',igLogin:'globe',igTili:'globe',tulossa:'treasure-map',settings:'settings-knobs',ach:'trophy',stats:'sound-waves',diary:'open-book',credits:'compass',authors:'rune-stone',title:'house',save:'save',full:'expand'};
 const meIco=a=>{let s='';try{s=ME_ICN[a]?asIcon(ME_ICN[a],22):''}catch(e){}return s||ME_ICO[a]||''};
 // K93: koko näyttö heti alkuvalikossa. Vain puhelimella ja selaimessa: kotinäytöltä avattu peli on jo koko näytössä (mbFull puuttuu, js/mobile.js).
 const meFull=()=>{const w=/** @type {any} */(window);return typeof MB!=='undefined'&&MB&&typeof w.mbFull==='function'?w:null};
@@ -501,14 +501,14 @@ const ME_VIEWS={
   const logo=pxUrl(10).replace('.png','_alpha.png');
   return '<div class="me-logo"><div class="me-title" role="heading" aria-level="1"><img src="'+logo+'" alt="Saundimetsä"></div><div class="me-sub">'/*nimi*/+LL('Suomisaundiartistin ura läppäristä päälavalle','A suomisaundi artist\'s career, from laptop to main stage')+'</div>'+(pcHas()?'<div class="me-pcl">'+pcLogoHTML(60)+'</div>':'')+'</div>'+
    (gate?'<div class="me-menu px-start">'+meBtn('start',LL('▶ Paina aloittaaksesi','▶ Press to start'),LL('Musiikki päälle ja valikkoon','Music on and into the menu'),{cls:'main'})+'</div>':
-   '<div class="me-menu'+(meFull()?' me-pari':'')+'">'+meBtn('continue',started?LL('Jatka','Continue'):LL('Aloita ura','Start career'),started&&S?who+LL('Viikko '+S.week+' · '+meFi(S.fans)+' fania · '+(S.tracks||[]).length+' biisiä','Week '+S.week+' · '+meFi(S.fans)+' fans · '+(S.tracks||[]).length+' tracks'):LL('Luo hahmosi, sitten läppäri, kuulokkeet ja unelma','Create your character, then a laptop, headphones and a dream'),{cls:'main'})+meFullBtn()+
+   '<div class="me-menu'+(meFull()?' me-pari':'')+'">'+meBtn('continue',started?LL('Jatka','Continue'):LL('Aloita ura','Start career'),started&&S?who+LL('Viikko '+S.week+' · '+meFi(S.fans)+' fania · '+(S.tracks||[]).length+' biisiä','Week '+S.week+' · '+meFi(S.fans)+' fans · '+(S.tracks||[]).length+' tracks'):LL('Luo hahmosi, sitten läppäri, kuulokkeet ja unelma','Create your character, then a laptop, headphones and a dream'),{cls:'main'})+meFullBtn()+igBtn()+
    meBtn('new',LL('Uusi peli','New game'),meBusy()?LL('Ei kesken bileiden','Not in the middle of a party'):started?LL('Nykyisestä otetaan varmuuskopio','Your current game is backed up first'):'',{dis:meBusy()||!started})+
    (pcHas()||meStarted()?meBtn('create',LL('Oma hahmo ja logo','My character and logo'),pcHas()?esc(pcArtist()):LL('Luo artistinimi, ulkonäkö ja logo','Create a stage name, look and logo')):'')+
-   meBtn('saves',LL('Tallennukset','Saves'),LL('Paikat, vienti ja tuonti','Slots, export and import'))+meBtn('settings',LL('Asetukset','Settings'))+meBtn('ach',LL('Saavutukset','Achievements'),meAchCount()+' / '+ME_ACH.length)+meBtn('stats',LL('Tilastot','Statistics'))+(started?meJBtn():'')+meBtn('diary',LL('Uramuistikirja','Career diary'),LL('Tärkeimmät hetket aikajanalla','Key moments on a timeline'))+meBtn('palaute',LL('Anna palautetta','Send feedback'),LL('Bugi, idea tai tarinahuomio','A bug, an idea or a story note'))+meBtn('devlog',LL('Devlog','Devlog'),LL('Kehityspäiväkirja: mitä peliin on tulossa','Development diary: what is coming to the game'))+meBtn('credits',LL('Ohje','Help'),LL('Ohjaimet ja pelin perusteet','Controls and the basics'))+meBtn('authors',LL('Tekijät ja assetit','Credits and assets'),LL('Kiitokset, lisenssit ja musiikki','Thanks, licences and music'))+meLangBtn(true)+'</div>'+
+   meBtn('saves',LL('Tallennukset','Saves'),LL('Paikat, vienti ja tuonti','Slots, export and import'))+meBtn('settings',LL('Asetukset','Settings'))+meBtn('ach',LL('Saavutukset','Achievements'),meAchCount()+' / '+ME_ACH.length)+meBtn('stats',LL('Tilastot','Statistics'))+(started?meJBtn():'')+meBtn('diary',LL('Uramuistikirja','Career diary'),LL('Tärkeimmät hetket aikajanalla','Key moments on a timeline'))+meBtn('palaute',LL('Anna palautetta','Send feedback'),LL('Bugi, idea tai tarinahuomio','A bug, an idea or a story note'))+meBtn('tulossa',LL('Tulossa','Coming up'),LL('Uusia tarinoita ja paikkoja','New stories and places'))+meBtn('devlog',LL('Devlog','Devlog'),LL('Kehityspäiväkirja: mitä peliin on tulossa','Development diary: what is coming to the game'))+meBtn('credits',LL('Ohje','Help'),LL('Ohjaimet ja pelin perusteet','Controls and the basics'))+meBtn('authors',LL('Tekijät ja assetit','Credits and assets'),LL('Kiitokset, lisenssit ja musiikki','Thanks, licences and music'))+meLangBtn(true)+'</div>'+
    '<div class="me-vers">'+(started&&S?who+LL('Viikko '+S.week+' · '+meAchCount()+' / '+ME_ACH.length+' saavutusta','Week '+S.week+' · '+meAchCount()+' / '+ME_ACH.length+' achievements'):LL('Suomisaundia metsän syvyydestä','Finnish suomisaundi from deep in the forest'))+' · '+LL('versio ','version ')+PF_NIMI+'</div>')},
  pause(){return'<h2 class="me-h">'+(asIcon('pause-button',24)||'⏸')+' '+LL('Tauko','Paused')+'</h2><div class="me-menu">'+meBtn('continue',LL('Jatka peliä','Resume game'),meK('Esc',null),{cls:'main'})+meBtn('create',LL('Oma hahmo ja logo','My character and logo'),pcHas()?esc(pcArtist()):null)+meBtn('settings',LL('Asetukset','Settings'))+meBtn('ach',LL('Saavutukset','Achievements'),meAchCount()+' / '+ME_ACH.length)+
    meJBtn()+meBtn('stats',LL('Tilastot','Statistics'))+meBtn('save',LL('Tallenna nyt','Save now'),LL('Peli tallentuu myös itsestään joka viikko','The game also saves itself every week'))+meBtn('saves',LL('Tallennukset','Saves'),LL('Paikat, vienti ja tuonti','Slots, export and import'))+meBtn('palaute',LL('Anna palautetta','Send feedback'),LL('Bugi, idea tai tarinahuomio','A bug, an idea or a story note'))+meBtn('credits',LL('Ohje','Help'))+meBtn('authors',LL('Tekijät ja assetit','Credits and assets'))+meLangBtn(false)+meBtn('title',LL('Päävalikkoon','Main menu'))+'</div>'},
- confirmNew(){return'<h2>'+LL('Aloitetaanko alusta?','Start over?')+'</h2><p>'+LL('Nykyinen ura (viikko '+(S?S.week:1)+', '+meFi(S&&S.fans)+' fania) korvataan uudella. Siitä jää varmuuskopio, jonka voi palauttaa Tallennukset-sivulta. Saavutusten kunniagalleria säilyy.','Your current career (week '+(S?S.week:1)+', '+meFi(S&&S.fans)+' fans) will be replaced with a new one. A backup is kept and can be restored from the Saves page. The achievement hall of fame stays.')+'</p><div class="me-menu">'+
+ confirmNew(){return'<h2>'+LL('Aloitetaanko alusta?','Start over?')+'</h2><p>'+LL('Nykyinen ura (viikko '+(S?S.week:1)+', '+meFi(S&&S.fans)+' fania) korvataan uudella. Siitä jää varmuuskopio, jonka voi palauttaa Tallennukset-sivulta. Saavutusten kunniagalleria säilyy.','Your current career (week '+(S?S.week:1)+', '+meFi(S&&S.fans)+' fans) will be replaced with a new one. A backup is kept and can be restored from the Saves page. The achievement hall of fame stays.')+(igPel?' '+igVihje():'')+'</p><div class="me-menu">'+
    meBtn('newYes',LL('Kyllä, uusi ura','Yes, new career'),null,{cls:'main'})+meBtn('back',LL('Ei sittenkään','Never mind'))+'</div>'},
  // Jokainen asetus on yksi iso nappi, joka vaihtaa arvoa kierrossa (numeronäppäimet 1–5 toimivat, ja nappi on ≥44 px)
  settings(){const s=SETTINGS,si=n=>{let i='';try{i=asIcon(n[0],20)}catch(e){}return'<span class="me-si" aria-hidden="true">'+(i||n[1])+'</span>'},
@@ -573,7 +573,7 @@ const ME_VIEWS={
    h+='<div class="me-slot"><div><b>'+LL('Paikka ','Slot ')+n+'</b><small>'+(i?LL('Viikko '+i.week+' · '+meFi(i.fans)+' fania · '+i.tracks+' biisiä','Week '+i.week+' · '+meFi(i.fans)+' fans · '+i.tracks+' tracks')+(i.won?' · 👑':'')+' · '+meDate(i.t):LL('Tyhjä','Empty'))+'</small></div>'+
     meBtn('slotSave',LL('Tallenna','Save'),null,{v:n})+meBtn('slotLoad',LL('Lataa','Load'),null,{v:n,dis:!i||busy})+meBtn('slotDel',arm?'✕?':'✕',null,{v:n,dis:!i,cls:arm?'me-arm':''})+'</div>'}
   h+='<div class="me-slot"><div><b>'+LL('Varmuuskopio','Backup')+'</b><small>'+(bak?LL('Viikko '+bak.week+' · '+meFi(bak.fans)+' fania · '+meDate(bak.t),'Week '+bak.week+' · '+meFi(bak.fans)+' fans · '+meDate(bak.t)):LL('Syntyy, kun aloitat uuden pelin tai lataat toisen tallennuksen','Created when you start a new game or load another save'))+'</small></div>'+meBtn('bakLoad',LL('Palauta','Restore'),null,{dis:!bak||busy})+'</div>'+
-   '<h3>'+LL('Vienti ja tuonti tekstinä','Export and import as text')+'</h3><textarea id="me-io" rows="4" spellcheck="false" placeholder="'+LL('Paina Vie ja kopioi, niin tallennus ilmestyy tähän tekstinä – tai liitä aiemmin viety teksti ja paina Tuo tekstistä.','Press Export and copy and your save appears here as text – or paste previously exported text and press Import from text.')+'"></textarea>'+
+   igTied(busy)+'<h3>'+LL('Vienti ja tuonti tekstinä','Export and import as text')+'</h3><textarea id="me-io" rows="4" spellcheck="false" placeholder="'+LL('Paina Vie ja kopioi, niin tallennus ilmestyy tähän tekstinä – tai liitä aiemmin viety teksti ja paina Tuo tekstistä.','Press Export and copy and your save appears here as text – or paste previously exported text and press Import from text.')+'"></textarea>'+
    '<div class="me-row">'+meBtn('export',LL('Vie ja kopioi','Export and copy'))+meBtn('import',LL('Tuo tekstistä','Import from text'),null,{dis:busy})+meBtn('exportLink',LL('🔗 Kopioi linkkinä','🔗 Copy as a link'))+'</div>';
   return h+meBackBtn()},
  credits(){return'<h2 class="me-h">'+(asIcon('compass',24)||'❓')+' '+LL('Ohje','Help')+'</h2><div class="me-help"><p>'+LL('<b>Tavoite:</b> tee biisejä, kerää faneja ja keikkaile, kunnes seisot Suuren Metsäfestivaalin päälavalla.','<b>Goal:</b> make tracks, gather fans and play gigs until you stand on the main stage of the Great Forest Festival.')+'</p>'+
@@ -907,7 +907,7 @@ function meAct(a,v){
   case'crBack':crLeave(false);break;
   case'crSkip':crLeave(true);break;
   case'start':try{const lt=/** @type {any} */(window).LATAUS;if(MB&&lt&&!(window.matchMedia&&matchMedia('(display-mode: fullscreen),(display-mode: standalone)').matches))lt.lukko('vapaa')}catch(e){} // Android: koko näyttö heti ensimmäisestä napautuksesta (K91), asento saa olla kumpi vain (K109)
-   meMusGate=false;meWake();meMusSync(true);meShow('title');break;
+   meMusGate=false;meWake();meMusSync(true);meShow('title');igTick(Date.now());break;
   case'new':if(meHasSave()||(S&&S.week>1))meShow('confirmNew');else meAct('newYes');break;
   case'newYes':meWake();if(meDoNew()){crOpen('new')}else{meMsg=LL('Ei onnistu kesken bileiden.','Not possible in the middle of a party.');meShow(meRoot)}break;
   case'lang':setLang(EN?'fi':'en');break;
@@ -956,7 +956,7 @@ function meAct(a,v){
   case'pauseBtn':meWake();mePause();break;
   case'palaute':meWake();meShow('palaute');break;
   case'devlog':meDevlog();break;
-  default:try{if(typeof pfAct==='function')pfAct(a,v)}catch(e){console.error('pfAct',e)}}}
+  default:if(igAct(a))break;try{if(typeof pfAct==='function')pfAct(a,v)}catch(e){console.error('pfAct',e)}}}
 function meDrawGraph(){try{
  const c=$('me-graph'),g=c&&c.getContext&&c.getContext('2d');if(!g||!S||!S.me)return;
  const h=S.me.hist,w=560,hh=150,L=44,B=20,T=10,max=Math.max(10,...h),n=h.length,cs=getComputedStyle(document.body),

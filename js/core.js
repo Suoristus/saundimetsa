@@ -142,7 +142,7 @@ if(typeof location!=='undefined'&&location.protocol==='file:'){
  PX_FILES.forEach((url,n)=>{if(!url||n===10)return;const i=new Image();AS.img['px'+n]=i;
   i.onload=i.onerror=()=>{if(--left===0)emit('assets','img')};i.src=url})}
 try{addEventListener('pointerdown',()=>{try{asDecode()}catch(e){}},{capture:true,passive:true,once:true})}catch(e){}
-function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}emit('save')}
 // Vanhat/rikkinäiset tallennukset: perusluvut, taulukot ja oliot palautetaan järkeviksi ennen moduulien 'load'-käsittelijöitä
 function fixSave(d){d.cal=Math.max(0,Math.min(47,Math.floor(+d.cal)||0)); // vanha tallennus: vuosi alkoi keväästä
  const f=fresh(),num=(v,def,lo,hi)=>{v=v==null||v===''||typeof v==='boolean'?NaN:+v;return isFinite(v)?Math.max(lo,Math.min(hi,v)):def};
@@ -151,7 +151,8 @@ function fixSave(d){d.cal=Math.max(0,Math.min(47,Math.floor(+d.cal)||0)); // van
  if(!Array.isArray(d.tracks))d.tracks=[];d.tracks=d.tracks.filter(t=>t&&typeof t==='object');
  if(!Array.isArray(d.log))d.log=f.log;if(!d.gear||typeof d.gear!=='object')d.gear=f.gear;
  for(const k in f.gear)d.gear[k]=num(d.gear[k],0,0,9);return d}
-function loadGame(){S=fresh();try{const d=JSON.parse(localStorage.getItem(KEY));if(d&&typeof d==='object'&&d.week)S=fixSave(d)}catch(e){}emit('load',S)}
+// d0 = tila suoraan (pilvitallennus, kun selain estää oman tallennuksen; K118)
+function loadGame(d0){S=fresh();try{const d=d0||JSON.parse(localStorage.getItem(KEY));if(d&&typeof d==='object'&&d.week)S=fixSave(d)}catch(e){}emit('load',S)}
 function newGame(){S=fresh();emit('load',S);save();renderHud();emit('newGame',S)}
 // ---------- Kaupungit kiinni (K92) ----------
 // Stadi, Porvoo, Tampere, Oulu, Tallinna ja temppeli tulevat omissa päivityksissään. Versiossa 0.5 kaupungeista on auki vain Astra, ja sinne lähtee bussi Käkiahon asemalta.

@@ -197,7 +197,8 @@ function jkImportOk(r){
   opts:[{t:LL('▶ Kuuntele','▶ Listen'),fn:()=>{try{play(ST)}catch(e){}}},{t:LL('Sulje','Close')}]})}
 
 // ---------- WAV-vienti ----------
-const jkFramed=()=>{try{return window.top!==window.self}catch(e){return true}};
+// K118: upotettu peli saa ladata tiedostoja. Vain lukittu kehys (sandbox ilman omaa osoitetta) estää sen.
+const jkFramed=()=>{try{return window.origin==='null'}catch(e){return true}};
 function jkWavWhy(){ // '' = voi viedä; muuten syy tekstinä
  if(jkFramed())return LL('💾 WAV-vienti toimii verkkoversiossa (ei tässä upotetussa ikkunassa).','💾 WAV export works in the web version (not in this embedded window).');
  if(typeof OfflineAudioContext==='undefined'&&typeof webkitOfflineAudioContext==='undefined')return LL('💾 Tämä selain ei tue WAV-vientiä.','💾 This browser does not support WAV export.');
