@@ -101,6 +101,8 @@ function opTrip(){if(!S||SETTINGS.nuoli===false||dlg)return null;const h=iaKohde
 
 // ---------- Lista ----------
 let opOn=false,opI=0,opEl=null,opDotV='',opP=false; // opP: listaan on koskettu avaamisen jälkeen (puhelimen nappi avaa jo painalluksesta, eikä sen klikkaus saa sulkea listaa)
+// Napin kuvake (K121): sama keltainen nuoli kuin pelaajan ympärillä (muoto: proto3d/opasnuoli.js). Kompassi näytti pienenä taskukellolta.
+const opIco=px=>'<svg width="'+px+'" height="'+px+'" viewBox="-1 -1 2 2" aria-hidden="true" focusable="false"><g transform="rotate(38)"><path fill="#241438" d="M0-.95L.72.63L0 .29L-.72.63Z"/><path fill="#ffd84a" d="M0-.68L.49.37L0 .12L-.49.37Z"/></g></svg>';
 const opOk=()=>!!S&&String(screen)==='world'&&!dlg&&!woMg&&!(typeof meView!=='undefined'&&meView);
 function opRows(){const sel=SETTINGS.nuoli===false?null:opSel(),g=opGoal();
  const L=opList().map(a=>{const p=opPl(a.id);return{id:a.id,e:p.e,t:p.n,sub:a.why,tag:a.k==='goal'?LL('Suositus','Suggested'):'',on:sel!=null&&(sel?sel===a.id:a.k==='goal')}});

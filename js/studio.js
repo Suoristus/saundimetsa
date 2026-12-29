@@ -1329,6 +1329,8 @@ function stMTools(st){const G=stMGrp,rows=ROWS.filter(r=>r.sec===G&&stU(r.req)),
   '<select onchange="stCopy(this.value)"><option value="">'+LL('Kopioi tahtiin…','Copy to bar…')+'</option>'+bl.filter(b=>b!==st.bar).map(b=>stOpt(b,ST_AB[b])).join('')+'</select>'+B(LL('Tyhjennä','Clear'),'clrBar()',LL('Tyhjennä tahti','Clear the bar')))+'</div>')}
 function stMRail(st,off){return'<div class="st-rail">'+ST_MORD.map(id=>{const G=ST_GRP.find(x=>x.id===id),ok=stU(G.req),on=ok&&ROWS.some(r=>r.sec===id&&st.p[r.id]&&st.p[r.id].slice(off,off+16).some(v=>v));
  return'<button class="st-rb g-'+id+(stMGrp===id?' sel':'')+(ok?'':' lock')+(on?' has':'')+'" onclick="stMPick(\''+id+'\')"><i>'+(ok?ST_MIC[id]:'🔒')+'</i>'+(ST_PREN[id]||G.n)+'</button>'}).join('')+'</div>'}
+// K122: data-n = monesko isku (1–4) alkaa tästä ruudusta, data-h="2" = tahdin jälkipuolisko, joka on puhelimella pystyssä alarivillä. Näkyvät pystyssä (tyylit alla).
+const stIsku=i=>(i%4?'':' data-n="'+(i/4+1)+'"')+(i>7?' data-h="2"':'');
 function renderStudio(){
  if(stDraftFor!==S){stDraftFor=S;stDraftRestore()}
  const st=stNorm(ST),off=st.bar*16,I=stInfo(st),AB=ST_AB;stSlotNow=-1;stUudel=0;stArrKat();if(stNFor!==ST){stNFor=ST;stNAuki='';stVp='';stEhd=null;stKys=null}let nx=0;try{nx=$('stnl').scrollLeft||0}catch(e){}
@@ -1346,9 +1348,9 @@ function renderStudio(){
    const rtA=stSpOk('dm')?stShA(st.p,r.id):null,jn=stJuuri(r,I)?' st-juu':'';
    g+=LL('<div class="lbl g-'+G.id+'"><span class="st-rn'+jn+' r-'+r.id+'" title="Kuuntele ääni" onclick="stAudit(\'','<div class="lbl g-'+G.id+'"><span class="st-rn'+jn+' r-'+r.id+'" title="Listen to the sound" onclick="stAudit(\'')+r.id+'\')">'+stRowName(r,I)+'</span>'+
     (mob||G.id==='mix'?'':'<button class="st-ms m'+(st.mute[r.id]?' on':'')+LL('" title="Mykistä (vain kuuntelussa)" onclick="stMS(this,\'','" title="Mute (listening only)" onclick="stMS(this,\'')+r.id+'\',\'mute\')">M</button><button class="st-ms s'+(st.solo[r.id]?' on':'')+LL('" title="Soolo" onclick="stMS(this,\'','" title="Solo" onclick="stMS(this,\'')+r.id+'\',\'solo\')">S</button>')+'</div>';
-   for(let i=0;i<16;i++)g+='<button class="cell '+r.type+(r.cls?' '+r.cls:'')+(i%4===0?' q':'')+(st.p[r.id][off+i]?' on':'')+'" data-r="'+r.id+'" data-g="'+G.id+'" data-i="'+i+'"'+(rtA&&(rtA[off+i]&7)?' data-sh="'+(rtA[off+i]&7)+'"':'')+'></button>'})});
+   for(let i=0;i<16;i++)g+='<button class="cell '+r.type+(r.cls?' '+r.cls:'')+(i%4===0?' q':'')+(st.p[r.id][off+i]?' on':'')+'" data-r="'+r.id+'" data-g="'+G.id+'" data-i="'+i+'"'+stIsku(i)+(rtA&&(rtA[off+i]&7)?' data-sh="'+(rtA[off+i]&7)+'"':'')+'></button>'})});
  g+='</div></div>'+stSubBox(st);
- const position=id=>'<div class="st-pos" id="'+id+'" role="group" aria-label="'+LL('Soiva tahti ja askel','Playing bar and step')+'"><b>–</b>'+Array.from({length:16},(_,i)=>'<span>'+(i+1)+'</span>').join('')+'</div>';
+ const position=id=>'<div class="st-pos" id="'+id+'" role="group" aria-label="'+LL('Soiva tahti ja askel','Playing bar and step')+'"><b>–</b>'+Array.from({length:16},(_,i)=>'<span'+stIsku(i)+'>'+(i+1)+'</span>').join('')+'</div>';
  g=mob?'<div class="st-mgrid" style="--n:'+ROWS.filter(r=>r.sec===stMGrp&&stU(r.req)).length+'">'+stMRail(st,off)+'<div class="st-mcol">'+stMTools(st)+position('st-pos-mini')+g+'</div></div>':position('st-pos')+g;
  const meter='<div class="st-mm" id="stmm" role="button" tabindex="0" aria-label="'+LL('Miksausmittari: napauta näyttääksesi koko ohjeen','Mix meter: tap to show the full tip')+'" onclick="stMeterTap(this)" onkeydown="if(event.key===\'Enter\'||event.key===\' \'){stMeterTap(this);event.preventDefault()}"></div>';
  const mini=mob?stMHead():'<div class="st-mini"><button class="main" id="stpl2" onclick="stToggle()">'+stPlayLbl()+'</button>'+
@@ -1738,7 +1740,7 @@ document.addEventListener('pointerdown',e=>{if(screen!=='studio'||dlg||e.button>
  const v=ST.p[el.dataset.r][ST.bar*16+ +el.dataset.i]?0:1;stPaint={v,g:el.dataset.g,x:e.clientX,y:e.clientY,pend:e.pointerType==='touch'?el:null};
  if(!stPaint.pend){stSnap();stCellSet(el,v)}});
 document.addEventListener('pointermove',e=>{const P=stPaint;if(!P||screen!=='studio')return;
- if(P.pend){if(Math.abs(e.clientX-P.x)<8)return;stSnap();stCellSet(P.pend,P.v);P.pend=null}
+ if(P.pend){const dx=Math.abs(e.clientX-P.x);if(dx<8||dx<Math.abs(e.clientY-P.y))return;stSnap();stCellSet(P.pend,P.v);P.pend=null} // pystyveto vierittää
  const t=document.elementFromPoint(e.clientX,e.clientY),c=t&&t.closest?t.closest('.stg .cell'):null;
  if(c&&c.dataset.g===P.g&&ST_ROW[c.dataset.r]&&!!ST.p[c.dataset.r][ST.bar*16+ +c.dataset.i]!==!!P.v)stCellSet(c,P.v)});
 document.addEventListener('pointerup',()=>{const P=stPaint;stPaint=null;if(screen==='studio'){if(P&&P.pend){stSnap();stCellSet(P.pend,P.v)}if(stUudel)renderStudio()}});
@@ -1949,14 +1951,14 @@ function stToolsRow(st){try{const rs=stRcRows(),I=stInfo(st);if(stRcS&&!rs.some(
   (stRcMsg||stCmpMsg?'<div class="st-dim">'+esc(stRcMsg||stCmpMsg)+'</div>':'')}catch(e){return''}}
 // ---------- K106: kädestä pitäen -opastus ensimmäisellä kerralla ----------
 // S.stOp: puuttuu = ei vielä tarjottu, 1… = kesken oleva askel, 'ok' = valmis tai ohitettu. Askel etenee vasta, kun pelaaja on tehnyt sen itse.
-let stOpHtml='',stOpMi=0,stOpSk=0,stOpUusi=0,stOpEd=-1,stOpLu=0;
+let stOpAv='',stOpHtml='',stOpMi=0,stOpSk=0,stOpUusi=0,stOpEd=-1,stOpLu=0;
 const stOnStudio=()=>String(screen)==='studio',stOpN=()=>{const v=typeof S==='object'&&S&&S.stOp;return typeof v==='number'&&v>0?v:0},stOpAuki=()=>stOnStudio()&&(stOpN()>0||stOpTarj()),stOpTarj=()=>typeof S==='object'&&S&&S.stOp===undefined&&!stCollab&&(typeof SETTINGS==='undefined'||SETTINGS.hints!==false);
 const stOpNuo=(sec,b)=>ROWS.reduce((n,r)=>n+(r.sec===sec&&r.type!=='slide'?ST.p[r.id].slice(b*16,b*16+16).filter(v=>v).length:0),0),stOpEro=()=>ROWS.reduce((n,r)=>{if(r.sec==='lead')for(let i=0;i<16;i++)if(!ST.p[r.id][i]!==!ST.p[r.id][16+i])n++;return n},0),
  stOpSolu=(r,L)=>L.filter(i=>!ST.p[r][ST.bar*16+i]).map(i=>'.stg .cell[data-r="'+r+'"][data-i="'+i+'"]');
 // askel: id laskurille, t teksti, k korostettavat kohdat, ok valmis, g puhelimen soitin, m puhelimen välilehti, y = kortti ylös, b = etenee napista
 // K114: kortissa on aina keino eteenpäin: n = nappi, joka painaa korostettua kohtaa pelaajan puolesta, tai c = [tehty, tarvitaan] ruutuina. Ohitus on vain pieni teksti.
 const ST_OPA=[
- {id:'potku',t:()=>LL('<b>Potku</b> on biisin syke. Napauta Potku-riviltä hehkuvat ruudut.','The <b>kick</b> is the heartbeat of the track. Tap the glowing squares on the Kick row.'),g:'drums',m:'n',k:()=>stOpSolu('kick',[0,4,8,12]),c:()=>[[0,4,8,12].filter(i=>ST.p.kick[ST.bar*16+i]).length,4],ok:()=>[0,4,8,12].every(i=>ST.p.kick[ST.bar*16+i]),y:1},
+ {id:'potku',t:()=>mbPort()?LL('<b>Potku</b> on biisin syke. Yksi tahti on kahdella rivillä: iskut <b>1</b> ja <b>2</b> ylhäällä, <b>3</b> ja <b>4</b> alhaalla. Napauta hehkuvat ruudut.','The <b>kick</b> is the heartbeat of the track. One bar takes two rows: beats <b>1</b> and <b>2</b> on top, <b>3</b> and <b>4</b> below. Tap the glowing squares.'):LL('<b>Potku</b> on biisin syke. Napauta Potku-riviltä hehkuvat ruudut.','The <b>kick</b> is the heartbeat of the track. Tap the glowing squares on the Kick row.'),g:'drums',m:'n',k:()=>stOpSolu('kick',[0,4,8,12]),c:()=>[[0,4,8,12].filter(i=>ST.p.kick[ST.bar*16+i]).length,4],ok:()=>[0,4,8,12].every(i=>ST.p.kick[ST.bar*16+i]),y:1},
  {id:'soita',t:()=>LL('Paina <b>Soita</b>. Valkoinen viiva näyttää, missä kohdassa mennään. Anna sen soida, niin kuulet kaiken mitä teet.','Press <b>Play</b>. The white line shows where you are. Let it play so you hear everything you do.'),k:()=>['#stpl2','#stpl'],n:()=>LL('Soita','Play'),ok:()=>!!(timer&&cur===ST)},
  {id:'basso',t:()=>LL('<b>Basso</b> soi potkujen väleissä. Napauta hehkuvat ruudut. Ne ovat <b>pohjanuotilla</b>, joka on biisin koti: kun basso lepää siellä, biisi pysyy kasassa. Muut rivit ovat mauste.','The <b>bass</b> plays between the kicks. Tap the glowing squares. They are on the <b>root note</b>, the home of the track: when the bass rests there, the track holds together. The other rows are seasoning.'),g:'bass',m:'n',k:()=>stOpSolu('b0',[2,6,10,14]),c:()=>[stOpNuo('bass',ST.bar),4],ok:()=>stOpNuo('bass',ST.bar)>=4,y:1},
  {id:'melodia',t:()=>LL('Nyt <b>melodia</b>. Napauta liidin riveiltä vähintään neljä ruutua, mistä vain haluat: vääriä nuotteja ei ole. Ylempi rivi soi korkeammalta, ja kullanvärinen rivi on pohjanuotti.','Now a <b>melody</b>. Tap at least four squares on the lead rows, anywhere you like: there are no wrong notes. A higher row sounds higher, and a golden row is the root note.'),g:'lead',m:'n',k:()=>['.stg .cell[data-r="l3"][data-i="0"]'],c:()=>[stOpNuo('lead',ST.bar),4],ok:()=>stOpNuo('lead',ST.bar)>=4,y:1,vk:1},
@@ -1967,7 +1969,7 @@ const ST_OPA=[
  {id:'basso-pois',t:()=>LL('Rivit ovat kanavia ja sarakkeet biisin osia. Sammuta <b>basso</b> osasta 1: napauta hehkuvaa ruutua. Kun basso tulee mukaan vasta osassa 2, se tuntuu.','Rows are channels and columns are sections. Turn off the <b>bass</b> in section 1: tap the glowing square. When the bass comes in only in section 2, you feel it.'),m:'r',k:()=>['.st-rc[data-o="0"][data-c="bass"]'],n:()=>LL('Sammuta basso','Turn off the bass'),ok:()=>!!stOff(ST.arr[0]).bass||!stSoiK('bass',ST.arr[0].b)},
  {id:'kokonaan',t:()=>LL('Kuuntele kokonaisuus: vaihda <b>Soi</b>-napista koko biisi ja paina Soita, jos soitto ei ole päällä.','Listen to the whole thing: switch the <b>Plays</b> button to the whole track, and press Play if it is not playing.'),k:()=>ST.loop==='song'?['#stpl2','#stpl']:['.st-nk'],n:()=>ST.loop==='song'?LL('Soita','Play'):LL('Koko biisi','Whole track'),ok:()=>ST.loop==='song'&&!!(timer&&cur===ST)},
  {id:'valmis',t:()=>LL('Valmista tuli! <b>★</b> kertoo, mitä kannattaa vielä parantaa, ja <b>↶</b> kumoaa aina. Kun biisi kuulostaa omalta, paina <b>Julkaise</b>.','There it is! <b>★</b> tells you what to improve next, and <b>↶</b> always undoes. When the track sounds like yours, press <b>Release</b>.'),k:()=>[],ok:()=>false,b:1}];
-addEventListener('resize',()=>{if(stVp)try{stVpPiir()}catch(e){}});
+addEventListener('resize',()=>{if(stVp)try{stVpPiir()}catch(e){}if(stOpHtml)setTimeout(()=>{try{stOpAv='';stOpPaiv()}catch(e){}},120)});
 let stOpTb='';
 function stOpAla(){stNAuki='';stVp='';if(!stOpN())emit('osa','studio-opastus','alku');S.stOp=S.stOpV=1;stOpSk=0;stOpUusi=0;stMTab='n';stMGrp='drums';try{save()}catch(e){}renderStudio()}
 function stOpLoppu(v){const n=stOpN();S.stOp='ok';stOpUusi=0;if(n){emit('osa','studio-opastus',v?'lapi':'kesken');if(!v)emit('opasAskel','ohitti/'+stOpId(n))}if(v)stSfx('unlock',.6);else if(typeof meToast==='function')meToast('<span>'+LL('Opastuksen saat uudelleen Biisi-kohdasta: 🧭 Näytä opastus.','You can get the guide again under Track: 🧭 Show the guide.')+'</span>');try{save()}catch(e){}renderStudio()}
@@ -1978,10 +1980,18 @@ function stOpTee(){if(Date.now()<=stOpLu)return;const e=/** @type {any} */([...d
 const stOpId=n=>ST_OPA[Math.min(n,ST_OPA.length)-1].id,stOpC=c=>{const n=Math.min(c[0],c[1]);return'<span class="st-oc" role="img" aria-label="'+n+'/'+c[1]+'">'+Array.from({length:c[1]},(_,i)=>'<i'+(i<n?' class="on"':'')+'></i>').join('')+'</span>'};
 // julkaisu päättää opastuksen: viimeinen askel neuvoo julkaisemaan
 on('release',()=>{const n=stOpN();if(!n)return;S.stOp='ok';stOpUusi=0;const l=n>=ST_OPA.length;emit('osa','studio-opastus',l?'lapi':'kesken');if(!l)emit('opasAskel','julkaisi/'+stOpId(n))});
-function stOpKiinni(){try{const e=/** @type {any} */($('st-op'));if(e&&e.remove)e.remove()}catch(x){}stOpHtml=''}
+// K122: kortin alle jäävä tila paneelin lopussa (mobile.js layout), jotta jokainen rivi vierii kortin yläpuolelle
+function stOpVara(){try{const e=$('st-op');return e&&e.className==='al'?e.offsetHeight+18:0}catch(x){return 0}}
+// Pystyssä kortti pysyy alhaalla. Korostetut kohdat vieritetään otsikkorivin ja kortin väliin, kun kohta vaihtuu.
+function stOpNaky(N,e){const P=$('panel');if(!P||!N.length||N[0].closest('.st-mini'))return true;if(P.classList.contains('daw-move'))return false;
+ P.style.paddingBottom=stOpVara()+'px';const q=$('st-pos-mini'),L=N.map(x=>x.getBoundingClientRect()),ala=e.getBoundingClientRect().top-10,yla=P.getBoundingClientRect().top+106+(q&&q.offsetHeight||0),a=Math.min(...L.map(r=>r.top)),b=Math.max(...L.map(r=>r.bottom));
+ const d=b>ala?Math.min(b-ala,a-yla):a<yla?a-yla:0;if(d)P.scrollTop+=d;return true}
+// Kortista vetäminen vierittää ruudukkoa
+function stOpVeto(e){let y=0;e.addEventListener('touchstart',v=>{y=v.touches[0].clientY},{passive:true});e.addEventListener('touchmove',v=>{const u=v.touches[0].clientY,P=$('panel');if(P)P.scrollTop+=y-u;y=u;if(v.cancelable)v.preventDefault()},{passive:false})}
+function stOpKiinni(){try{const e=/** @type {any} */($('st-op'));if(e&&e.remove)e.remove()}catch(x){}stOpHtml=stOpAv=''}
 function stOpPaiv(){if(!stOpAuki()||dlg){stOpKiinni();return}
  let n=stOpN(),e=/** @type {any} */($('st-op')),h='',K=[],y=0;
- if(!n){const v=(S.tracks||[]).length;h='<b class="st-oh">🧭 '+(v?LL('Studio on uudistunut','The studio has a new look'):LL('Tehdään ensimmäinen biisisi','Let us make your first track'))+'</b><p>'+(v?LL('Biisin rakenne tehdään nyt ruudukossa, josta näet heti, mitkä kanavat soivat. Haluatko lyhyen opastuksen?','The structure is now a grid that shows at a glance which channels play. Would you like a short guide?'):LL('Aloitetaan potkusta: muutama napautus, ja biisi jo soi. Näytän joka kohdassa, mitä painaa.','We start with the kick: a few taps and your track is already playing. I show you what to press at every step.'))+'</p><div><button class="main" onclick="stOpAla()">'+LL('Aloitetaan','Let us start')+'</button><button onclick="stOpLoppu(0)">'+LL('Ohita','Skip')+'</button></div>'}
+ if(!n){const v=(S.tracks||[]).length;h='<b class="st-oh">'+opIco(20)+' '+(v?LL('Studio on uudistunut','The studio has a new look'):LL('Tehdään ensimmäinen biisisi','Let us make your first track'))+'</b><p>'+(v?LL('Biisin rakenne tehdään nyt ruudukossa, josta näet heti, mitkä kanavat soivat. Haluatko lyhyen opastuksen?','The structure is now a grid that shows at a glance which channels play. Would you like a short guide?'):LL('Aloitetaan potkusta: muutama napautus, ja biisi jo soi. Näytän joka kohdassa, mitä painaa.','We start with the kick: a few taps and your track is already playing. I show you what to press at every step.'))+'</p><div><button class="main" onclick="stOpAla()">'+LL('Aloitetaan','Let us start')+'</button><button onclick="stOpLoppu(0)">'+LL('Ohita','Skip')+'</button></div>'}
  else{let g=0;while(n<=ST_OPA.length&&ST_OPA[n-1].ok()&&g++<12)n++;if(n>ST_OPA.length)n=ST_OPA.length;if(n!==S.stOp){S.stOp=n;stOpUusi=1;stSfx('unlock',.35);try{save()}catch(x){}}
   if(stOpMi!==n){stOpMi=n;emit('opasAskel',stOpId(n))}
   const A=ST_OPA[n-1],mob=stMob();let t=A.t(),nn=A.n?A.n():'',c=A.c?A.c():null;
@@ -1989,13 +1999,15 @@ function stOpPaiv(){if(!stOpAuki()||dlg){stOpKiinni();return}
   else if(mob&&A.g&&stMGrp!==A.g){nn=LL('Valitse','Pick');c=null;K=['.st-rail .g-'+A.g];t=LL('Valitse vasemmalta <b>'+ST_KANN[A.g]+'</b>.','Pick <b>'+ST_KANN[A.g]+'</b> on the left.')}
   else if(!mob&&A.m==='r'&&stNAuki!=='osa'){nn=LL('Avaa','Open');c=null;K=['.st-nauha .sel .st-os'];t=LL('Avaa osan <b>Kanavat</b> uudelleen.','Open the <b>Channels</b> of the section again.')}
   else{K=A.k();y=A.y||0}
-  h='<b class="st-oh">'+(stOpUusi?'✔ ':'🧭 ')+n+'/'+ST_OPA.length+'</b><p>'+t+'</p><div>'+(A.j&&!(mob&&stMTab!==A.m)?'<button class="main" onclick="stOpJat()">'+A.j()+'</button>':nn?'<button class="main" onclick="stOpTee()">'+nn+'</button>':c?stOpC(c):'')+(A.b?'<button class="main" onclick="stOpNap(1)">'+LL('Selvä','Got it')+'</button>':'<button class="st-oo" onclick="stOpNap(0)" aria-label="'+LL('Ohita opastus','Skip the guide')+'">'+LL('Ohita','Skip')+'</button>')+'</div>'}
+  h='<b class="st-oh">'+(stOpUusi?'✔ ':opIco(20)+' ')+n+'/'+ST_OPA.length+'</b><p>'+t+'</p><div>'+(A.j&&!(mob&&stMTab!==A.m)?'<button class="main" onclick="stOpJat()">'+A.j()+'</button>':nn?'<button class="main" onclick="stOpTee()">'+nn+'</button>':c?stOpC(c):'')+(A.b?'<button class="main" onclick="stOpNap(1)">'+LL('Selvä','Got it')+'</button>':'<button class="st-oo" onclick="stOpNap(0)" aria-label="'+LL('Ohita opastus','Skip the guide')+'">'+LL('Ohita','Skip')+'</button>')+'</div>'}
  document.querySelectorAll('.st-op-k').forEach(x=>x.classList.remove('st-op-k'));const N=[];K.forEach(q=>document.querySelectorAll(q).forEach(x=>{x.classList.add('st-op-k');N.push(x)}));const k0=N.find(x=>x.offsetParent);
- if(!e){e=document.createElement('div');e.id='st-op';e.setAttribute('role','status');document.body.appendChild(e);stOpHtml=''}
+ if(!e){e=document.createElement('div');e.id='st-op';e.setAttribute('role','status');document.body.appendChild(e);stOpHtml='';stOpVeto(e)}
  if(h!==stOpHtml){stOpHtml=h;e.innerHTML=pxEmo(h)}
- if(n!==stOpSk||k0&&k0.className.includes('st-sav')&&stMTab!==stOpTb){stOpSk=n;if(k0&&(!stMob()||k0.className.includes('st-sav')))k0.scrollIntoView({block:stMob()?'start':'center'})}stOpTb=stMTab;
- let yl=!!y;if(k0){const r=k0.getBoundingClientRect();yl=r.bottom>innerHeight-(e.offsetHeight||70)-18}const cl=(n?'':'iso ')+(yl?'yl':'al');
- if(e.className!==cl||stOpEd!==n){if(e.className&&n)stOpLu=Date.now()+600;e.className=cl;stOpEd=n}} // siirtynyt kortti ei ota samaa napautusta, joka vei askeleen eteenpäin
+ const pysty=!!n&&mbPort();
+ if(!pysty&&(n!==stOpSk||k0&&k0.className.includes('st-sav')&&stMTab!==stOpTb)){stOpSk=n;if(k0&&(!stMob()||k0.className.includes('st-sav')))k0.scrollIntoView({block:stMob()?'start':'center'})}stOpTb=stMTab;
+ let yl=!!y;if(pysty)yl=false;else if(k0){const r=k0.getBoundingClientRect();yl=r.bottom>innerHeight-(e.offsetHeight||70)-18}const cl=(n?'':'iso ')+(yl?'yl':'al');
+ if(e.className!==cl||stOpEd!==n){if(e.className&&n)stOpLu=Date.now()+600;e.className=cl;stOpEd=n}
+ if(pysty){const av=n+'|'+(K[0]||'');if(av!==stOpAv){if(stOpNaky(N.filter(x=>x.offsetParent),e))stOpAv=av;else setTimeout(()=>{try{stOpPaiv()}catch(x){}},300)}}} // siirtynyt kortti ei ota samaa napautusta, joka vei askeleen eteenpäin
 on('screen',s=>{if(s!=='studio'){stOpKiinni();stVpKiinni()}else[600,1600].forEach(t=>setTimeout(()=>{try{stOpPaiv()}catch(e){}},t))}); // 3D-studio liukuu auki: kortti etsii paikkansa vasta sen jälkeen
 // ---------- Aloittelijan opas: näkyy, kunnes olet julkaissut kolme biisiä ----------
 function stGuideSteps(st){const has=sec=>ROWS.some(r=>r.sec===sec&&r.type!=='slide'&&st.p[r.id]&&st.p[r.id].some(v=>v));
@@ -2302,6 +2314,10 @@ body.mob.mb-port .st-m .st-mgrid{grid-template-columns:minmax(0,1fr);gap:4px}bod
 body.mob.mb-port .st-m .st-mrivi{flex-wrap:wrap}body.mob.mb-port .st-m .st-mrivi .st-nauha{flex:1 1 100%}body.mob.mb-port .st-m .st-mrivi .st-mpk{flex:1 1 0;max-width:none}
 body.mob.mb-port .st-m #st-pos-mini{top:100px;grid-template-columns:76px repeat(8,minmax(0,1fr));gap:1px 3px}body.mob.mb-port .st-m #st-pos-mini b{grid-row:span 2;align-self:center}body.mob.mb-port .st-m .stg{--mch:clamp(34px,4.6dvh,42px);grid-template-columns:76px repeat(8,minmax(0,1fr));gap:3px;row-gap:3px}
 body.mob.mb-port .st-m .stg .lbl:not(.st-phl):not(.lock){grid-row:span 2;margin-bottom:5px}body.mob.mb-port .st-m .stg .cell:nth-child(n){min-width:0}
+/* K122: pystyssä tahti on kahdella rivillä. Alarivi (iskut 3 ja 4) on sinivihreä, ja jokaisen iskun ensimmäisessä ruudussa on iskun numero. */
+body.mob.mb-port .st-m .stg .cell[data-h]:not(.on){background:linear-gradient(180deg,#22506a,#193a50 70%)}body.mob.mb-port .st-m .stg .cell.q[data-h]:not(.on){background:linear-gradient(180deg,#34809c,#276079 70%)}body.mob.mb-port .st-m .stg .cell.q:not(.on){background:linear-gradient(180deg,#6350a8,#483a88 70%)}
+body.mob.mb-port .st-m .stg .cell[data-n]{text-align:center}body.mob.mb-port .st-m .stg .cell[data-n]::before{content:attr(data-n);font-size:14px;font-weight:700;color:#ffffffa6;pointer-events:none}body.mob.mb-port .st-m .stg .cell.on[data-n]::before{color:#160d2c}
+body.mob.mb-port .st-m #st-pos-mini span{font-size:0}body.mob.mb-port .st-m #st-pos-mini span:not(.now){background:#33285f}body.mob.mb-port .st-m #st-pos-mini span[data-h]:not(.now){background:#1d4359}body.mob.mb-port .st-m #st-pos-mini span::before{content:'·';font-size:13px}body.mob.mb-port .st-m #st-pos-mini span[data-n]::before{content:attr(data-n);font-weight:700}
 .p0{--pc:#9dff6e}.p1{--pc:#62c8ff}.p2{--pc:#d08bff}.p3{--pc:#ffbf4d}.p4{--pc:#ff8f8f}.p5{--pc:#6fe5cf}.p6{--pc:#ffe66b}.p7{--pc:#c3bdff}
 .st-dr,.st-mrivi{display:flex;gap:5px;align-items:stretch;margin:2px 0 4px;min-width:0}.st-nauha{display:flex;gap:5px;flex:1 1 auto;min-width:0}.st-nl{position:relative;display:flex;gap:4px;flex:0 1 auto;min-width:0;overflow-x:auto;scrollbar-width:none;overscroll-behavior-x:contain}.st-nl::-webkit-scrollbar{display:none}
 .st-sm .st-nk{flex:0 0 auto;width:78px;padding:2px 4px;line-height:1.15;font-size:12.5px;font-weight:700;text-align:center}.st-nk small{display:block;font-weight:400;font-size:10.5px;opacity:.75}

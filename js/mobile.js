@@ -106,11 +106,11 @@ on('screen',n=>{if(n==='studio'&&!mbEhdStu&&mbEhdota('studio'))mbEhdStu=true});
  const mk=(t,lab,fn)=>{const b=el('button',null,t,ctx);b.setAttribute('aria-label',lab);b.title=lab;
   b.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();if(!dlg)try{fn()}catch(x){}});return b};
  const ctxM=mk('🗺️',LL('Kartta ja pikamatka (M)','Map and fast travel (M)'),()=>{if(typeof woMap==='function')woMap()});
- const ctxN=mk('🧭',LL('Valitse, mihin opasnuoli osoittaa (N)','Choose where the guide arrow points (N)'),()=>opOpen(ctxN));ctxN.id='mb-op';
+ const ctxN=mk(opIco(30),LL('Valitse, mihin opasnuoli osoittaa (N)','Choose where the guide arrow points (N)'),()=>opOpen(ctxN));ctxN.id='mb-op';
  // K14: game-icons-ikonit emojien tilalle kun ladattu (emoji-vara); päivittyy on('assets')
  const mbI=(n,px,emo)=>{let s='';try{s=asIcon(n,px)}catch(e){}return s||emo};
  function mbIcons(){try{infoB.innerHTML=mbI('sound-waves',18,'📊');jB.innerHTML=mbI('notebook',20,'📓');menuB.innerHTML=mbI('hamburger-menu',22,'☰');logB.innerHTML=mbI('open-book',20,'📜');if(fsB)fsB.innerHTML=mbI('expand',20,'⛶');
-  ctxM.innerHTML=mbI('treasure-map',24,'🗺️');ctxN.innerHTML=mbI('compass',24,'🧭');lastCh=null;hudSync()}catch(e){}}
+  ctxM.innerHTML=mbI('treasure-map',24,'🗺️');lastCh=null;hudSync()}catch(e){}}
  on('assets',k=>{if(k==='ico')mbIcons()});
 
  // --- HUD-pikkuruudut ja ℹ️-laatikko: rakennetaan HUD_STATS:sta, joten uudet tilastot tulevat laatikkoon automaattisesti ---
@@ -187,7 +187,7 @@ on('screen',n=>{if(n==='studio'&&!mbEhdStu&&mbEhdota('studio'))mbEhdStu=true});
   // K16: paneelinäkymissä (studio) sisältö alkaa HUD-rivin (📊, 📓, tavoite) alta ja päättyy opastuslaatikon yläpuolelle
   try{const pn=$('panel');if(pn){if(body.classList.contains('mb-pn')){const ab=$('app').getBoundingClientRect().top,hb=hbox.offsetHeight?hbox.getBoundingClientRect().bottom-ab:36;
    const vh=e=>e&&e.offsetHeight&&getComputedStyle(e).display!=='none'?e.offsetHeight+12:6; // opastus tai ensikerran vihje alareunassa
-   const t=(body.classList.contains('mb-s-studio')?0:Math.max(44,Math.round(hb+8)))+'px',b=Math.max(vh($('me-tut')),vh($('me-hint')))+'px';if(pn.style.paddingTop!==t)pn.style.paddingTop=t;if(pn.style.paddingBottom!==b)pn.style.paddingBottom=b}
+   const t=(body.classList.contains('mb-s-studio')?0:Math.max(44,Math.round(hb+8)))+'px',b=Math.max(vh($('me-tut')),vh($('me-hint')),typeof stOpVara==='function'?stOpVara():0)+'px';if(pn.style.paddingTop!==t)pn.style.paddingTop=t;if(pn.style.paddingBottom!==b)pn.style.paddingBottom=b}
    else if(pn.style.paddingTop||pn.style.paddingBottom){pn.style.paddingTop='';pn.style.paddingBottom=''}}}catch(e){}
   if(screen!=='world'||!(VW>0)||!cv.clientWidth){woTopL=woTopR=0;ui.style.setProperty('--mbR','6px');return}
   const cpu=cv.clientWidth/VW,bot=hbox.getBoundingClientRect().bottom-cv.getBoundingClientRect().top;
@@ -348,6 +348,15 @@ body.mb-port #mb-drawer{left:8px;right:8px;bottom:164px;max-height:50%;border-ra
 body.mb-port #mb-drawer #hud .stats{grid-template-columns:repeat(3,1fr)}
 body.mb-port #me-tut{left:8px;right:8px;bottom:184px}
 body.mb-port.mb-pn #me-tut{bottom:6px}
+/* K121: pystykylässä opastus ei ole laatikko, vaan läpikuultava tausta seuraa tekstin rivejä (.me-tb = pelkkä tausta). Kartta näkyy ja sitä voi napauttaa muualta kuin napista. */
+body.mob.mb-port.mb-s-world:not(.mb-pn) #me-tut{display:block;background:none;border:0;box-shadow:none;padding:0;max-height:none;overflow:visible;pointer-events:none;line-height:1.5;text-shadow:0 1px 2px #000c}
+body.mb-port.mb-s-world:not(.mb-pn) #me-tut .me-tn{display:table;background:#180f2bb8;border-color:#9dffba66;margin:0 0 3px}
+body.mb-port.mb-s-world:not(.mb-pn) #me-tut>div{position:relative}
+body.mb-port.mb-s-world:not(.mb-pn) :is(.me-tx,.me-tb>span){position:relative;border-radius:8px;padding:3px 7px;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+body.mb-port.mb-s-world:not(.mb-pn) .me-tb{display:block;position:absolute;inset:0;font-style:normal;opacity:.72;color:transparent;text-shadow:none}
+body.mb-port.mb-s-world:not(.mb-pn) .me-tb>span{background:#180f2b}
+body.mb-port.mb-s-world:not(.mb-pn) .me-tb :is(img,svg,canvas,.gi){visibility:hidden}
+body.mob.mb-port.mb-s-world:not(.mb-pn) #me-tut button{pointer-events:auto;min-height:44px;margin:0;padding:0 11px;font-size:12px;background:#251b48cc;background-clip:padding-box;border:6px solid transparent;border-left-width:0;border-radius:16px;box-shadow:none;text-shadow:inherit}
 body.mb-port #me-toasts{top:calc(var(--mbHud,90px) + 6px);right:auto;left:calc(8px + env(safe-area-inset-left));max-width:calc(100vw - 146px - env(safe-area-inset-left) - env(safe-area-inset-right))}
 body.mb-port.mb-s-world #me-toasts{top:calc(var(--mbHud,90px) + 38px)}
 body.mb-land #me-toasts{top:calc(58px + env(safe-area-inset-top))}
@@ -359,7 +368,7 @@ body.mob.mb-land #me-tut .me-tn{justify-self:start}
 body.mob.mb-land #me-tut>div{grid-column:1}
 body.mob.mb-land #me-tut button{grid-column:2;grid-row:1/3;max-width:128px}
 body.mob.mb-s-studio #me-tut{grid-template-columns:auto 1fr auto;align-items:center;left:104px;right:8px;bottom:4px;padding:3px 6px;line-height:1.3}body.mob.mb-s-studio #me-tut>div{grid-column:2}body.mob.mb-s-studio #me-tut button{grid-column:3;grid-row:1}
-body.mob.mb-port.mb-s-studio #me-tut{left:4px;right:4px;grid-template-columns:1fr auto}body.mob.mb-port.mb-s-studio #me-tut .me-tn{grid-column:1/-1;justify-self:start}body.mob.mb-port.mb-s-studio #me-tut>div{grid-column:1}body.mob.mb-port.mb-s-studio #me-tut button{grid-column:2;grid-row:2}body.mob.mb-port.mb-s-studio #me-tut:not([style*="none"]){display:grid!important}body.mb-port.mb-s-studio #me-toasts{top:auto;bottom:96px}
+body.mob.mb-port.mb-s-studio #me-tut{left:4px;right:4px;grid-template-columns:1fr auto}body.mob.mb-port.mb-s-studio #me-tut .me-tn{grid-column:1/-1;justify-self:start}body.mob.mb-port.mb-s-studio #me-tut>div{grid-column:1}body.mob.mb-port.mb-s-studio #me-tut button{grid-column:2;grid-row:2}body.mob.mb-port.mb-s-studio #me-tut:not([style*="none"]){display:grid!important}body.mb-port.mb-s-studio #me-toasts{top:auto;bottom:96px}body.mb-port.mb-s-studio:has(#st-op) #me-toasts{top:106px;bottom:auto}
 body.mob.mb-land #me-hint{flex-wrap:nowrap;background:#180f2bf7}
 body.mob.mb-land #me-hint>div{flex:1}
 body.mob.mb-land:not(.mb-pn) #me-hint{bottom:calc(38px + env(safe-area-inset-bottom))}

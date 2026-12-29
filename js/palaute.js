@@ -5,7 +5,7 @@
 //   Verkkoversiossa (ei artifaktia) Lähetä avaa lisäksi valmiiksi täytetyn GitHub-issuen (pfGhUrl, PF_GH) uuteen välilehteen.
 // Pelin tiedot (versio, viikko, ruutu, asetukset, näytön koko, 6 lokiriviä, viimeiset virheet) liitetään vain, kun "Liitä pelin tiedot" on päällä; esikatselu näyttää sisällön.
 // Ei sähköpostiosoitteita, ei selaimen tunnistetta, ei tallennusta S:ään. Luonnos muistetaan selaimessa (sm_pf_draft).
-const PF_VER='v69',PF_NIMI='0.5'; // PF_VER = julkaisun numero (tools/release.js nostaa), PF_NIMI = pelaajalle näkyvä versio (K91)
+const PF_VER='v70',PF_NIMI='0.5'; // PF_VER = julkaisun numero (tools/release.js nostaa), PF_NIMI = pelaajalle näkyvä versio (K91)
 const PF_ERR=[];
 function pfErr(m){try{const s=String(m==null?'':m).replace(/\s+/g,' ').trim().slice(0,220);if(!s)return;
  let w='';try{w=typeof S!=='undefined'&&S&&S.week?'vk '+S.week+': ':''}catch(e){}PF_ERR.push(w+s);while(PF_ERR.length>6)PF_ERR.shift()}catch(e){}}
@@ -68,7 +68,7 @@ function pfAct(a,v){
   case'pfCat':pfGrab();if(PF_CATS.some(c=>c[0]===v))PF.cat=v;if(PF.st==='short')PF.st='';pfRe();return true;
   case'pfInfo':pfGrab();PF.info=!PF.info;pfRe();return true;
   case'pfPv':pfGrab();PF.pv=!PF.pv;pfRe();return true;
-  case'pfSend':if(!pfInArtifact()){pfGrab();if(PF.txt.trim().length<3){PF.st='short';pfRe();return true}PF.out=pfText();PF.st='copy';pfGh();pfRe();return true}pfSend();return true;
+  case'pfSend':if(!pfInArtifact()){pfGrab();if(PF.txt.trim().length<3){PF.st='short';pfRe();return true}PF.out=pfText();PF.st='copy';pfGh();if(S&&!(S.week-S.pfv<4)){S.pfv=S.week;pfKiitosT(LL('Mukavaa, että kerroit.','Nice of you to tell.'))}pfRe();return true}pfSend();return true; // S.pfv: kiitos omin sanoin annetusta palautteesta enintään kerran neljässä viikossa
   case'pfGh':pfGh();return true;
   case'pfCopyNow':pfGrab();if(PF.txt.trim().length<3){PF.st='short';pfRe();return true}PF.out=pfText();PF.st='copy';pfCopy();pfRe();return true;
   case'pfCopy':pfCopy();pfRe();return true;
@@ -118,28 +118,32 @@ const PF_KYS={ // aihe → [kysymys, vastausten laji]
  suunta:[LL('Tiedätkö yleensä, mitä tehdä seuraavaksi?','Do you usually know what to do next?'),'joo'],ohjaus:[LL('Tuntuuko liikkuminen ja ohjaaminen hyvältä?','Do moving and controlling the game feel good?'),'joo'],huumori:[LL('Naurattaako peli?','Does the game make you laugh?'),'joo'],
  aani:[LL('Kuulostavatko musiikki ja äänet hyvältä?','Do the music and sounds sound good?'),'joo'],raha:[LL('Miltä rahan ansaitseminen tuntuu?','How does earning money feel?'),'taito'],
  alku:[LL('Tiesitkö pelin alussa, mitä pitää tehdä?','Did you know what to do at the start of the game?'),'joo'],tarinat:[LL('Kiinnostavatko kylän hahmot ja tarinat?','Do the characters and stories of the village interest you?'),'joo'],teksti:[LL('Onko pelissä sopivasti luettavaa?','Is there the right amount to read in the game?'),'maara'],jatko:[LL('Tekeekö mieli jatkaa pelaamista?','Do you feel like playing on?'),'joo']};
-const PF_YLEIS=['suunta','ohjaus','huumori','aani','raha','jatko','tarinat','teksti'],PF_ENINT=6,PF_VALI=300;
+const PF_YLEIS=['suunta','ohjaus','huumori','aani','raha','jatko','tarinat','teksti'],PF_ENINT=6,PF_VALI=300,PF_KUTSU_VK=5; // K121: kutsu aikaisintaan viikolla 5
 let pfkAihe='',pfkJalki='',pfkT=0,pfkN=0,pfkEd=-1e9,pfkS=0,pfkRauha=0;
 const pfkKoe=()=>{try{return/[?&]kysy=1(&|$)/.test(location.search||'')}catch(e){return false}};
 const pfkPaikka=()=>{try{return pfkKoe()||location.hostname==='suoristus.github.io'&&/^\/saundimetsa\//.test(location.pathname)&&!navigator.webdriver}catch(e){return false}};
 const pfkKysytty=()=>{if(!S.pfk||typeof S.pfk!=='object'||Array.isArray(S.pfk))S.pfk={};return S.pfk};
+// K122: kiitokseksi 50 € pelirahaa ja 5 syntiä pois (käyttäjän päätös), sama vastauksesta riippumatta. Palkinto on ilmoituksen otsikossa, koska puhelimella näkyy vain se. "Ei nyt" harventaa: väli tuplaantuu ja enimmäismäärä puolittuu (SETTINGS.harv 0–3).
+const PF_KIITOS=50,PF_SYNTI=5,pfHarv=()=>Math.max(0,Math.min(3,Math.floor(+SETTINGS.harv||0))),pfVali=()=>PF_VALI*2**pfHarv(),pfEnint=()=>Math.max(1,PF_ENINT>>pfHarv());
+function pfKiitos(){if(!S)return'';S.money+=PF_KIITOS;let d=0;try{d=Math.round(-hkAdd(-PF_SYNTI))}catch(e){}return' +'+PF_KIITOS+' €'+(d>0?LL(', synti −'+d,', sin −'+d):'')}
+function pfKiitosT(t){const k=pfKiitos();try{meToast('<span class="me-te">📮</span><div><b>'+LL('Kiitos!','Thank you!')+k+'</b><i>'+t+'</i></div>','',{now:true})}catch(e){}}
 function pfkEhdota(id,p){if(!S||!PF_KYS[id]||SETTINGS.kysy===false||!pfkPaikka())return false;
- if(!SETTINGS.kutsu){if(pfkN)return false;pfkJalki=pfkKysytty()[id]?'':id;pfkAihe='kutsu';pfkT=pfkS;return true}
- if(!pfkKoe()&&(pfkKysytty()[id]||pfkN>=PF_ENINT||pfkS<120||pfkS-pfkEd<PF_VALI||Math.random()>=p*2))return false;pfkAihe=id;pfkT=pfkS;return true}
+ if(!SETTINGS.kutsu){if(pfkN||!pfkKoe()&&(S.week<PF_KUTSU_VK||pfkS<120))return false;pfkJalki=pfkKysytty()[id]?'':id;pfkAihe='kutsu';pfkT=pfkS;return true}
+ if(!pfkKoe()&&(pfkKysytty()[id]||pfkN>=pfEnint()||pfkS<120||pfkS-pfkEd<pfVali()||Math.random()>=p*2))return false;pfkAihe=id;pfkT=pfkS;return true}
 // Kutsu (K120). "Joo" jälkeen kysytään heti siitä, mitä pelaaja juuri teki.
 function pfkKutsu(){pfkN++;const v=(k,f)=>()=>{SETTINGS.kutsu=true;meSet('kysy',k);emit('vastaus','kutsu',k?'joo':'ei');f()};
- openDlg({por:false,title:'📮 '+LL('Haluatko auttaa pelin kehittämisessä?','Would you like to help develop the game?'),text:LL('Peli kysyy silloin tällöin lyhyesti, miltä jokin tuntui. Vastaat yhdellä napautuksella ja nimettömästi.<br><br><small>Voit lopettaa milloin tahansa: valitse kysymyksessä ”Älä kysy enää” tai avaa Asetukset → Palautekysymykset.</small>','Now and then the game briefly asks how something felt. You answer with one tap, without your name.<br><br><small>You can stop at any time: choose “Do not ask again” in a question, or open Settings → Feedback questions.</small>'),
+ openDlg({por:false,title:'📮 '+LL('Haluatko auttaa pelin kehittämisessä?','Would you like to help develop the game?'),text:LL('Peli kysyy silloin tällöin lyhyesti, miltä jokin tuntui. Vastaat yhdellä napautuksella ja nimettömästi. Kiitokseksi saat joka vastauksesta '+PF_KIITOS+' € pelirahaa ja vähän syntejä anteeksi.<br><br><small>Voit lopettaa milloin tahansa: valitse kysymyksessä ”Älä kysy enää” tai avaa Asetukset → Palautekysymykset.</small>','Now and then the game briefly asks how something felt. You answer with one tap, without your name. As a thank-you, each answer earns you €'+PF_KIITOS+' of game money and a few sins forgiven.<br><br><small>You can stop at any time: choose “Do not ask again” in a question, or open Settings → Feedback questions.</small>'),
   opts:[{t:LL('😄 Joo, kysy vain','😄 Yes, ask away'),fn:v(true,()=>{if(pfkJalki){pfkAihe=pfkJalki;pfkT=pfkS}})},{t:LL('Ei kiitos','No thanks'),fn:v(false,()=>{})}]})}
 function pfkKysy(id){const [q,laji]=PF_KYS[id],v=PF_VAST[laji];pfkKysytty()[id]=1;pfkN++;pfkEd=pfkS;emit('kysymys',id);
  openDlg({por:false,kaksi:true,title:'📮 '+q,text:LL('Vastaus lähtee nimettömänä pelin tekijälle.','Your answer goes to the maker of the game without your name.'),
-  opts:v.map(([a,t])=>({t,fn:()=>{emit('vastaus',id,a);try{meToast('<span class="me-te">📮</span><div><b>'+LL('Kiitos!','Thank you!')+'</b><i>'+LL('Vastaus on matkalla metsän halki.','Your answer is on its way through the forest.')+'</i></div>')}catch(e){}}}))
-  .concat([{t:LL('✍️ Kerron omin sanoin','✍️ I will tell it in my own words'),fn:()=>{if(!PF.txt)pfDraft(q+' ');PF.cat=laji==='taito'?'balance':'other';PF.st='';meAct('palaute')}},{t:LL('Ei nyt','Not now'),fn:()=>{}},{t:LL('Älä kysy enää','Do not ask again'),fn:()=>{emit('vastaus',id,'ala-kysy');meSet('kysy',false)}}])})}
+  opts:v.map(([a,t])=>({t,fn:()=>{emit('vastaus',id,a);pfKiitosT(LL('Vastaus on matkalla metsän halki.','Your answer is on its way through the forest.'))}}))
+  .concat([{t:LL('✍️ Kerron omin sanoin','✍️ I will tell it in my own words'),fn:()=>{if(!PF.txt)pfDraft(q+' ');PF.cat=laji==='taito'?'balance':'other';PF.st='';meAct('palaute')}},{t:LL('Ei nyt (ja kysy harvemmin)','Not now (and ask less often)'),fn:()=>{emit('vastaus',id,'ei-nyt');SETTINGS.harv=Math.min(3,pfHarv()+1);meSaveSettings()}},{t:LL('Älä kysy enää','Do not ask again'),fn:()=>{emit('vastaus',id,'ala-kysy');meSet('kysy',false)}}])})}
 on('load',()=>{pfkAihe=pfkJalki=''});
 on('osa',(id,v)=>{if(v==='lapi'||v==='kesken')pfkEhdota(id,.35)});
 on('partyEnd',i=>{if(i&&i.kind==='set'&&i.mode!=='guest')pfkEhdota('keikka',.35)});on('release',()=>pfkEhdota('biisi',.35));
 on('fish',()=>pfkEhdota('kalastus',.35));on('sisaDart',()=>pfkEhdota('tikka',.35));
 on('india',e=>{if(e&&e.what==='end')pfkEhdota(e.loc==='goa'?'matka-goa':'matka-himalaja',.6)});on('turkki',e=>{if(e&&e.what==='end')pfkEhdota('matka-turkki',.6)});on('israel',e=>{if(e&&e.phase==='done')pfkEhdota('matka-israel',.6)});
-on('week',()=>{if(pfkAihe||!S)return;if(S.week>2&&S.week<8&&!pfkKysytty().alku&&pfkEhdota('alku',.25))return;if(S.week>2){const a=PF_YLEIS.filter(k=>!pfkKysytty()[k]);if(a.length)pfkEhdota(a[Math.floor(Math.random()*a.length)],.1)}});
+on('week',()=>{if(pfkAihe||!S)return;if(S.week>2&&S.week<10&&!pfkKysytty().alku&&pfkEhdota('alku',.25))return;if(S.week>2){const a=PF_YLEIS.filter(k=>!pfkKysytty()[k]);if(a.length)pfkEhdota(a[Math.floor(Math.random()*a.length)],.1)}});
 // Kysymys näytetään vasta, kun pelaaja seisoo rauhassa kylässä tai sisällä. Yli 90 s vanhaa aihetta ei enää kysytä.
 on('frame',dt=>{pfkS+=dt;if(!pfkAihe)return;if(pfkS-pfkT>90){pfkAihe='';return}
  const vapaa=['world','inside'].includes(String(screen))&&!dlg&&!meView&&!P&&!window.MB_EHD&&!Object.keys(KEYS).some(k=>KEYS[k])&&!(typeof wp!=='undefined'&&wp&&wp.tx!=null);

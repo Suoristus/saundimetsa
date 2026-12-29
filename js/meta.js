@@ -10,7 +10,7 @@ const meFi=n=>{try{return Math.round(meN(n)).toLocaleString(LL('fi','en'))}catch
 const meK=(desk,touch)=>(typeof MB!=='undefined'&&MB)?touch:desk;
 
 // ---------- Asetukset (oma localStorage-avain, ei S:ssä) ----------
-const ME_SDEF={meVol:1,mute:false,reduceFx:false,cvd:false,fontSize:0,touch:'auto',ambience:true,sfx:true,hints:true,kysy:true,kutsu:false,nuoli:true,biisit:true,zoom:1,keikka:''};
+const ME_SDEF={meVol:1,mute:false,reduceFx:false,cvd:false,fontSize:0,touch:'auto',ambience:true,sfx:true,hints:true,kysy:true,kutsu:false,harv:0,nuoli:true,biisit:true,zoom:1,keikka:''};
 function meLoadSettings(){
  const d=meJ(meLS.get(ME_SKEY))||{};let rm=false;
  try{rm=typeof matchMedia==='function'&&!!matchMedia('(prefers-reduced-motion: reduce)').matches}catch(e){}
@@ -18,7 +18,7 @@ function meLoadSettings(){
  SETTINGS.mute=!!d.mute;SETTINGS.reduceFx=d.reduceFx==null?rm:!!d.reduceFx;SETTINGS.cvd=!!d.cvd;
  SETTINGS.fontSize=Math.max(0,Math.min(2,Math.round(meN(d.fontSize))));
  SETTINGS.touch=['auto','on','off'].includes(d.touch)?d.touch:'auto';
- SETTINGS.ambience=d.ambience==null?true:!!d.ambience;SETTINGS.sfx=d.sfx==null?true:!!d.sfx;SETTINGS.hints=d.hints==null?true:!!d.hints;SETTINGS.kysy=d.kysy==null?true:!!d.kysy;SETTINGS.kutsu=!!d.kutsu;SETTINGS.nuoli=d.nuoli==null?true:!!d.nuoli;SETTINGS.biisit=d.biisit==null?true:!!d.biisit; // kutsu: pelaaja on vastannut, haluaako palautekysymyksiä (js/palaute.js, K120) · nuoli: opasnuoli kylässä (js/opas.js) · biisit: artistien biisit taustalla (js/soitin.js)
+ SETTINGS.ambience=d.ambience==null?true:!!d.ambience;SETTINGS.sfx=d.sfx==null?true:!!d.sfx;SETTINGS.hints=d.hints==null?true:!!d.hints;SETTINGS.kysy=d.kysy==null?true:!!d.kysy;SETTINGS.kutsu=!!d.kutsu;SETTINGS.harv=Math.max(0,Math.min(3,Math.floor(+d.harv||0)));SETTINGS.nuoli=d.nuoli==null?true:!!d.nuoli;SETTINGS.biisit=d.biisit==null?true:!!d.biisit; // kutsu: pelaaja on vastannut, haluaako palautekysymyksiä (js/palaute.js, K120) · nuoli: opasnuoli kylässä (js/opas.js) · biisit: artistien biisit taustalla (js/soitin.js)
  SETTINGS.zoom=Math.max(.5,Math.min(2,meN(d.zoom,1)||1)); // kartan zoomaus (proto3d/zoomaus.js)
  SETTINGS.keikka=d.keikka==='p'||d.keikka==='v'?d.keikka:''; // keikan asento puhelimella (js/dj.js, K94)
  meApplySettings()}
@@ -39,6 +39,7 @@ function meSet(k,v){
  else if(k==='keikka')SETTINGS.keikka=v==='p'||v==='v'?v:''; // K94: keikan asento puhelimella
  else if(k==='touch')SETTINGS.touch=['auto','on','off'].includes(v)?v:'auto';
  else if(k in ME_SDEF)SETTINGS[k]=v===true||v==='true'||v===1||v==='1';
+ if(k==='kysy'&&SETTINGS.kysy)SETTINGS.harv=0; // kysymykset uudelleen päälle: tavallinen väli
  meApplySettings();meSaveSettings();meSync()}
 
 // ---------- Saavutukset ----------
@@ -307,7 +308,7 @@ function meTutText(){
  if(s===2)return sc==='party'?LL('<b>Keikkailta!</b> Etsi muistitikku 💾, väistele liian puheliaita tuttuja ja ehdi DJ-koppiin ajoissa. Mitä selvempänä, sen parempi setti.','<b>Gig night!</b> Find the USB stick 💾, dodge the overly chatty acquaintances and make it to the DJ booth on time. The more sober you are, the better the set.'):
   LL((meTutFail?'Se ei mennyt ihan putkeen. Ei hätää – ':'<b>Ensimmäinen biisi on ulkona!</b> ')+(S.energy<30?'Energia ei riitä keikkaan, joten käy ensin saunassa 🛖. Sitten Bileaukiolle 🎪.':'Kävele Bileaukiolle 🎪 ja '+meK('valitse','napauta vaihtoehtoa')+' <b>Keikalle</b>.'),
    (meTutFail?'That did not go so smoothly. No worries – ':'<b>Your first track is out!</b> ')+(S.energy<30?'You do not have the energy for a gig, so visit the sauna 🛖 first. Then the Party Clearing 🎪.':'Walk to the Party Clearing 🎪 and '+meK('choose','tap')+' <b>To the gig</b>.'));
- return ''+LL('<b>Keikka takana!</b> Tästä eteenpäin: sauna 🛖 palauttaa energiaa, metsäpolku 🍄 inspiraatiota, varasto 🏭 tuo rahaa ja kauppa 🎛️ parempaa kalustoa. Yläreunan 🎯-rivi kertoo seuraavan tavoitteen.','<b>First gig done!</b> From here on: the sauna 🛖 restores energy, the forest path 🍄 inspiration, the warehouse 🏭 brings money and the shop 🎛️ better gear. The 🎯 row at the top shows your next goal.')}
+ return ''+LL('<b>Keikka takana!</b> Kiirettä ei ole: viikko vaihtuu vain, kun teet jotain isompaa. Sauna 🛖 palauttaa energiaa, metsäpolku 🍄 inspiraatiota ja varasto 🏭 rahaa. 🎯-rivi kertoo tavoitteen.','<b>First gig done!</b> No rush: a week only passes when you do something bigger. The sauna 🛖 gives energy, the forest path 🍄 inspiration, the warehouse 🏭 money. The 🎯 row shows your goal.')}
 function meTutSync(){
  const m=S&&S.me;if(!m)return;
  if(m.tut>=0&&m.tut<2&&(S.tracks||[]).length)m.tut=2;
@@ -315,7 +316,7 @@ function meTutSync(){
  if(m.tut===2&&m.st.sets>0){m.tut=3;m.tutW=S.week}
  const h=meTutText();if(h===meTutHtml||!meDom.tut)return;meTutHtml=h;
  meDom.tut.style.display=h?'':'none';
- if(h)meDom.tut.innerHTML=pxEmo('<span class="me-tn">'+LL('Opastus ','Tutorial ')+(m.tut+1)+'/4'+(m.tut<3?LL(' · etenee pelaamalla',' · advances as you play'):'')+'</span><div>'+h+'</div><button data-a="'+(m.tut===3?'tutDone':'tutSkip')+'">'+(m.tut===3?LL('Selvä!','Got it!'):LL('Ohita opastus','Skip tutorial'))+'</button>')}
+ if(h)meDom.tut.innerHTML=pxEmo('<span class="me-tn">'+LL('Opastus ','Tutorial ')+(m.tut+1)+'/4'+(m.tut<3?LL(' · etenee pelaamalla',' · advances as you play'):'')+'</span><div><i class="me-tb" aria-hidden="true"><span>'+h+'</span></i><span class="me-tx">'+h+'</span></div><button data-a="'+(m.tut===3?'tutDone':'tutSkip')+'">'+(m.tut===3?LL('Selvä!','Got it!'):LL('Ohita opastus','Skip tutorial'))+'</button>')}
 
 // ---------- K16: ensikertojen vihjeet ----------
 // Kun pelaaja tulee näkymään ensimmäistä kertaa, ruudulle tulee lyhyt ohjauskortti. Puhelimella näkymien
@@ -580,7 +581,7 @@ const ME_VIEWS={
  credits(){return'<h2 class="me-h">'+(asIcon('compass',24)||'❓')+' '+LL('Ohje','Help')+'</h2><div class="me-help"><p>'+LL('<b>Tavoite:</b> tee biisejä, kerää faneja ja keikkaile, kunnes seisot Suuren Metsäfestivaalin päälavalla.','<b>Goal:</b> make tracks, gather fans and play gigs until you stand on the main stage of the Great Forest Festival.')+'</p>'+
    '<p>'+LL('<b>Liikkuminen:</b> '+meK('WASD tai nuolet, tai napauta karttaa','liiku ohjainsauvalla tai napauta karttaa')+'. <b>Toiminto:</b> '+meK('E tai välilyönti','paina E-nappia')+'. <b>Valikot:</b> '+meK('numeronäppäimet 1–9','napauta vaihtoehtoa')+'. <b>Tauko:</b> '+meK('Esc tai ⏸-nappi','⏸-nappi')+'.',
     '<b>Moving:</b> '+meK('WASD or arrows, or tap the map','move with the joystick or tap the map')+'. <b>Action:</b> '+meK('E or space','press the E button')+'. <b>Menus:</b> '+meK('number keys 1–9','tap an option')+'. <b>Pause:</b> '+meK('Esc or the ⏸ button','the ⏸ button')+'.')+'</p>'+
-   '<p>'+LL('<b>Viikko kuluu</b>, kun julkaiset biisin, käyt töissä, saunot, retkeilet tai bilettät. Energia kuluu tekemiseen, inspiraatio parantaa biisejä.','<b>A week passes</b> when you release a track, work, sauna, go hiking or party. Energy is spent on doing things, inspiration makes your tracks better.')+'</p>'+
+   '<p>'+LL('<b>Viikko kuluu</b>, kun julkaiset biisin, käyt töissä, saunot, retkeilet tai bilettät. Kiirettä ei ole, sillä peli ei lopu mihinkään tiettyyn viikkoon. Energia kuluu tekemiseen, inspiraatio parantaa biisejä.','<b>A week passes</b> when you release a track, work, sauna, go hiking or party. There is no rush, as the game does not end in any particular week. Energy is spent on doing things, inspiration makes your tracks better.')+'</p>'+
    '<p>'+LL('<b>Keikalla</b> pitää löytää muistitikku ja ehtiä koppiin ajoissa. DJ-setissä '+meK('painetaan D F J K (tai napautetaan kaistaa)','napautetaan kaistoja')+', kun nuotti osuu kehykseen.','<b>At a gig</b> you have to find the USB stick and reach the booth on time. In the DJ set you '+meK('press D F J K (or tap the lane)','tap the lanes')+' when a note hits the frame.')+'</p>'+
    '<p>'+LL('<b>Kosketusnäytöllä</b> pelialueen vasemmassa alakulmassa on ohjainsauva ja oikeassa toimintonappi.','<b>On a touch screen</b> there is a joystick in the bottom left of the play area and an action button in the bottom right.')+'</p>'+
    '<h3>'+LL('Puhelimella','On a phone')+'</h3><p>'+LL('Peli toimii pystyssä ja vaakana. Vaakana näet enemmän, ja biisin tekeminen on helpompaa. Zoomaa karttaa nipistämällä tai napeilla <b>−</b> ja <b>+</b>. Koko näytön saat alkuvalikosta tai ☰-valikon napista <b>⛶</b>, ja <b>📜</b> avaa lokin. Tallennus säilyy vain tässä selaimessa – siirrä peli toiseen laitteeseen Tallennukset-valikon vienti- ja tuontitoiminnolla.','The game works in portrait and landscape. In landscape you see more, and making tracks is easier. Pinch the map or use <b>−</b> and <b>+</b> to zoom. Go fullscreen from the main menu or with <b>⛶</b> in the ☰ menu, and <b>📜</b> opens the log. Your save only lives in this browser – move the game to another device with the export and import in the Saves menu.')+'</p></div>'+
@@ -1232,7 +1233,7 @@ button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-vis
 #me-goal .me-go{flex:none;font:600 12px system-ui,sans-serif;color:#15101f;background:#ffd84a;border:0;border-radius:6px;padding:2px 8px;cursor:pointer;align-self:center}#me-goal .me-go:hover,#me-goal .me-op:hover{filter:brightness(1.1)}
 #me-goal .me-op{flex:none;font:700 14px system-ui,sans-serif;color:#15101f;background:#ffd84a;border:0;border-radius:6px;padding:2px 9px;cursor:pointer;align-self:center}body.mob #me-goal .me-op{display:none!important}
 #me-tut{display:flex;gap:10px;align-items:center;background:linear-gradient(90deg,rgba(61,122,47,.35),rgba(106,47,154,.35));border:1px solid var(--g);border-radius:10px;padding:8px 10px;margin:0 0 8px;font-size:14px;animation:me-fade .3s ease-out}
-#me-tut>div{flex:1;min-width:0}#me-tut button{flex:none;font-size:13px;padding:6px 12px;min-height:44px}
+#me-tut>div{flex:1;min-width:0}.me-tb{display:none}#me-tut button{flex:none;font-size:13px;padding:6px 12px;min-height:44px}
 .me-tn{flex:none;font-size:11px;font-weight:700;color:var(--g);border:1px solid var(--g);border-radius:20px;padding:1px 7px}
 #me-hint{position:fixed;z-index:60;left:50%;bottom:max(16px,env(safe-area-inset-bottom));transform:translateX(-50%);width:min(560px,calc(100vw - 24px));display:flex;gap:10px;align-items:center;background:linear-gradient(90deg,rgba(40,80,35,.96),rgba(70,30,100,.96));border:1px solid var(--g);border-radius:12px;padding:9px 11px;font-size:14px;line-height:1.4;box-shadow:0 6px 24px rgba(0,0,0,.6);animation:me-fade .3s ease-out}
 #me-hint>div{flex:1;min-width:0}#me-hint b{color:var(--g)}.me-hn{flex:none;font-size:24px}#me-hint button{flex:none;min-height:44px;padding:6px 14px;font-size:13px}
