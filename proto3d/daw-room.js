@@ -14,7 +14,7 @@ export const LID={w:.66,x:0,y:DESK+.032,z:-1.47,tilt:.20,pad:.022};
 const SKY={spring:[0x9ad8f0,0xfbe6c4],summer:[0x6ac4f0,0xfff0b8],autumn:[0x8ab0d8,0xffc48a],winter:[0xa8c8e8,0xfbe0ea]},NIGHT=[0x141238,0x6a3f8a];
 const NEEDLE={spring:0x4a9a4e,summer:0x2f8a4a,autumn:0x3a7a48,winter:0x5a8a86};
 
-// ---- seinät ja lattia kodin tason mukaan: 0 yksiö, 1 kaksio, 2 mökki
+// ---- seinät ja lattia kodin tason mukaan: 0 mökki, 1 studiosiipi, 2 hirsipinta ja takka
 function shell(s,o){
  const wall=[(x,y)=>{const a=floor((x+20)/.24)%2,b=floor((y+20)/.24)%2;return a^b?0xd98a4a:0xc8743e},(x,y)=>tone(0xc88a50,floor((x+20)/.17)%2?.98:.88),(x,y)=>tone(0xb87440,.80+.26*abs(sin((y+.02)*PI/.23)))][o.home];
  const span=(a,b,y0,y1,z)=>{ // paloiteltu seinä, jotta kuvio ja valo näkyvät
@@ -102,10 +102,10 @@ function furniture(s,o){
  const X=-W+.24;for(const y of[.04,.44,.84])s.p.box(0x9a6236,X,y,-.35,.44,.04,1.5);for(const z of[-1.1,.40])s.p.box(0x9a6236,X,.44,z,.44,.86,.04);
  const n=min(56,20+o.tracks*3);for(let i=0;i<n;i++){const row=i%2,k=floor(i/2),h=.28+.06*r();s.p.box(tone([0xde7367,0x426b89,0xe8b04a,0x669e79,0x8a5ab8,0xf0e4cc][floor(r()*6)],.9),X+.02,.065+row*.40+h/2,-1.04+k*.049,.32,h,.040,r()<.1?.12:0)}
  s.group.add(prop(k=>lava(k,0,0,0,1.25),s,X+.02,.86,-.92));s.p.put(geo.cyl(1.1,9),0x4a9ab0,X,.95,.18,[.11,.18,.11]);for(let i=0;i<9;i++){const a=i*2.4,h=.30+.34*r();s.c.sheet(4,1,(u,v)=>[X+(.05+.34*u*u)*cos(a)*.7+(v-.5)*.09*sin(PI*min(1,u+.1))*sin(a),1.0+h*sin(u*1.9),.18+(.05+.34*u*u)*sin(a)+(v-.5)*.09*sin(PI*min(1,u+.1))*cos(a)],tone(0x3f9a5a,.8+.05*(i%6)))}
- // Sohva vieraalle, yksiössä patja lattialla
+ // Sohva vieraalle, pienessä mökissä patja lattialla
  if(o.home){const c=o.home===2?0x3f7a5a:0xb8506a;for(let i=0;i<2;i++)s.p.box(tone(c,1+.06*i),-W+.50,.30,1.12+i*.76,.80,.22,.74);s.p.box(tone(c,.85),-W+.16,.56,1.50,.24,.66,1.62);for(const z of[.66,2.34])s.p.box(tone(c,.78),-W+.46,.36,z,.86,.44,.18);s.p.box(0x5a3a2a,-W+.48,.10,1.5,.78,.16,1.56);s.p.box(0xffc24a,-W+.36,.58,.98,.14,.34,.36,0,0,.28);s.p.box(0x7a5ad0,-W+.36,.58,2.02,.14,.34,.36,0,.2,.28)}
  else{s.p.box(0xe8dcc8,-W+.52,.12,1.5,.96,.20,1.9);s.p.box(0x4a7ab8,-W+.54,.23,1.85,.98,.06,1.24);s.p.box(0xf8f4ea,-W+.50,.27,.82,.56,.11,.36);s.p.box(0xc89a60,-W+.34,.26,2.95,.5,.5,.5,0,.2);s.p.box(0xd8b078,-W+.34,.515,2.95,.52,.012,.10,0,.2)}
- // Takka mökissä, patteri muualla
+ // Takka toisen laajennuksen jälkeen, sitä ennen patteri
  if(o.home===2){const z=.0;s.group.add(prop(k=>{const st=(x,y,q)=>tone(0x9a948e,.82+.24*abs(sin(x*13+y*17+q*9)));k.p.box(st,0,.45,0,1.05,.90,.55);k.p.box(st,0,1.75,-.06,.62,1.75,.42);k.p.box(0x7a4a2a,0,.94,.03,1.22,.09,.66);k.p.box(0x1c1218,0,.40,.27,.62,.52,.03);for(let i=0;i<3;i++)k.p.beam(0x6a4028,[-.22+i*.06,.19+i*.05,.31],[.22-i*.04,.21+i*.05,.33],.045,1,6);for(let i=0;i<5;i++){const f=k.move(-.16+i*.08,.24,.33,m=>{m.g.put(geo.cyl(.02,5),[0xff6a22,0xffa52c,0xffe25e][i%3],0,.12,0,[.06,.26,.03])});k.tick(t=>f.scale.set(1,.7+.4*sin(t*(7+i)+i*2),1))}},s,W-.30,0,.35,-PI/2))}
  else s.group.add(prop(k=>{for(let i=0;i<11;i++)k.p.box(0xf0ece4,-.45+i*.09,.40,0,.07,.56,.08);k.p.box(0xf0ece4,0,.70,0,1.0,.04,.10)},s,2.75,0,BACK+.14));
  // Ovi oikealla

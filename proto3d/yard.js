@@ -186,8 +186,8 @@ export function pier(s,winter){
 }
 
 const near=(list,p,r)=>list.find(q=>Math.hypot(q.x-p.x,q.y-p.y)<r);
-// 3D-talo on 2D-kuvaa leveämpi, joten keikkapaku seisoo sen vieressä pihalla.
-const spots={img59_480_250:[27.7,14.2]};
+// 3D-talo on 2D-kuvaa leveämpi, joten keikkapaku seisoo sen vieressä pihalla ja pyykit kuivuvat puron puolella.
+const spots={img59_480_250:[27.7,14.2],deco_line_330_338:[12.7,17.7]};
 Object.assign(odds,pihat); // K85: uudet pihat
 export const known=new Set([...Object.keys(odds),'spot']);
 // Asettaa esineet paikoilleen, vaihtaa ne vuodenajan mukana ja vapauttaa lopuksi.

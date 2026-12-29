@@ -6,6 +6,7 @@ import {cabinLife,pondLife} from './homes.js';
 import {siwaLife} from './shopfront.js';
 import {barrelLife,mooseLife,homesteadLife} from './places.js';
 import {churchLife} from './kirkko.js';
+import {extension} from './koti.js';
 
 const {sin,cos,PI}=Math,TAU=PI*2,GOLD=0xffc24a,CREAM=0xfff0cf,INK=0x231a33,WOOD=0x7a4a30;
 const tone=(c,k)=>new T.Color(c).multiplyScalar(k).getHex();
@@ -27,8 +28,8 @@ function smoke(s,x,y,z,color=0xd9d6d2,n=5){
 }
 
 export const dresses={
- // Kuulokkeet savupiipun päällä ja nuotit, jotka karkaavat kotistudiosta.
- home(s){
+ // Kuulokkeet savupiipun päällä ja nuotit, jotka karkaavat kotistudiosta. Laajennukset: koti.js.
+ home(s,t,winter,peak,season=winter?'winter':'summer',home={level:0,works:false}){
   const x=1.35,y=4.42,z=-3.69,orange=0xff8a2a;
   const cans=s.move(x,y-.02,z,h=>{
    h.p.put(geo.ring(.12,16,PI),0x2c2f44,0,0,0,[.78,.86,1.1]);h.p.put(geo.ring(.06,16,PI),orange,0,.08,0,[.8,.86,1.6]);
@@ -37,6 +38,7 @@ export const dresses={
   s.tick(t=>{const q=Math.abs(sin(t*3.6));cans.position.y=y-.02+.05*q;cans.rotation.set(0,-.35,.06*sin(t*3.6))});
   for(let i=0;i<3;i++){const c=[0xffe07a,0xff8fd0,0x86e8ff][i],o=s.move(x,y,z,k=>{k.g.put(geo.ball(1),c,0,0,0,[.13,.1,.08],0,0,.4);k.g.beam(c,[.1,.02,0],[.1,.46,0],.022,1,4);k.g.box(c,.19,.42,0,.2,.07,.03,0,0,-.5)});
    s.tick(t=>{const k=(t*.13+i/3)%1;o.position.set(x+.35*sin(t*1.1+i*2),y+.9+k*1.9,z);o.rotation.set(0,PI/4,.3*sin(t*2+i));o.scale.setScalar(1.15*sin(PI*k)+.01)})}
+  extension(s,t,winter,season,home,{smoke,bulbs});
   s.label=6.4;
  },
  // Koko katto on kosketinsoitin. Johto on kytketty talon kylkeen.
@@ -185,7 +187,7 @@ export function snowCap(root,thick=.1){
 const fresh={sauna:barrelLife,party:mooseLife,joro:homesteadLife,siwa:siwaLife,kirkko:churchLife};
 
 export function dressVillage(view,t){
- const {scene}=view,done=new Map(),snow=new Map(),pools=[];let time=0,season;
+ const {scene}=view,done=new Map(),snow=new Map(),pools=[];let time=0,season,mine={level:0,works:false};
  let glow;
  if(typeof document!=='undefined'){const cv=document.createElement('canvas');cv.width=cv.height=64;const g=cv.getContext('2d'),q=g.createRadialGradient(32,32,2,32,32,32);q.addColorStop(0,'#ffffff');q.addColorStop(.4,'#ffffff66');q.addColorStop(1,'#ffffff00');g.fillStyle=q;g.fillRect(0,0,64,64);glow=new T.CanvasTexture(cv)}
  const plane=new T.PlaneGeometry(1,1).rotateX(-PI/2),v=new T.Vector3();
@@ -209,7 +211,7 @@ export function dressVillage(view,t){
    const make=fresh[stop.id]||dresses[stop.id];if(!make||done.has(stop.id))continue;
    const house=scene.getObjectByName(stop.id+'-glb');if(!house?.visible)continue;
    const x=stop.doorX/20,z=stop.doorY/20,extra={},turn=(stop.plot?.turn||0)*PI/2;
-   const m=sculpt(s=>{make(s,t,season==='winter',fresh[stop.id]?season:chimney(house,x,z));extra.pool=s.pool});
+   const m=sculpt(s=>{make(s,t,season==='winter',fresh[stop.id]?season:chimney(house,x,z),season,mine);extra.pool=s.pool});
    m.root.name='tunnus-'+stop.id;m.root.position.set(x,0,z);m.root.rotation.y=turn;scene.add(m.root);done.set(stop.id,m);
    if(m.root.userData.label)stop.h=Math.max(stop.h,m.root.userData.label);
    if(extra.pool&&glow&&!pools.some(p=>p.id===stop.id)){const [c,a,b,size]=extra.pool,o=new T.Mesh(plane,new T.MeshBasicMaterial({map:glow,color:c,transparent:true,blending:T.AdditiveBlending,depthWrite:false,opacity:0}));o.position.set(x+a*cos(turn)+b*sin(turn),.045,z+b*cos(turn)-a*sin(turn));o.scale.set(size*1.5,1,size);o.renderOrder=1;scene.add(o);pools.push({id:stop.id,o})}
@@ -217,7 +219,8 @@ export function dressVillage(view,t){
  }
  return {
   update({frame:{environment:e}},dt){
-   if(season!==e.season){season=e.season;for(const id of ['lampi','mohi',...Object.keys(fresh)])drop(id)}
+   if(season!==e.season){season=e.season;for(const id of ['lampi','mohi','home',...Object.keys(fresh)])drop(id)}
+   const h=e.home;if(h&&(h.level!==mine.level||h.works!==mine.works)){mine={level:h.level,works:h.works};drop('home')} // mökin remontti (K111)
    attach();winter(e.season==='winter');time+=e.reduceFx?dt*.3:dt;
    shared.time.value=time;shared.uv.value=.05+.6*e.night;
    for(const m of done.values())m.tick(time,{night:e.night,beat:0});

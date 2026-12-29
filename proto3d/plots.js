@@ -1,7 +1,7 @@
 // K72:n paikallinen karttaversio. Ovi pelipikseleinä ja sokkelin estealue
 // ruutuina [vasen, ylä, oikea, ala). Räystäs ja kuljettava kynnys eivät ole seinää.
 export const plots={
- home:  [420,350,18,13,24,17],
+ home:  [420,350,15,13,24,17], // K111: vasemmalla kivijalka ja studiosiipi (koti.js), oikea kylki vapaana autotallille
  shop:  [740,350,34,13,40,17],
  siwa:  [630,600,26,26,31,34,1],
  bar:   [1060,350,50,12,56,17],
