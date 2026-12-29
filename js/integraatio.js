@@ -4,7 +4,7 @@
 
 // ---------- Asetukset ----------
 // Sivustot, joiden sisällä peli keskustelee. Täsmällinen osoite kuten location.origin sen antaa ('https://www.esimerkki.fi'), ei jokerimerkkejä.
-const IG_SIVUT=[];
+const IG_SIVUT=['https://saundimetsa.jauntyhatch1024.chatgpt.site'];
 const IG_V=1,IG_TV=1; // rajapinnan ja tallennusmuodon versio
 const IG_MUOTO='saundimetsa-save',IG_META='saundimetsa2_meta',IG_MAX=4e6; // suurin viesti/tallennus merkkeinä
 const IG_VALI=10000,IG_VAST=20000; // tallennusten väli ja vastauksen odotus (ms)
