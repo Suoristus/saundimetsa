@@ -3,6 +3,7 @@
 import * as T from './lib/three.module.js';
 import {makeHero} from './hero.js';
 import {gauge,setFine,statue} from './folk.js';
+import {preload,queue} from './esilataus.js';
 import {seedOf,someone} from './folk-cast.js';
 import {flesh} from './puppet.js';
 import {clay,geo,mats,seeded,sculpt,shared} from './astra-kit.js';
@@ -40,9 +41,7 @@ function skyMap(a,b,stars){const c=canvas(512,256),x=new T.Color(a),y=new T.Colo
 const glowing=(color,opacity=0,extra={})=>new T.MeshBasicMaterial({color,transparent:true,opacity,blending:T.AdditiveBlending,depthWrite:false,side:T.DoubleSide,fog:false,...extra});
 
 // Takarivi: kuusi jähmetettyä hahmoa, kukin kädet alhaalla ja ylhäällä.
-function statues(n){
- setFine(.45);const list=[];for(let i=0;i<n;i++){const r=someone(i*37+5,'bile');list.push(statue(r,['tallaus','kumijalka','seinäruusu'][i%3],.4+i*.13),statue({...r,hold:undefined},'cheer',.2+i*.1))}setFine(gauge());return list;
-}
+function statues(i){setFine(.45);const r=someone(i*37+5,'bile');try{return[statue(r,['tallaus','kumijalka','seinäruusu'][i%3],.4+i*.13),statue({...r,hold:undefined},'cheer',.2+i*.1)]}finally{setFine(gauge())}}
 // Metsän henki: sarvipäinen valohahmo, joka nousee lavalle tanssimaan soittajan viereen.
 function forestSpirit(){
  const line=clay(),fill=clay(),eyes=clay();
@@ -98,7 +97,7 @@ function desk(parent,H,cloth,logo){
  }};
 }
 
-export function gigView(D,models,t,{gig,artist='',logo=null}={}){
+export function gigView(D,models,t,{gig,artist='',logo=null,high:sunny=true}={}){
  const id=D.ven,scene=new T.Scene(),camera=new T.PerspectiveCamera(52,1.54,.1,170),live=[],own=[];
  const {v,models:sites}=buildVenue(id,t,scene,f=>live.push(f),gig),H=v.floor,stage=buildStage(id,v,t,scene,gig),all=[...sites,...stage.models];
  const sky=skyMap(...v.sky,!home(id)&&id!=='club'||id==='jforest');scene.background=sky;if(sky.isTexture)own.push(sky);scene.fog=new T.Fog(v.sky[1],...v.fog);
@@ -116,7 +115,7 @@ export function gigView(D,models,t,{gig,artist='',logo=null}={}){
  const spots=standing(D.crowd,v),people=D.crowd.map((c,i)=>({c,...spots[i],glow:i%3===2,hot:i%2===0,up:0,side:c.x<400?1:-1}));
  people.forEach((p,i)=>{const near=new Map(wear.map((n,k)=>[n,((k*3+i*5)%8)*.01]));for(const o of people)if(o.type)near.set(o.type,near.get(o.type)+1/(.4+Math.hypot(o.x-p.x,o.z-p.z)));p.type=[...near].sort((a,b)=>a[1]-b[1])[0][0]});
  const rows=backRows(id,v),pool=rows.length,tint=new T.Color(),m4=new T.Matrix4(),q4=new T.Quaternion(),v3=new T.Vector3(),s3=new T.Vector3(),e3=new T.Euler();
- const mass=pool?statues(6).map(g=>{const o=new T.InstancedMesh(g,flesh,pool);o.frustumCulled=false;o.instanceMatrix.setUsage(T.DynamicDrawUsage);scene.add(o);return o}):[];
+ const mass=[],row=i=>{for(const g of statues(i)){const o=new T.InstancedMesh(g,flesh,pool);o.frustumCulled=false;o.instanceMatrix.setUsage(T.DynamicDrawUsage);scene.add(o);mass.push(o)}};
  const batch=(g,material,n)=>{const o=new T.InstancedMesh(g,material,max(1,n));o.frustumCulled=false;o.instanceMatrix.setUsage(T.DynamicDrawUsage);scene.add(o);return o};
  const put=(o,i,x,y,z,s=1,rz=0,ry=0)=>o.setMatrixAt(i,m4.compose(v3.set(x,y,z),q4.setFromEuler(e3.set(0,ry,rz)),typeof s==='number'?s3.setScalar(s):s3.set(...s))),hide=(o,i)=>put(o,i,0,-50,0,0);
  const sticks=batch(new T.CylinderGeometry(.028,.028,.42,5),new T.MeshBasicMaterial({fog:false}),people.length);people.forEach((p,i)=>sticks.setColorAt(i,tint.set(COLORS[i&3])));
@@ -141,7 +140,10 @@ export function gigView(D,models,t,{gig,artist='',logo=null}={}){
  let time=0,ghost=0,energy=.3,hands=0,cut=null,age=0,surfer=null;const eye=new T.Vector3(),aimAt=new T.Vector3(),dir=new T.Vector3(),chain=new T.Quaternion(),want=new T.Quaternion(),toEye=new T.Vector3(),toAim=new T.Vector3();
  function dress(p){const make=models.get(p.type)||models.get('villager');if(!make)return false;if(p.rig&&p.real===models.has(p.type))return true;p.rig?.dispose();p.rig=make(undefined,{seed:seedOf(p.type+p.x.toFixed(2))});p.real=models.has(p.type);scene.add(p.rig.root);return true}
 
+ // Yleisö kootaan pala kerrallaan ennen kuin sali näkyy (esilataus.js). Jos soitto alkaa heti, loput tehdään ensimmäisellä kuvalla.
+ const prep=queue([...(pool?[0,1,2,3,4,5].map(i=>()=>row(i)):[]),...people.map(p=>()=>dress(p)),()=>{sun.castShadow=sunny}]);
  function draw(renderer,D,{dt=0,fx=true,high=true}={}){
+  prep();
   const q=pulseOf(D),{play,bp,bl,bar,pulse,dr}=q;time+=dt;age+=dt;energy=T.MathUtils.damp(energy,play?q.hy:.3,5,dt);const hy=energy,hot=T.MathUtils.smoothstep(hy,.42,.72);hands=T.MathUtils.damp(hands,max(hot,dr>.05?1:0,D.starOn?.9:0),6,dt);
   // Valo sykkii pehmeästi, ei välky: syke on matala ja puolittuu nopeissa biiseissä.
   const beat=fx?pulse*pulse*(bl<.345?.5:1):.35,lit=min(1,.3+.7*hy+dr),hop=(1+hy*9+(dr*4+(D.starOn?3:0)+min(1,D.combo/40)*5+(D.singT>0?3:0)))*.026*(hy>.12?1:.3)*(D.V.jmp||1)*(fx?1:.45);
@@ -194,22 +196,23 @@ export function gigView(D,models,t,{gig,artist='',logo=null}={}){
  function resize(w,h){camera.aspect=w/h;camera.fov=w/h<1.2?62:52;camera.updateProjectionMatrix()}
  function dispose(){hero.dispose?.();for(const p of people)p.rig?.dispose();surfer?.dispose();for(const o of own)o.dispose();const shared3=new Set(Object.values(mats)),done=new Set();
   scene.traverse(o=>{if(o.isInstancedMesh)o.dispose();if(!o.isMesh&&!o.isSprite)return;if(o.isMesh&&!done.has(o.geometry)){done.add(o.geometry);o.geometry.dispose()}for(const m of [o.material].flat())if(m&&!shared3.has(m)&&!done.has(m)){done.add(m);m.map?.dispose();m.dispose()}});puff?.dispose();sun.shadow.dispose();scene.clear()}
- return {scene,camera,draw,resize,dispose,people,rows,id};
+ return {scene,camera,prep,draw,resize,dispose,people,rows,id};
 }
 
 export function installGig({base,layer,models,prepare,restore,enabled}){
  const panel=document.createElement('div'),stageEl=base.parentElement;panel.id='trial-gig';panel.hidden=true;base.before(panel);
  addCss(`#stage.gig3d{isolation:isolate}#stage.gig3d #cv{background:transparent}#trial-gig{position:absolute;overflow:hidden;border-radius:12px;z-index:-1;background:#0b0718}#trial-gig[hidden]{display:none}
  #stage #trial-gig canvas{position:absolute;inset:0;width:100%;height:100%;transform:none;border:0;border-radius:0;outline:0}`);
- const api=window.SM3D;let view,state,cv,failed=false,bugs=0,dirty=true,place='';
+ const api=window.SM3D;let view,state,cv,failed=false,bugs=0,dirty=true,place='',ready=null;
  new ResizeObserver(()=>{dirty=true}).observe(base);
  const inside=()=>enabled()&&api.getCurrentScene()==='dj'&&typeof DJ!=='undefined'&&!!DJ&&!!P;
- function finish(){panel.hidden=true;DJ_3D.on=false;stageEl.classList.remove('gig3d');if(cv){if(cv.parentNode===panel)layer.prepend(cv);cv=null;restore()}view?.dispose();view=state=null}
+ function finish(){ready=null;panel.hidden=true;DJ_3D.on=DJ_3D.odota=false;stageEl.classList.remove('gig3d');if(cv){if(cv.parentNode===panel)layer.prepend(cv);cv=null;restore()}view?.dispose();view=state=null}
  function update(dt){
   if(!inside()){if(view)finish();return}
   const r=base.getBoundingClientRect(),s=stageEl.getBoundingClientRect(),at=[r.left-s.left,r.top-s.top,r.width,r.height].map(Math.round).join();if(at!==place){place=at;dirty=true}
   if(state!==DJ)finish();const renderer=prepare(dirty);if(!renderer)return;
-  if(!view){state=DJ;let logo=null;try{logo=S.pc?.logo||+S.fans>=100?pcLogoImg(512,186):null}catch{}view=gigView(DJ,models,LL,{gig:P.gig,artist:djArt(),logo});dirty=true}
+  if(!view){state=DJ;let logo=null;try{logo=S.pc?.logo||+S.fans>=100?pcLogoImg(512,186):null}catch{}view=gigView(DJ,models,LL,{gig:P.gig,artist:djArt(),logo,high:renderer.shadowMap.enabled});ready=preload(view);dirty=true}
+  if(DJ_3D.odota=!ready(renderer,DJ.ph==='play'))return;
   if(!cv){cv=renderer.domElement;panel.prepend(cv);cv.setAttribute('aria-label',LL('Keikka 3D','Gig 3D'))}
   if(dirty){Object.assign(panel.style,{left:r.left-s.left+'px',top:r.top-s.top+'px',width:r.width+'px',height:r.height+'px'});view.resize(r.width,r.height);dirty=false}
   view.draw(renderer,DJ,{dt:min(.05,dt),fx:!djRfx(),high:renderer.shadowMap.enabled});panel.hidden=false;stageEl.classList.add('gig3d');DJ_3D.on=true;

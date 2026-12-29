@@ -86,6 +86,7 @@ function mtOsa(id,v){const m=mtUra();if(!m)return;const k=mtId(id),e=m.o[k]&&typ
  else if(v==='kesken'){if(!e.j){e.j=1;mtLaske(p+'kesken',true)}}
  else if(v==='lapi'){m.o[k]={k:1};const n=(e.n|0)+1;mtLaske(p+'lapi/yritys-'+(n<3?n:n<5?'3-4':n<10?'5-9':'10+'),true);if(e.a&&m.t>=0)mtLaske('osa-aika/'+k+'/'+mtMin(m.t-e.t),true)}}
 on('osa',mtOsa);
+on('opasAskel',a=>{const n=String(a||'').split('/').map(mtId).join('/');mtKerran('so-'+n,'studio-opastus/'+n)}); // K114: mihin askeleeseen studion opastus jää
 on('fish',i=>mtOsa('kalastus',i&&i.n>0?'lapi':'moka'));on('kala',o=>mtLaske('kala/'+mtId(o),true,1));on('sisaDart',i=>{mtTeko('tikka');mtOsa('tikka',i&&i.pts>=28?'lapi':'moka')});
 const mtMat=(id,w)=>{if(w==='start'){mtTeko('matka-'+id);mtOsa('matka-'+id,'alku')}else if(w==='end')mtOsa('matka-'+id,'lapi')};
 on('india',e=>{if(e)mtMat(e.loc==='goa'?'goa':'himalaja',e.what)});on('turkki',e=>{if(e)mtMat('turkki',e.what)});
@@ -128,7 +129,7 @@ on('ehdotus',(k,m)=>mtKerta('ehdotus/'+mtId(k)+'/'+mtId(m)));
 try{if(typeof document!=='undefined'&&document.addEventListener){
  document.addEventListener('click',e=>{try{const t=/** @type {any} */(e.target),b=t&&t.closest&&t.closest('button');if(!b||!e.isTrusted)return;const a=b.getAttribute('data-a'),f=(/^(\w+)\(/.exec(b.getAttribute('onclick')||'')||[])[1];
   if(a==='set')mtKerta('asetus/'+mtId(String(b.getAttribute('data-v')).replace(':','-')));else if(a||f&&f!=='pickC')mtKerta('nappi/'+(a?'valikko-'+mtId(a):mtId(f)))}catch(x){}},true);
- const oh=t=>{mtSyo=mtS;if(['world','dj','party','studio'].includes(mtRu())&&!meView)mtKerta('ohjaus/'+mtL()+'/'+mtRu()+'/'+t)};
+ const oh=t=>{mtSyo=mtS;if(['world','dj','party','studio'].includes(mtRu())&&typeof meView!=='undefined'&&!meView)mtKerta('ohjaus/'+mtL()+'/'+mtRu()+'/'+t)};
  document.addEventListener('keydown',e=>{if(e.isTrusted)oh('nappaimet')},true);
  document.addEventListener('pointerdown',e=>{if(e.isTrusted)oh(e.pointerType==='touch'?'kosketus':e.pointerType==='pen'?'kyna':'hiiri')},true);
  document.addEventListener('fullscreenchange',()=>{if(document.fullscreenElement)mtKerta('koko-naytto')})}}catch(e){}

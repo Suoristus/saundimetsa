@@ -10,7 +10,7 @@ const DJ_COL=['#7dff6a','#c66bff','#ffb347','#4fc3ff'],DJ_TRAVEL=1.3,
  desert:{n:LL('aavikko','desert'),crowd:26,las:3,bm:3,smoke:0},jforest:{n:LL('japanilainen metsä','Japanese forest'),crowd:10,las:0,bm:1,smoke:0,jmp:1.7},beach:{n:LL('ranta','beach'),crowd:30,las:5,bm:3,smoke:0},mountain:{n:LL('vuoririnne','mountainside'),crowd:18,las:1,bm:2,smoke:1}},
  DJ_SPR={},DJ_OFFS=[-40,-20,0,20,40,60,80],
  DJ_STAR_MIN=.32,DJ_STAR_SEC=14,DJ_STAR_K=2.2; // Metsän henki: vähimmäislataus, kesto täydellä mittarilla (s), latausyksikkö (täysi mittari = K / setin nuottipaino täydellisistä)
-const DJ_3D={on:false}; // K89: proto3d/gig.js asettaa, kun lava ja yleisö näkyvät
+const DJ_3D={on:false,odota:false}; // K89: proto3d/gig.js asettaa, kun lava ja yleisö näkyvät
 const DJ_LAB=label; // alkuperäinen label(): drawDJ varjostaa sen kosketustilassa djTx:llä
 let DJ_MB=null; // testikoukku: true/false pakottaa kosketustilan, null = seuraa mobile.js:n MB:tä
 // Kosketustila, tärinä ja ajoituskorjaus (ms → s; positiivinen = syöte myöhässä äänestä)
@@ -120,7 +120,7 @@ function djSetDlg(){const D=DJ;D.kd=null;
    +(D.wish&&n>1?LL('<br>Eturivi huutaa: ”Soita <b>'+nm(D.wish)+'</b>!”','<br>The front row shouts: “Play <b>'+nm(D.wish)+'</b>!”'):'')
    +(hint?'':LL('<br><b>🌲 Metsän henki:</b> osumat lataavat mittaria. Kun se on yli kolmanneksen, paina '+(mb?'<b>vihreää nappia</b>':'<b>E</b>')+', niin pisteet tuplaantuvat hetkeksi.','<br><b>🌲 Forest Spirit:</b> hits charge the meter. When it is over a third, press '+(mb?'<b>the green button</b>':'<b>E</b>')+' and your points double for a while.'))
    +LL('<br><b>Setti:</b> ','<br><b>Set:</b> ')+(D.list.map((tr,i)=>(i+1)+'. '+nm(tr)).join(' → ')||LL('<i>tyhjä</i>','<i>empty</i>'))+LL('<br><b>Energian kaari:</b> ','<br><b>Energy arc:</b> ')+a.txt+djPlanTxt(D),
-  opts:[{t:LL('Aloita setti!','Start the set!'),sub:D.list.length+LL(' biisiä · ',' tracks · ')+(P.gig?.n?esc(P.gig.n):DJ.V.n)+(P.gig?.loc?' · '+esc(P.gig.loc):''),dis:!djSetOk(D),fn:djBegin},
+  opts:[{t:LL('Aloita setti!','Start the set!'),sub:D.list.length+LL(' biisiä · ',' tracks · ')+(P.gig?.n?esc(P.gig.n):DJ.V.n)+(P.gig?.loc?' · '+esc(P.gig.loc):''),dis:!djSetOk(D),fn:djAlku},
    ...(n>1?D.pool.map(tr=>{const i=D.list.indexOf(tr);return{t:(i>=0?'✔ '+(i+1)+'. ':'＋ ')+nm(tr),sub:djBpm(tr)+' BPM · '+laMs(laSec(djBars(tr),djBpm(tr)))+LL(' · laatu ',' · quality ')+(tr.q??'?')+LL(' · energia ',' · energy ')+Math.round(djEnergy(tr))+(djHitStr(tr)>=.3?LL(' · 🎤 hitti – yleisö tunnistaa',' · 🎤 hit – the crowd knows it'):'')+(i>=0?LL(' · poista setistä',' · remove from set'):full?LL(' · setti täynnä',' · set is full'):''),dis:i<0&&full,
     fn:()=>{i>=0?D.list.splice(i,1):D.list.push(tr);djSetDlg()}}}):[]),
    {t:LL('🎛️ Soundcheck','🎛️ Sound check'),sub:LL('kokeile napit läpi ennen settiä, noin puoli minuuttia','try out the controls before the set, about half a minute'),fn:()=>djHarjAlku()},
@@ -150,6 +150,8 @@ const DJ_OPPI=10,DJ_KONK=20,djOpp=n=>Math.max(0,1-(n||0)/DJ_OPPI),djKon=n=>Math.
 // Murto-osa jaetaan tahdeille (DJ_JAKO): esim. −0,75 = kolme neljästä tahdista on tason helpompia, joten nuotit lisääntyvät tasaisesti eikä hyppäyksin.
 const DJ_JAKO=[.125,.625,.375,.875];
 function djNousu(D,f,bar){const a=D.opp||0,w=Math.min(1,f/.6);return Math.floor(-(.75+1.25*a)*(1-w)+(.3*(D.kon||0)-.9*a)*w+DJ_JAKO[bar&3])}
+// Jos lava vielä latautuu, setti alkaa heti sen jälkeen (K115): muuten ensimmäiset nuotit menisivät ohi.
+function djAlku(){if(DJ&&DJ_3D.odota)DJ.alkaa=1;else djBegin()}
 function djBegin(){const D=DJ,p=P,st=djStats(),n=D.list.length;let t0=0;
  if(SETTINGS.hints&&S.me&&S.me.hs)S.me.hs.dj=1;
  D.easy=!!st.easy;D.lvl=Math.max(0,Math.min(5,+p.lvl||0));D.opp=djOpp(st.sets);D.kon=djKon(st.sets);D.dl=D.lvl+(p.gig?.win?.5:0)-(D.easy?1.5:0)-(!D.easy&&djMb()&&D.lvl>=3?.5:0);/* kosketuksella korkeilla tasoilla hieman harvempi kartta (sormi peittää kaistan) */D.trav=DJ_TRAVEL/DJ_SPEEDS[st.speed][1];
@@ -725,7 +727,7 @@ function drawDJ(){
 
 // ---------- Näkymä ja syöte ----------
 SCREENS.dj={runInDlg:true,help:LL('DJ-setti: D F J K (tai ← ↓ ↑ →) kun nuotti osuu kehykseen · pitkät nuotit pidetään pohjassa · raidalliset rullataan · E / Enter: Metsän henki (pisteet ×2, kun mittari on yli kolmanneksen) · VÄLILYÖNTI: droppi iskulle, suodin pohjassa pitäen, miksauksen vaihto · miksauksessa D/F hidastaa ja J/K nopeuttaa tulevaa levyä · kosketus: napauta/pidä ruudun neljää pystypalkkia (usea sormi käy) ja keltaista nappia','DJ set: D F J K (or ← ↓ ↑ →) when a note hits the frame · hold long notes down · striped notes are rolled · E / Enter: Forest Spirit (points ×2 when the meter is over a third) · SPACE: drop on the beat, hold for the filter, switch during a mix · in a mix D/F slows and J/K speeds up the incoming record · touch: tap/hold the four vertical bars on screen (multi-touch works) and the yellow button'),
- upd(dt){if(DJ&&P)updDJ(dt)},draw(){if(!DJ||!P)return;if(!DJ_3D.on)return b3Ei();drawDJ();if(DJ.ph==='play')try{djReadDraw()}catch(e){}},
+ upd(dt){if(!DJ||!P)return;if(DJ.alkaa){if(DJ_3D.odota)return;DJ.alkaa=0;djBegin()}updDJ(dt)},draw(){if(!DJ||!P)return;if(!DJ_3D.on)return b3Ei();drawDJ();if(DJ.ph==='play')try{djReadDraw()}catch(e){}},
  key(k,e){if(!DJ)return false;const m=DJ_KEYMAP[k];
   if(m!=null){if(!e||!e.repeat)djDown(m);return true}
   if(k===' '){if(!e||!e.repeat)djSpace(1);return true}

@@ -56,7 +56,7 @@ export function installDaw({layer,borrow,enabled}){
  #panel .daw-bar{display:flex;margin:4px 0}
  body:not(.daw-on) #panel .daw-bar{display:none}
  `);
- let room,key='',cv,k=0,to=1,hold=0,wait=0,failed=false,size='',look,sketched=-9,rect,tall=0,since=0,late=0;
+ let room,key='',cv,k=0,to=1,hold=0,wait=0,failed=false,size='',look,sketched=-9,rect,tall=0,since=0,late=0,laid=-1;
  const picture=document.createElement('canvas');picture.width=528;picture.height=352;
  const calm=()=>!!get(()=>SETTINGS.reduceFx,false)||matchMedia('(prefers-reduced-motion:reduce)').matches,phone=()=>root.classList.contains('mob');
  const here=()=>!failed&&enabled()&&window.SM3D.getCurrentScene()==='studio';
@@ -79,7 +79,7 @@ export function installDaw({layer,borrow,enabled}){
   room=dawRoom({...o,covers,logo},{screen:picture});room.state=o;sketched=-9;label();
  }
  function open(renderer){
-  build();cv=renderer.domElement;look=cv.getAttribute('aria-label');back.append(cv);back.hidden=false;root.classList.add('daw-on');size='';rect=null;tall=0;k=0;to=1;hold=.45;if(calm()||late>.5){k=1;hold=0}late=0; // 3D valmistui vasta, kun DAW oli jo käytössä: ei kamera-ajoa
+  build();cv=renderer.domElement;look=cv.getAttribute('aria-label');back.append(cv);back.hidden=false;root.classList.add('daw-on');size='';rect=null;tall=0;laid=-1;k=0;to=1;hold=.45;if(calm()||late>.5){k=1;hold=0}late=0; // 3D valmistui vasta, kun DAW oli jo käytössä: ei kamera-ajoa
   bar();
  }
  function finish(){
@@ -94,7 +94,8 @@ export function installDaw({layer,borrow,enabled}){
   const r=panel.getBoundingClientRect(),next={x:r.left,y:r.top,w:r.width,h:r.height};if(was)panel.style.transform=was;
   const moved=!rect||Math.abs(rect.x-next.x)+Math.abs(rect.y-next.y)+Math.abs(rect.w-next.w)+Math.abs(rect.h-next.h)>.6;rect=next;return moved;
  }
- function place(vw,vh){
+ // laid = missä vaiheessa paneeli on viimeksi aseteltu. Napautus kesken ajon hyppää loppuun kehysten välissä, ja paneeli pitää silti vielä asetella (K114).
+ function place(vw,vh){laid=k;
   const gone=k<.42;panel.classList.toggle('daw-away',gone);panel.classList.toggle('daw-move',k<1);
   if(k>=1){panel.style.transform=panel.style.opacity='';return}
   if(gone)return;const q=room.corners(vw,vh).map(([x,y])=>[x-rect.x,y-rect.y]);panel.style.transform='matrix3d('+warp(rect.w,rect.h,q).map(n=>+n.toFixed(8)).join()+')';panel.style.opacity=T.smoothstep(k,.42,.70).toFixed(3);
@@ -109,7 +110,7 @@ export function installDaw({layer,borrow,enabled}){
   // Puhelimessa DAW peittää huoneen kokonaan: lopeta piirto.
   const covered=k>=1&&phone();if(back.hidden!==covered)back.hidden=covered;
   wait+=dt;const shifted=k>0?measure():!rect&&measure(),next=vw+'x'+vh+'@'+devicePixelRatio;
-  if(k>=1&&!moving&&!shifted&&next===size&&(covered||wait<.05))return;
+  if(k>=1&&laid===k&&!moving&&!shifted&&next===size&&(covered||wait<.05))return;
   if(next!==size){size=next;const coarse=phone()||matchMedia('(pointer:coarse)').matches;renderer.setPixelRatio(Math.min(devicePixelRatio,coarse?1:1.5,Math.sqrt((coarse?940000:2200000)/(vw*vh))));renderer.setSize(vw,vh,false);renderer.shadowMap.enabled=!coarse}
   const play=!!get(()=>timer&&cur===ST,false),step=play?Math.max(0,get(()=>stVizStep,0)):-1;
   if(k<1&&(step!==sketched||moving&&sketched===-9)){sketch(picture,step);room.map.needsUpdate=true;sketched=step}

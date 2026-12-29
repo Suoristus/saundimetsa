@@ -107,7 +107,7 @@ function clouds(cc,high){
 export function flightView(D,{high=true}={}){
  const A=[airport(high),clouds(D.cc,high),buildPlace(D.cc,D.id||D.cc,'day',{high,shadow:26})],P=plane();let on=-1,w=0,h=0;A[2].scene.fog.far*=1.5;
  const glint=A[1].soft(0xffffff,.0,1,3);
- return{A:A[2],resize(a,b){w=a;h=b;for(const q of A)q.resize(a,b)},dispose(){A[Math.max(0,on)].scene.remove(P.root);A[0].scene.add(P.root);for(const q of A)q.dispose()},
+ return{A:A[2],osat:A,resize(a,b){w=a;h=b;for(const q of A)q.resize(a,b)},dispose(){A[Math.max(0,on)].scene.remove(P.root);A[0].scene.add(P.root);for(const q of A)q.dispose()},
   draw(renderer,{dt,fx}){const F=UL_FL;if(!F)return;const t=F.t,i=t<1.6?0:t<3.1?1:2,z=fx?1:0,a=A[i],r=P.root;if(i!==on){a.scene.add(r);on=i}P.tick(t,{});
    if(i===0){const k=t/1.6,e=k*k,up=max(0,k-.62),y=1.9+up*up*42,x=-12+e*44;r.position.set(x,y,0);r.rotation.set(0,0,ease(k,.55,.80)*.24);P.gear.visible=true;a.step(dt,t,fx);a.look([x*.86+3.2-2*k,2.3+.03*sin(t*50)*z*(1-up*3),15.5],[x*.95+1.2,2.6+y*.42-.8,0]);a.fov(44)}
    else if(i===1){const k=(t-1.6)/1.5;r.position.set(.3*sin(t*1.7)*z,.35*sin(t*1.1)*z,0);r.rotation.set(.05*sin(t*1.3)*z,0,.05+.02*sin(t*1.9)*z);P.gear.visible=false;a.step(dt,t,fx);const q=lerp(-.62,.50,ease(k));a.look([15*sin(q),2.0+1.1*k,16.5*cos(q)],[.4,.2,0]);a.fov(44);glint.position.set(5.2,1.1,1.1);glint.material.opacity=.8*ease(k,.35,.5)*(1-ease(k,.5,.7))}

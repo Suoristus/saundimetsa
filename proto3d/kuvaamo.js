@@ -1,6 +1,6 @@
 // Kuvaamo: hahmojen muotokuvat dialogeihin. Sama valo valmiille kuville (tools/kuvaamo.mjs) ja pelaajan omalle hahmolle (creator.js).
 import * as T from './lib/three.module.js';
-import {folk,closeUp} from './folk.js';
+import {folk,forget,closeUp} from './folk.js';
 import {shared} from './astra-kit.js';
 
 const PI=Math.PI;
@@ -13,16 +13,22 @@ export function lights(scene){
  return scene;
 }
 const FRAMES=[[0,''],[1,''],[0,'A'],[0,'E'],[0,'O']]; // lepo, silmät kiinni ja kolme puheasentoa
+// Kuvan varjostimet taustalla ennen ensimmäistä kuvaa: käännös veisi muuten yli sekunnin dialogin avautuessa (K115).
+export async function ready(renderer){
+ const rig=folk(bare({})),scene=lights(new T.Scene()),cam=new T.PerspectiveCamera(20,1,.1,40);scene.add(rig.root);renderer.setClearColor(0,0);
+ try{renderer.compile(scene,cam);for(let i=0;i<120&&!renderer.info.programs.every(p=>p.isReady());i++)await new Promise(r=>setTimeout(r,25));renderer.setPixelRatio(1);renderer.setSize(SHEET.size*2,SHEET.size*2,false);renderer.render(scene,cam)}finally{rig.dispose()}
+}
 // Arkki: vasemmalla kasvot, oikealla päällekkäin paikat: silmät kiinni ja suut A, E ja O. Samat luvut ovat js/kasvot.js:n tyyleissä.
 export const SHEET={size:192,width:288,eyes:[58,60,96,42],mouth:[80,102,58,36]};
 const bare=r=>({...r,hold:{},carry:undefined,gear:(r.gear||[]).filter(g=>!['reppu','bag','siivet','häntä','vyölaukku'].includes(Array.isArray(g)?g[0]:g))});
-const person=recipe=>{const rig=closeUp(()=>folk(bare(recipe)));rig.step(0,0,'kuva',0,2);rig.step(.5,0,'kuva',0,2);const m=rig.measures;
- return{root:rig.root,face:rig.face,dispose:rig.dispose,at:p=>p.set(0,m.cy-m.bones.head[2],m.cz).applyMatrix4(rig.bone.head.matrixWorld),R:m.R*rig.root.scale.x}};
+const person=(recipe,once)=>{const rig=closeUp(()=>folk(bare(recipe)));rig.step(0,0,'kuva',0,2);rig.step(.5,0,'kuva',0,2);const m=rig.measures;
+ return{root:rig.root,face:rig.face,dispose(){rig.dispose();if(once)closeUp(()=>forget(bare(recipe)))},at:p=>p.set(0,m.cy-m.bones.head[2],m.cz).applyMatrix4(rig.bone.head.matrixWorld),R:m.R*rig.root.scale.x}};
 // Eläin: head = pään paikka ja koko. Kuvat ovat samoja, joten eläin ei puhu.
 const animal=(rig,[x,y,z,R])=>({root:rig.root,face(){},dispose(){rig.dispose?.()},at:p=>rig.root.localToWorld(p.set(x,y,z)),R});
 // renderer on lainassa: koko ja läpinäkyvyys asetetaan tässä. subject = resepti tai {rig, head}.
-export function sheet(renderer,subject,{yaw=.26,over=2}={}){
- const {size,width,eyes,mouth}=SHEET,who=subject.rig?animal(subject.rig,subject.head):person(subject),scene=lights(new T.Scene()),cam=new T.PerspectiveCamera(20,1,.1,40),c=document.createElement('canvas'),g=c.getContext('2d');
+// once: malli on tiheä ja tarvitaan vain tähän kuvaan, joten se vapautetaan heti.
+export function sheet(renderer,subject,{yaw=.26,over=2,once=false}={}){
+ const {size,width,eyes,mouth}=SHEET,who=subject.rig?animal(subject.rig,subject.head):person(subject,once),scene=lights(new T.Scene()),cam=new T.PerspectiveCamera(20,1,.1,40),c=document.createElement('canvas'),g=c.getContext('2d');
  c.width=width;c.height=size;scene.add(who.root);who.root.rotation.y=yaw;who.root.updateMatrixWorld(true);
  const p=who.at(new T.Vector3()),R=who.R,d=R*1.70/Math.tan(cam.fov*PI/360);
  p.y-=R*.12;cam.position.set(p.x,p.y+R*.18,p.z+d);cam.lookAt(p);cam.updateMatrixWorld();

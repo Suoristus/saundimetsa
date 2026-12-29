@@ -60,7 +60,7 @@ window.ME_EXTRA=(window.ME_EXTRA||[]).concat([
 // ================= Kentät =================
 let PW=1600,PH=1100;
 // K74: 3D-bilenäkymä (proto3d/bileet.js) asettaa iso = {point,from} ja draw(p). Niin kauan kuin iso puuttuu, näkyy odotuskuva (b3Ei).
-const PA_3D={iso:null,draw:null};
+const PA_3D={iso:null,draw:null,odota:false}; // odota: 3D-paikka latautuu, bileet eivät vielä kulu (K115)
 const BOOTH={x:1325,y:150},GATE={x:80,y:1020},
  BAR={x:620,y:320,e:'🚰',n:LL('Vesipiste','Water Point')},CHILL={x:300,y:640,e:'⛺',n:LL('Chill-teltta','Chill Tent')},FIRE={x:820,y:830,e:'🔥',n:LL('Nuotio','Campfire')},
  SPOTS=[{x:860,y:790,n:LL('nuotiolla','by the campfire')},{x:340,y:600,n:LL('chill-teltalla','at the chill tent')},{x:240,y:200,n:LL('leirialueella','in the camping area')},{x:1400,y:900,n:LL('parkkipaikalla','in the parking lot')}];
@@ -819,7 +819,7 @@ function paBagTap(h){const p=P;
   if(bg.mb&&!(p.seen||(p.seen={}))[it.id]&&!(p.armed===h.i&&p.armT>0)){p.armed=h.i;p.armT=3.5;return}
   p.seen[it.id]=1;p.armed=-1;p.armT=0;paUse(h.i)}}
 SCREENS.party={help:LL('Bileet: liiku WASD/nuolet tai napauta · E/välilyönti = toiminto ja tanssi tahdissa · Shift (tai R) = juoksu · Q = ”ei nyt” · 1–6 = repun esineet','Party: move with WASD/arrows or tap · E/Space = action and dancing on the beat · Shift (or R) = run · Q = “not now” · 1–6 = backpack items'),
- upd(dt){if(P)updParty(dt)},draw(){if(P)PA_3D.iso?PA_3D.draw(P):b3Ei()},interact(){partyInteract()},
+ upd(dt){if(P&&!PA_3D.odota)updParty(dt)},draw(){if(P)PA_3D.iso?PA_3D.draw(P):b3Ei()},interact(){partyInteract()},
  key(k,e){const p=P;if(!p)return false;if(k>='1'&&k<='6'){if(!e||!e.repeat)paUse(+k-1);return true}if(k==='q'){if(!e||!e.repeat)paNo();return true}if(k==='r'){if(!e||!e.repeat)p.run=!p.run;return true}return false},
  pointer(x,y){const p=P;if(!p)return;
   const bg=paBag();
@@ -865,10 +865,11 @@ function paK12Tick(p,dt){if(!p.M)return;const i=paArcIdx(p);if(i===p.arc)return;
 function paArcHud(g,p,kx=W/2){const tb=p.mode==='guest'?PA_ARC_G:PA_ARC_H;if(!(p.arc>=0)||!tb[p.arc])return;const q=tb[p.arc],y=p.mode==='guest'?(p.kpT>0?54:36):94;
  paT(g,paTx(q[2]+' '+q[1])+'  '+tb.map((x,i)=>i<=p.arc?'●':'○').join(' '),kx,y,11,'#cfc8ee','center')}
 // Emoji-varalla: jos järjestelmän fontti ei piirrä emojia (laatikko tai tyhjä), piirretään yksinkertainen symboli
+let paEmoG=null,paEmoT; // yksi pieni kangas kaikille: pikselien luku näytönohjaimelta pysäytti pelin (K115)
 const PA_EMO_OK={},PA_EMO_FB={'✨':'✦','🏮':'☗','💾':'▣','🎧':'∩','🐕':'♞','🔌':'~','❓':'?','💧':'●','🥞':'≡','🎟️':'#','⚙️':'✱','🟢':'●','🧘':'♀','📱':'▯','🪩':'◍','🧊':'□','🚰':'≈','🛏️':'▭','⚡':'ϟ','🪴':'♣','🛋️':'▬','🌭':'⌐','🍲':'◡','♪':'♪'};
 function paEmoOk(e){let r=PA_EMO_OK[e];if(r!==undefined)return r;r=true;
- try{const c=document.createElement('canvas');c.width=c.height=24;const g=c.getContext('2d'),px=s=>{g.clearRect(0,0,24,24);g.font='18px system-ui,sans-serif';g.textBaseline='middle';g.fillStyle='#000';g.fillText(s,2,12);const d=g.getImageData(0,0,24,24).data;if(!d||typeof d.length!=='number'||!d.length)return null;let h=0,n=0;for(let i=3;i<d.length;i+=4)if(d[i]>40){n++;h=(h*31+i)|0}return n?h+':'+n:'0'};
-  const a=px(e);if(a!==null){const t=px('\u{10FFFF}');r=a!=='0'&&a!==t}}catch(err){r=true}
+ try{if(!paEmoG){const c=document.createElement('canvas');c.width=c.height=24;paEmoG=c.getContext('2d',{willReadFrequently:true})}const g=paEmoG,px=s=>{g.clearRect(0,0,24,24);g.font='18px system-ui,sans-serif';g.textBaseline='middle';g.fillStyle='#000';g.fillText(s,2,12);const d=g.getImageData(0,0,24,24).data;if(!d||typeof d.length!=='number'||!d.length)return null;let h=0,n=0;for(let i=3;i<d.length;i+=4)if(d[i]>40){n++;h=(h*31+i)|0}return n?h+':'+n:'0'};
+  const a=px(e);if(a!==null){if(paEmoT===undefined)paEmoT=px('\u{10FFFF}');r=a!=='0'&&a!==paEmoT}}catch(err){r=true}
  return PA_EMO_OK[e]=r}
 function paEmoFb(g,e,x,y,s){let h=0;for(let i=0;i<e.length;i++)h=(h*31+e.charCodeAt(i))|0;const cols=['#e2504c','#ffb347','#4fc3ff','#c66bff','#7dff6a','#ff7ad1'];g.fillStyle='rgba(0,0,0,.35)';g.beginPath();g.arc(x,y,s*.46,0,7);g.fill();g.fillStyle=cols[Math.abs(h)%6];g.beginPath();g.arc(x,y,s*.38,0,7);g.fill();
  g.font='700 '+Math.round(s*.55)+'px system-ui,sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillStyle='#15101f';g.fillText(PA_EMO_FB[e]||'●',x,y+1)}

@@ -2,7 +2,6 @@
 // Jokainen luu on lepoasennossa ilman kiertoa. Siksi asento voidaan laskea suoraan, ilman valmiita animaatioita.
 import * as T from './lib/three.module.js';
 import {clay,shared} from './astra-kit.js';
-import {toCreasedNormals} from './lib/BufferGeometryUtils.js';
 
 // Värin lisämerkit: uv(c) hehkuu yöllä ja klubilla, lit(c) aina.
 export const uv=c=>c|0x1000000,lit=c=>c|0x2000000;
@@ -66,6 +65,31 @@ flesh.customProgramCacheKey=()=>'nukke';
 flesh.dispose=()=>{};
 export const keep=g=>{g.dispose=()=>{};return g},drop=g=>T.BufferGeometry.prototype.dispose.call(g);
 
+// Pehmeät normaalit, mutta taitteet (yli crease rad) jäävät teräviksi. Sama tulos kuin Three.js:n toCreasedNormals, mutta
+// kulmat haetaan numerotaulusta eikä teksteistä: hahmon rakentaminen ei saa pysäyttää kuvaa (K115).
+export function creased(pos,crease){
+ const n=pos.length/3,nf=n/3,F=new Float64Array(nf*3),G=new Int32Array(n),K=new Int32Array(n*3),out=new Float32Array(n*3),limit=Math.cos(crease),grain=(1+1e-10)*1e2;
+ let size=1024;while(size<n*2)size*=2;
+ const slot=new Int32Array(size),first=new Int32Array(n);let groups=0;
+ for(let f=0;f<nf;f++){
+  const i=f*9,ax=pos[i]-pos[i+3],ay=pos[i+1]-pos[i+4],az=pos[i+2]-pos[i+5],cx=pos[i+6]-pos[i+3],cy=pos[i+7]-pos[i+4],cz=pos[i+8]-pos[i+5];
+  const x=cy*az-cz*ay,y=cz*ax-cx*az,z=cx*ay-cy*ax,l=Math.sqrt(x*x+y*y+z*z)||1;F[f*3]=x/l;F[f*3+1]=y/l;F[f*3+2]=z/l;
+ }
+ for(let v=0;v<n;v++){
+  const i=v*3,x=K[i]=pos[i]*grain,y=K[i+1]=pos[i+1]*grain,z=K[i+2]=pos[i+2]*grain;
+  let h=(Math.imul(x|0,73856093)^Math.imul(y|0,19349663)^Math.imul(z|0,83492791))&size-1;
+  for(;;h=h+1&size-1){const g=slot[h];if(!g){first[groups]=v;slot[h]=++groups;G[v]=groups-1;break}const o=first[g-1]*3;if(K[o]===K[i]&&K[o+1]===K[i+1]&&K[o+2]===K[i+2]){G[v]=g-1;break}}
+ }
+ const start=new Int32Array(groups+1),list=new Int32Array(n);for(let v=0;v<n;v++)start[G[v]+1]++;for(let g=0;g<groups;g++)start[g+1]+=start[g];
+ const fill=start.slice();for(let v=0;v<n;v++)list[fill[G[v]]++]=v/3|0;
+ for(let v=0;v<n;v++){
+  const f=(v/3|0)*3,x=F[f],y=F[f+1],z=F[f+2];let a=0,b=0,c=0;
+  for(let k=start[G[v]],end=start[G[v]+1];k<end;k++){const o=list[k]*3;if(x*F[o]+y*F[o+1]+z*F[o+2]>limit){a+=F[o];b+=F[o+1];c+=F[o+2]}}
+  const l=Math.sqrt(a*a+b*b+c*c)||1;out[v*3]=a/l;out[v*3+1]=b/l;out[v*3+2]=c/l;
+ }
+ return out;
+}
+
 // bones: {nimi:[vanhempi,x,y,z]} juuren koordinaateissa, vanhempi ensin.
 // build(on): on('head') → vaha yhdelle luulle, on((x,y,z)=>['a','b',osuus]) → vaha kahden luun väliin.
 export function sew(bones,build,crease=.75){
@@ -75,7 +99,7 @@ export function sew(bones,build,crease=.75){
   if(typeof key==='string'&&!(key in index))throw Error('Luu puuttuu: '+key);
   const k=clay();parts.set(key,k);list.push([key,k]);return k;
  });
- const total=list.reduce((n,[,k])=>n+k.size/3,0),pos=new Float32Array(total*3),rgb=new Float32Array(total*3),mark=new Float32Array(total),art=new Float32Array(total*4),ib=new Uint8Array(total*4),ic=new Uint8Array(total*4),si=new Uint16Array(total*4),sw=new Float32Array(total*4);
+ const total=list.reduce((n,[,k])=>n+k.size/3,0),pos=new Float32Array(total*3),rgb=new Float32Array(total*3),mark=new Float32Array(total),inked=list.some(([,k])=>k.deco.length),art=inked&&new Float32Array(total*4),ib=inked&&new Uint8Array(total*4),ic=inked&&new Uint8Array(total*4),si=new Uint8Array(total*4),sw=new Uint8Array(total*4); // tiiviit luvut: yksi hahmo vie muuten 2,7 Mt
  let o=0;
  for(const [key,k] of list){
   if(!k.size)continue;
@@ -85,19 +109,19 @@ export function sew(bones,build,crease=.75){
    ib.set([p.b>>16&255,p.b>>8&255,p.b&255],n);ic.set([p.c>>16&255,p.c>>8&255,p.c&255],n);
   });
   for(let i=0;i<p.length/3;i++,o++){
-   if(typeof key==='string'){si[o*4]=index[key];sw[o*4]=1;continue}
+   if(typeof key==='string'){si[o*4]=index[key];sw[o*4]=255;continue}
    const [a,b,w]=key(p[i*3],p[i*3+1],p[i*3+2]);
-   si[o*4]=index[a];si[o*4+1]=index[b];sw[o*4]=1-w;sw[o*4+1]=w;
+   si[o*4]=index[a];si[o*4+1]=index[b];const q=Math.round(w*255);sw[o*4]=255-q;sw[o*4+1]=q;
   }
   g.dispose();
  }
  const g=new T.BufferGeometry();
  g.setAttribute('position',new T.BufferAttribute(pos,3));g.setAttribute('color',new T.BufferAttribute(rgb,3));
- g.setAttribute('mark',new T.BufferAttribute(mark,1));g.setAttribute('skinIndex',new T.BufferAttribute(si,4));g.setAttribute('skinWeight',new T.BufferAttribute(sw,4));
- g.setAttribute('art',new T.BufferAttribute(art,4));g.setAttribute('inkB',new T.BufferAttribute(ib,4,true));g.setAttribute('inkC',new T.BufferAttribute(ic,4,true));
+ g.setAttribute('mark',new T.BufferAttribute(mark,1));g.setAttribute('skinIndex',new T.BufferAttribute(si,4));g.setAttribute('skinWeight',new T.BufferAttribute(sw,4,true));g.setAttribute('normal',new T.BufferAttribute(creased(pos,crease),3));
+ if(inked){g.setAttribute('art',new T.BufferAttribute(art,4));g.setAttribute('inkB',new T.BufferAttribute(ib,4,true));g.setAttribute('inkC',new T.BufferAttribute(ic,4,true))} // ilman kuosia art on varjostimessa 0
  g.computeBoundingBox();
  const size=g.boundingBox.getSize(new T.Vector3());
- return {bones,names,geometry:toCreasedNormals(g,crease),height:g.boundingBox.max.y,reach:Math.max(size.x,size.y,size.z)};
+ return {bones,names,geometry:g,height:g.boundingBox.max.y,reach:Math.max(size.x,size.y,size.z)};
 }
 
 // Uusi yksilö samasta mallista. Geometria on yhteinen, luuranko oma.
@@ -141,6 +165,6 @@ export function freeze(rig){
  const g=rig.mesh.geometry,n=g.attributes.position.count,pos=new Float32Array(n*3),v=new T.Vector3(),out=new T.BufferGeometry();
  for(let i=0;i<n;i++){rig.mesh.getVertexPosition(i,v);v.toArray(pos,i*3)}
  out.setAttribute('position',new T.BufferAttribute(pos,3));
- for(const id of ['color','mark','art','inkB','inkC'])out.setAttribute(id,g.attributes[id].clone());
+ for(const id of ['color','mark','art','inkB','inkC'])if(g.attributes[id])out.setAttribute(id,g.attributes[id].clone());
  out.computeVertexNormals();return out;
 }

@@ -6,7 +6,7 @@ import {heroLook,outfitLook,seedOf,someone} from './folk-cast.js';
 import {mushroom} from './trip-worlds.js';
 import {geo,sculpt,shared} from './astra-kit.js';
 import {blend,tone} from './puppet.js';
-import {sheet as faceSheet} from './kuvaamo.js';
+import {sheet as faceSheet,ready as faceReady} from './kuvaamo.js';
 
 const {sin,cos,abs,min,max,PI,floor}=Math,TAU=PI*2;
 const css=c=>'#'+(c&0xffffff).toString(16).padStart(6,'0');
@@ -160,7 +160,7 @@ export function installCreator(){
   ideas(d){const box=document.getElementById('cr-ideas');if(!box)return;box.hidden=!d.ideas;if(!d.ideas)return;box.innerHTML='<div class="cr-row">'+d.ideas.map((_,i)=>`<button type="button" class="cr-t" data-a="cr" data-v="idea:${i}" aria-pressed="false" aria-label="${LL('Asuehdotus','Outfit suggestion')} ${i+1}"><canvas width="112" height="150" data-idea="${i}"></canvas></button>`).join('')+`</div><button type="button" class="cr-more" data-a="cr" data-v="style:${d.sty}">🎲 ${LL('Näytä uudet ehdotukset','Show new suggestions')}</button>`},
   pose(p,ms=0){pose=p;until=ms?performance.now()+ms:0},get posed(){return pose},
   // Kokovartalokuva pelin muihin kohtiin ja kuva-arkki dialogin naamakuvaksi. Oma piirtopinta vapautetaan heti.
-  picture,sheet
+  picture,sheet,warm:()=>{if(!dead)studio().catch(()=>{})}
  };
  const pics=new Map();
  // Dialogin puhuja, jolla ei ole valmista kuvaa: 'player' tai bilevieras 'npc:Nimi' samannäköisenä kuin tanssilattialla.
@@ -168,8 +168,12 @@ export function installCreator(){
   if(dead)return null;let r;
   if(key==='player')r=heroLook(window.SM3D.getPlayerAppearance());
   else{const name=key.slice(4),n=typeof P==='object'&&P?.npcs?.find(q=>q.name===name&&q.type!=='dog');r=n?(await import('./bileet.js')).recipe({...n},0,()=>({})):someone(seedOf(name),'bile')}
-  let rd=null;try{rd=new T.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true});return faceSheet(rd,r)}catch(e){console.warn('Muotokuva 3D',e);return null}finally{rd?.dispose();rd?.forceContextLoss?.()}
+  try{return faceSheet(await studio(),r,{once:true})}catch(e){console.warn('Muotokuva 3D',e);studioPois();return null}
  }
+ // Muotokuvien piirtäjä on yhteinen ja pysyy valmiina, kunnes sitä ei ole tarvittu hetkeen: uuden avaaminen joka kuvalle pysäytti pelin.
+ let kuvaGL=null,kuvaT=0;
+ const studioPois=()=>{clearTimeout(kuvaT);const k=kuvaGL;kuvaGL=null;k?.then(rd=>{rd.dispose();rd.forceContextLoss()},()=>{})};
+ function studio(){clearTimeout(kuvaT);kuvaT=setTimeout(studioPois,240000);return kuvaGL||=(async()=>{const rd=new T.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true});rd.domElement.addEventListener('webglcontextlost',()=>{kuvaGL=null},{once:true});try{await faceReady(rd)}catch(e){rd.dispose();rd.forceContextLoss();kuvaGL=null;throw e}return rd})()}
  function picture(look,{w=192,h=192,full=false}={}){
   const r=heroLook(look),k=JSON.stringify([r,w,h,full]);if(pics.has(k))return pics.get(k);if(dead)return null;let rd=null,vw=null;
   try{rd=new T.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true});rd.setPixelRatio(1);rd.setSize(w*2,h*2,false);vw=creatorView({high:false});const c=document.createElement('canvas');c.width=w;c.height=h;

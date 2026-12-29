@@ -151,11 +151,11 @@ on('screen',n=>{if(n==='studio'&&!mbEhdStu&&mbEhdota('studio'))mbEhdStu=true});
  const mbWideS=s=>s==='world'||s==='kaupunki'||s==='valtaus'||s==='sisatila'; // K50: kaupunki käyttää kylän leveää näkymää
  const deskTop=()=>{try{return stage.getBoundingClientRect().top+(window.pageYOffset||0)}catch(e){return 120}};
  const PAN={inside:()=>window.MB_FX,party:()=>P&&PA_3D.iso?PA_3D.iso.point(P.x,P.y)[0]:W/2,intia:()=>window.MB_FX},panHal=()=>MB&&!MB_LAND&&!!PAN[screen]&&!PANELS[screen]&&!(String(screen)==='intia'&&(IA_G||iaT()?.hush));
- let panX=-1,panK=1,panW=0;
- function pan(dt){if(mbPan()!==panHal()&&stage.clientWidth>0)fit();if(!mbPan())return;const m=W*panK-panW,f=+PAN[screen]?.(),t=Math.max(0,Math.min(m,(f>0||f<0?f:W/2)*panK-panW/2));
+ let panX=-1,panK=1,panW=0,panOn=false; // panOn = fit() on mitoittanut kuvan näin. Isolla tabletilla koko kuva mahtuu, eikä mbPan() silloin ole tosi (K114)
+ function pan(dt){if(panOn!==panHal()&&stage.clientWidth>0)fit();if(!mbPan())return;const m=W*panK-panW,f=+PAN[screen]?.(),t=Math.max(0,Math.min(m,(f>0||f<0?f:W/2)*panK-panW/2));
   panX=panX<0||Math.abs(t-panX)>panW?t:panX+(t-panX)*(1-Math.exp(-6*dt));const x=Math.round(panX);stage.style.left=-x+'px';stage.style.setProperty('--mbVas',x+'px');stage.style.setProperty('--mbOik',Math.round(m)-x+'px');mbNakyy=[x/panK,(x+panW)/panK]}
  function fit(){
-  if(mbPan()||stage.style.left){stage.style.width=stage.style.left=cv.style.top='';mbNakyy=[0,W]}
+  if(panOn||mbPan()||stage.style.left){stage.style.width=stage.style.left=cv.style.top='';mbNakyy=[0,W]}panOn=false;
   if(!MB){
    const iw=window.innerWidth||0,ih=window.innerHeight||0,hu=typeof huOn!=='undefined'&&huOn,wide=mbWideS(screen)&&!PANELS[screen]&&(hu||iw>=DESK_MIN); // K79: hu = palkki on pelikuvan päällä (hud.js)
    // K15: valikko auki (body.me-open → overflow:hidden poistaa vierityspalkin): leveyttä ei mitata, ettei canvas jää palkin verran liian leveäksi; meta.js kutsuu mbFit():iä valikon sulkeuduttua
@@ -178,7 +178,7 @@ on('screen',n=>{if(n==='studio'&&!mbEhdStu&&mbEhdota('studio'))mbEhdStu=true});
    const z=cw/vw,ch=Math.round(vh*z);
    VZ=z;VW=cw/z;VH=ch/z;rs(cw,ch);cv.style.width=sw+'px';cv.style.height=sh+'px'}
   else if(/** @type {any} */(screen)==='dj'){const z=Math.min(2,mbDpr());VW=sw;VH=sh;VZ=z;woTopL=woTopR=0;rs(Math.round(sw*z),Math.round(sh*z));cv.style.width=sw+'px';cv.style.height=sh+'px'} // K94: keikka täyttää ruudun, yksikkö = CSS-pikseli (js/dj.js djLayout)
-  else if(panHal()){VW=W;VH=H;VZ=1;woTopL=woTopR=0;rs(W,H);panW=sw;panK=Math.max(sw/W,Math.min(1.1,sh*.66/H));panX=-1;stage.style.width=Math.floor(W*panK)+'px';cv.style.width=Math.floor(W*panK)+'px';cv.style.height=Math.floor(H*panK)+'px';cv.style.top='44%';mbNakyy=[0,sw/panK];pan(0)}
+  else if(panHal()){panOn=true;VW=W;VH=H;VZ=1;woTopL=woTopR=0;rs(W,H);panW=sw;panK=Math.max(sw/W,Math.min(1.1,sh*.66/H));panX=-1;stage.style.width=Math.floor(W*panK)+'px';cv.style.width=Math.floor(W*panK)+'px';cv.style.height=Math.floor(H*panK)+'px';cv.style.top='44%';mbNakyy=[0,sw/panK];pan(0)}
   else{VW=W;VH=H;VZ=1;woTopL=woTopR=0;rs(W,H);const k=Math.min(sw/W,sh/H);cv.style.width=Math.floor(W*k)+'px';cv.style.height=Math.floor(H*k)+'px'}
   layout()}
  // HUD-kerroksen mitat -> world.js:lle (yksikköinä): piirtotekstit ja minikartta alkavat HUD-laatikon alta, ☰ siirtyy minikartan viereen

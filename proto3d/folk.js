@@ -393,11 +393,13 @@ export function tailor(recipe){
   for(const S of['L','R'])if(things[r.hold?.[S]]){const [,x,y,z]=m.bones['hand'+S],k=on('hand'+S);k.inside(x,y-.075,z+.012,0,()=>things[r.hold[S]](k))}
   if(chestThings[r.carry])chestThings[r.carry](on('chest'),m,m.chest*.82*(tops[r.top.type]?.puff||1));
  });
- keep(model.geometry);model.m=m;model.r=r;cache.set(key,model);
+ keep(model.geometry);model.m=m;model.r=r;model.key=key;cache.set(key,model);
  // Vanhat mallit vapautuvat, kun pajassa arvotaan satoja hahmoja.
  if(cache.size>160){const [k,old]=cache.entries().next().value;if(!old.users){drop(old.geometry);cache.delete(k)}}
  return model;
 }
+// Kertakäyttöinen malli (muotokuva) pois muistista
+export const forget=recipe=>{const key=recipeKey([fill(recipe),fine,dense.k]),m=cache.get(key);if(m&&!m.users){drop(m.geometry);cache.delete(key)}};
 // Sama rajapinta kuin npcModelin tekijällä: {root,step,dispose,feet,height}. Lisäksi pose, lift ja reach.
 export function folk(recipe){
  const model=tailor(recipe),body=wake(model),{m}=model,r={...model.r,scale:model.r.scale*GROW},move=mover(body,m,r);

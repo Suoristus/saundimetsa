@@ -2,7 +2,8 @@
 // törmäykset (js/party.js). Tämä lukee tilaa P ja piirtää paikan; mittaristo tulee pelin omasta paHud-funktiosta.
 import * as T from './lib/three.module.js';
 import {makeHero} from './hero.js';
-import {folk,statue} from './folk.js';
+import {folk,statue,tailor} from './folk.js';
+import {preload,queue} from './esilataus.js';
 import {fromLook,seedOf,someone} from './folk-cast.js';
 import {critters} from './critters.js';
 import {flesh} from './puppet.js';
@@ -17,9 +18,10 @@ const additive=(color,opacity,extra)=>({color,transparent:true,opacity,blending:
 
 // Peräkkäiset siemenet antaisivat samannäköisiä ihmisiä, joten ne sekoitetaan.
 export const face=i=>1+floor(((sin(i*12.9898+4.1)*43758.5453)%1+1)%1*9900);
+export const DANCERS=26; // erilaista tanssijaa
 // Kuka hahmo on: pelin ulkonäön värit, mutta metsänväen pohjasta tehty persoona.
 export function recipe(n,i,mk){
- if(n.type==='d'){const r=someone(face(i%26),'bile');return n.sg?{...r,hold:undefined}:i%4===1?{...r,hold:{R:i%8<4?'hehku':'hehku2'}}:r}
+ if(n.type==='d'){const j=i%DANCERS,r=someone(face(j),'bile');return n.sg?{...r,hold:undefined}:j%4===1?{...r,hold:{R:j%8<4?'hehku':'hehku2'}}:r}
  const L=n.L||(n.L=mk()),id=/Pahlav/.test(n.name)?'pahlav':/Dimmu/.test(n.name)?'dimmu':null;if(id)return fromLook({colors:{skin:L.skin,hair:L.hair,shirt:L.shirt,pants:L.pants,hat:L.hc}},id,'bile');
  const r=someone(seedOf(n.type+n.name),['nb','cook','guard','cop','bounce'].includes(n.type)?'kylä':'bile'),c=hex(L.shirt,0x5a8a5a),o={...r,skin:hex(L.skin,r.skin),hair:{...r.hair,color:hex(L.hair,r.hair?.color)},top:{...r.top,colors:[c,...(r.top.colors||[]).slice(1)]},legs:{...r.legs,color:hex(L.pants,r.legs.color)}};
  if(L.hat)o.hat={type:['wiz','beanie','cap'].includes(L.hat)?L.hat:'cap',color:hex(L.hc,c),second:0xfff4d8};
@@ -69,16 +71,18 @@ export function partyView(p,{high=true,rfx=()=>false,mk=()=>({}),t=a=>a,artist=(
  // ---- pelaaja ja väki
  const hero=makeHero(scene),player=hero.actor.position,crate=sculpt(s=>{s.p.box(0xa8763e,0,1.02,.42,.62,.4,.42);for(const y of [.88,1.14])s.p.box(0x7a5230,0,y,.42,.65,.06,.45);for(let i=0;i<4;i++)s.g.put(new T.CylinderGeometry(.04,.04,.14,6),NEON[i],-.2+i*.13,1.26,.42)});crate.root.visible=false;hero.actor.add(crate.root);
  const crew=new Map(),pool=new Map(),MAX=high?30:16;let boot=true,cast=null,mass=null;
- const variant=(n,i)=>n.type==='d'&&!n.sg?'d'+i%104:null;
+ const variant=(n,i)=>n.type==='d'&&!n.sg?'d'+i%DANCERS:null;
  function enlist(n,i){const key=variant(n,i),free=key&&pool.get(key)?.pop();if(free){free.root.visible=true;return free}if(n.type==='dog'){const c=critters.dog({id:n.name});hold(c.root);return c}const r=folk(recipe(n,i,mk));r.key=key;r.root.traverse(o=>{if(o.isMesh)o.castShadow=high});hold(r.root);return r}
  function leave(n){const c=crew.get(n);if(!c)return;crew.delete(n);c.sign?.root.removeFromParent();c.sign?.off();const r=c.rig;r.root.visible=false;if(r.key){if(!pool.has(r.key))pool.set(r.key,[]);const list=pool.get(r.key);if(list.length<2){list.push(r);return}}r.root.removeFromParent();r.dispose?.()}
  // Kyltti: artistin nimi yleisön päällä
  function signOf(n){const text=(n.sgT&1?'♥ ':'')+artist(),map=canvas(256,80,g=>{g.fillStyle=['#fff3d0','#ffd9ec','#d6f6ff','#eaffd0'][n.sgT&3];g.fillRect(0,0,256,80);g.lineWidth=7;g.strokeStyle=['#d9536f','#6d5aa8','#2c7c9c','#3f8a4a'][n.sgT&3];g.strokeRect(5,5,246,70);let s=44;g.font='800 '+s+'px system-ui';while(g.measureText(text).width>220&&s>14)g.font='800 '+(--s)+'px system-ui';g.fillStyle='#2a1838';g.textAlign='center';g.textBaseline='middle';g.fillText(text,128,42)}),root=new T.Group(),a=new T.Mesh(new T.PlaneGeometry(1,.31),new T.MeshBasicMaterial({map,side:T.DoubleSide,color:map?0xffffff:0xfff3d0})),b=new T.Mesh(new T.CylinderGeometry(.018,.018,.6,5),new T.MeshLambertMaterial({color:0x8a6a3a}));b.position.y=-.4;root.rotation.y=PI/4;root.add(a,b);hold(root);return{root,off(){map?.dispose();for(const o of [a,b]){o.geometry.dispose();o.material.dispose()}}}}
- function statues(){cast=[];for(let i=0;i<8;i++){const r=someone(face(i+30),'bile');cast.push(statue(r,['tallaus','kumijalka','aallot','humppa'][i%4],.4+i*.13),statue({...r,hold:undefined},'cheer',.2+i*.1))}mass=cast.map(g=>{const o=new T.InstancedMesh(g,flesh,60);o.count=0;o.frustumCulled=false;return hold(o)})}
+ const pose=i=>{cast||=[];const r=someone(face(i+30),'bile');cast[i*2]=statue(r,['tallaus','kumijalka','aallot','humppa'][i%4],.4+i*.13);cast[i*2+1]=statue({...r,hold:undefined},'cheer',.2+i*.1)};
+ function statues(){for(let i=0;i<8;i++)if(!cast?.[i*2])pose(i);mass=cast.map(g=>{const o=new T.InstancedMesh(g,flesh,60);o.count=0;o.frustumCulled=false;return hold(o)})}
  // ---- kerättävät
  const tokens=new Map(),pins=new Map(),disc=new T.CircleGeometry(.62,24).rotateX(-PI/2);own.push(disc);
  function token(e){if(!tokens.has(e)){const map=canvas(128,152,g=>{g.fillStyle='#7a2f9a';g.beginPath();g.moveTo(64,150);g.lineTo(38,108);g.arc(64,62,56,2.2,.94);g.closePath();g.fill();g.fillStyle=e==='✨'?'#ffd84a':e==='🏮'?'#ffb06a':'#ff9ad8';g.beginPath();g.arc(64,62,51,0,7);g.fill();g.fillStyle='#fff6dc';g.beginPath();g.arc(64,62,42,0,7);g.fill();g.font='50px "Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji",system-ui';g.textAlign='center';g.textBaseline='middle';g.fillStyle='#2a1838';g.fillText(e,64,66)}),m=new T.SpriteMaterial({map,color:map?0xffffff:0xffd84a,depthTest:false,transparent:true,toneMapped:false});if(map)own.push(map);own.push(m);tokens.set(e,m)}return tokens.get(e)}
- function pin(k){const g=new T.Group(),s=new T.Sprite(token(k.e)),d=new T.Mesh(disc,glowM);s.center.set(.5,0);s.scale.set(.82,.97,1);s.renderOrder=20;d.position.y=.06;g.add(d,s);g.position.set(X(k.x),0,Z(k.y));let who=null;if(k.holder){who=folk(recipe({type:'x',name:'holder'+floor(k.x),L:k.holder},0,mk));who.root.position.copy(g.position);who.root.rotation.y=PI/4;hold(who.root)}hold(g);return{g,s,who,off(){g.removeFromParent();if(who){who.root.removeFromParent();who.dispose()}}}}
+ const keeper=k=>recipe({type:'x',name:'holder'+floor(k.x),L:k.holder},0,mk);
+ function pin(k){const g=new T.Group(),s=new T.Sprite(token(k.e)),d=new T.Mesh(disc,glowM);s.center.set(.5,0);s.scale.set(.82,.97,1);s.renderOrder=20;d.position.y=.06;g.add(d,s);g.position.set(X(k.x),0,Z(k.y));let who=null;if(k.holder){who=folk(keeper(k));who.root.position.copy(g.position);who.root.rotation.y=PI/4;hold(who.root)}hold(g);return{g,s,who,off(){g.removeFromParent();if(who){who.root.removeFromParent();who.dispose()}}}}
  const glowM=new T.MeshBasicMaterial(additive(0xffe08a,.5,{map:soften}));own.push(glowM);
  // ---- merkit: tahtirengas, osumarenkaat, seuraava kohde
  const thin=new T.RingGeometry(.9,1,40).rotateX(-PI/2),beat=new T.Mesh(thin,basic(.8,{depthTest:false,color:0x7dff6a})),aimR=new T.Mesh(new T.RingGeometry(.36,.42,32).rotateX(-PI/2),basic(.6,{depthTest:false,color:0xffffff})),hits=[0,1,2].map(()=>new T.Mesh(thin,basic(0,{depthTest:false})));own.push(thin,aimR.geometry);for(const o of [beat,aimR,...hits]){o.renderOrder=12;o.visible=false;hold(o)}
@@ -120,6 +124,12 @@ export function partyView(p,{high=true,rfx=()=>false,mk=()=>({}),t=a=>a,artist=(
   for(const k of p.picks){let o=pins.get(k);if(!o){if(!seen(X(k.x),Z(k.y),4))continue;pins.set(k,o=pin(k))}const vis=!(k.far&&hypot(k.x-p.x,k.y-p.y)>140);o.g.visible=vis;if(o.who)o.who.root.visible=vis;if(!vis)continue;o.g.position.set(X(k.x),0,Z(k.y));o.s.position.y=(k.holder?2.05:.35)+.09*sin(time*3+k.x);o.who?.step(dtNow,0,'wave',.2)}
  }
  let dtNow=0;
+ // Väki valmiiksi ennen kuin paikka näkyy: ensin lähimmät, sitten muut, takarivin patsaat ja kerättävien vartijat.
+ const crowd=p.npcs.map((n,i)=>({n,i,d:hypot(n.x-p.x,n.y-p.y)})).sort((a,b)=>a.d-b.d),met=new Set();
+ const prep=queue([...crowd.filter(({n,i})=>{const k=variant(n,i);if(n.type==='dog'||k&&met.has(k))return false;if(k)met.add(k);return true}).map(({n,i})=>()=>tailor(recipe(n,i,mk))),
+  ...p.picks.filter(k=>k.holder).map(k=>()=>tailor(keeper(k))),...(p.npcs.length>MAX*1.5?[0,1,2,3,4,5,6,7].map(i=>()=>pose(i)).concat(()=>{if(!mass)statues()}):[]),
+  // Yksi hahmo ja kerättävä paikalle, jotta niidenkin pinnat käännetään ajoissa
+  ()=>{player.set(X(p.x),0,Z(p.y));frame(1,0);people(0,.3,true,0)},()=>{for(const k of p.picks)if(!pins.has(k)&&pins.size<3)pins.set(k,pin(k))}]);
  function lights(ce,on,bp,dawn){
   const pulse=on?1-((bp%1)+1)%1:0,calm=rfx(),b=calm?.35:pulse*pulse,s=stages.reduce((a,q)=>hypot(q.x-player.x,q.z-player.z)<hypot(a.x-player.x,a.z-player.z)?q:a),k=s.small?.42:1,bars=floor(bp/4);
   const near=lamps.map(l=>[l,hypot(l.p.x-player.x,l.p.z-player.z)]).sort((a,q)=>a[1]-q[1]);spots.forEach((o,i)=>{const l=near[i]?.[0];if(!l){o.intensity=0;return}o.position.copy(l.p);o.color.set(l.c);o.distance=l.r*1.5;o.intensity=l.w*(M.indoor?9:15)*(1-dawn*.7)*(1+.08*sin(time*11+i*2))*max(0,min(1,(15-near[i][1])/5))});
@@ -151,7 +161,7 @@ export function partyView(p,{high=true,rfx=()=>false,mk=()=>({}),t=a=>a,artist=(
  function floorAt(a,b){ray.setFromCamera({x:2*a-1,y:1-2*b},camera);return ray.ray.intersectPlane(flat,v2)?{x:v2.x*K+M.w/2,y:v2.z*K+M.h/2}:null}
  const headOf=n=>crew.get(n)?.rig.height||1.8;
  function dispose(){for(const n of [...crew.keys()])leave(n);for(const l of pool.values())for(const r of l){r.root.removeFromParent();r.dispose()}for(const o of pins.values())o.off();for(const s of stages)s.dj?.dispose();hero.dispose?.();const keep=new Set(Object.values(mats));scene.traverse(o=>{if(o.isMesh||o.isInstancedMesh){o.geometry.dispose();if(o.isInstancedMesh)o.dispose();for(const m of [o.material].flat())if(!keep.has(m)&&m!==flesh){m.map?.dispose();m.dispose()}}});for(const o of own)o.dispose();sun.shadow.map?.dispose?.();scene.clear()}
- return{scene,camera,resize,draw,project,ground:floorAt,headOf,dispose,get people(){return crew.size},get crowd(){return far.length}};
+ return{scene,camera,prep,resize,draw,project,ground:floorAt,headOf,dispose,get people(){return crew.size},get crowd(){return far.length}};
 }
 
 // Kytkentä peliin: sama kaava kuin keikalla ja opastusmatkalla (gig.js, trip.js).
@@ -159,18 +169,19 @@ export function installParty({base,layer,prepare,restore,enabled}){
  const panel=document.createElement('div'),stageEl=base.parentElement;panel.id='trial-party';panel.hidden=true;base.before(panel);
  addCss(`#stage.party3d{isolation:isolate}#stage.party3d #cv{background:transparent;image-rendering:auto}#trial-party{position:absolute;overflow:hidden;border-radius:12px;z-index:-1;background:#0b0718}#trial-party[hidden]{display:none}
  #stage #trial-party canvas{position:absolute;inset:0;width:100%;height:100%;transform:none;border:0;border-radius:0;outline:0}`);
- let view,state,cv,failed=false,bugs=0,dirty=true,scale=1;
+ let view,state,cv,failed=false,bugs=0,dirty=true,scale=1,ready=null;
  new ResizeObserver(()=>{dirty=true}).observe(base);
  const here=()=>enabled()&&screen==='party'&&!!P,rfx=()=>typeof SETTINGS!=='undefined'&&!!SETTINGS.reduceFx,mob=()=>typeof MB!=='undefined'&&!!MB;
  PA_3D.draw=overlay;
  const tap=SCREENS.party.pointer;SCREENS.party.pointer=function(x,y){return tap.call(this,x*W/base.width,y*H/base.height)}; // kankaan tarkkuus vaihtelee
- function finish(){panel.hidden=true;panel.style.filter='';stageEl.classList.remove('party3d');PA_3D.iso=null;if(base.width!==W){base.width=W;base.height=H}if(cv){if(cv.parentNode===panel)layer.prepend(cv);cv=null;restore()}view?.dispose();view=state=null}
+ function finish(){PA_3D.odota=false;ready=null;panel.hidden=true;panel.style.filter='';stageEl.classList.remove('party3d');PA_3D.iso=null;if(base.width!==W){base.width=W;base.height=H}if(cv){if(cv.parentNode===panel)layer.prepend(cv);cv=null;restore()}view?.dispose();view=state=null}
  function update(dt){
   if(!here()){if(view)finish();return}
   if(state!==P)finish();const renderer=prepare(dirty);if(!renderer)return;
-  if(!view){state=P;view=partyView(P,{high:renderer.shadowMap.enabled,rfx,mk:mkLook,t:LL,artist:paArt});dirty=true}
-  if(!cv){cv=renderer.domElement;panel.prepend(cv);cv.setAttribute('aria-label',LL('Bileet 3D','Party 3D'))}
+  if(!view){state=P;view=partyView(P,{high:renderer.shadowMap.enabled,rfx,mk:mkLook,t:LL,artist:paArt});ready=preload(view);dirty=true;window.CR_3D?.warm?.()}
   if(dirty){const r=base.getBoundingClientRect(),s=stageEl.getBoundingClientRect();Object.assign(panel.style,{left:r.left-s.left+'px',top:r.top-s.top+'px',width:r.width+'px',height:r.height+'px'});view.resize(r.width,r.height);scale=max(1,min(2.5,r.width/W*Math.min(3,devicePixelRatio||1)));dirty=false}
+  if(PA_3D.odota=!ready(renderer))return;
+  if(!cv){cv=renderer.domElement;panel.prepend(cv);cv.setAttribute('aria-label',LL('Bileet 3D','Party 3D'))}
   const nx=paTg(paNext()),side=paTg(P.tasks.find(k=>!k.done&&k.opt&&paTg(k)));
   view.draw(renderer,{dt:dlg?0:min(.05,dt),next:nx,side,floor3:onFloor()&&!dlg});
   // Sekavuus värjää kuvan, tuplakuva pehmentää sen
