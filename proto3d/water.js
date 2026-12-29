@@ -2,6 +2,7 @@
 // Maasto (terrain.js) ja vesipinta lukevat samaa kenttää, joten ranta osuu aina kohdalleen.
 import * as T from './lib/three.module.js';
 import {kit,seeded} from './shapes.js';
+import {RINGS} from './saa.js';
 
 const K=4,SIGMA=2.7,MARGIN=36,cache=new WeakMap();
 function blur(a,w,h,sigma){
@@ -76,9 +77,10 @@ export function waterSurface(scene,d){
  const geo=new T.BufferGeometry();
  geo.setAttribute('position',new T.Float32BufferAttribute(pos,3));geo.setAttribute('lakeMask',new T.Float32BufferAttribute(lakeMask,1));
  const mat=new T.ShaderMaterial({transparent:true,depthWrite:false,
-  uniforms:{time:{value:0},day:{value:1},frozen:{value:0},mist:{value:scene.fog.color},range:{value:new T.Vector2()},field:{value:map},size:{value:new T.Vector2(gw,gh)}},
+  uniforms:{time:{value:0},day:{value:1},frozen:{value:0},rain:{value:0},dull:{value:0},mist:{value:scene.fog.color},range:{value:new T.Vector2()},field:{value:map},size:{value:new T.Vector2(gw,gh)}},
   vertexShader:'varying vec3 p;void main(){p=position;gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}',
-  fragmentShader:`uniform float time,day,frozen;uniform vec3 mist;uniform vec2 range,size;uniform sampler2D field;varying vec3 p;
+  fragmentShader:`uniform float time,day,frozen,rain,dull;uniform vec3 mist;uniform vec2 range,size;uniform sampler2D field;varying vec3 p;
+   ${RINGS}
    vec2 rnd(vec2 q){return fract(sin(vec2(dot(q,vec2(127.1,311.7)),dot(q,vec2(269.5,183.3))))*43758.5453);}
    float noise(vec2 q){vec2 i=floor(q),f=fract(q);f=f*f*(3.-2.*f);return mix(mix(rnd(i).x,rnd(i+vec2(1,0)).x,f.x),mix(rnd(i+vec2(0,1)).x,rnd(i+vec2(1,1)).x,f.x),f.y);}
    // Soluverkko: valon juovat pohjassa
@@ -106,6 +108,9 @@ export function waterSurface(scene,d){
     float churn=smoothstep(.34,.60,t.b*(.55+.9*noise(vec2(p.x*5.,p.z*3.-time*2.6))));
     col=mix(stream,col,lake);foam=mix(max(churn*.62,(1.-smoothstep(.02,.07,abs(s-.07)))*.55),foam,lake);
     col=mix(col,vec3(.90,.97,.95),clamp(foam,0.,1.)*.9);
+    // Harmaa taivas vie vedestä kirkkauden, sade tekee pintaan renkaita
+    col=mix(col,vec3(dot(col,vec3(.3,.55,.15)))*vec3(.74,.96,1.04),.42*dull)*(1.-.20*dull);
+    if(rain>.01)col+=rain*vec3(.34,.42,.44)*(rings(p.xz,time,.85)+.8*rings(p.xz+4.3,time*1.1+2.,.55));
     // Talvi: järvi jäätyy kokonaan, purossa jää kasvaa reunoilta ja keskellä solisee
     if(frozen>.5){
      vec2 e=vec2(p.x+.33*p.z,p.z-.33*p.x);

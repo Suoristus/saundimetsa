@@ -223,7 +223,7 @@ export function dressVillage(view,t){
    const h=e.home;if(h&&(h.level!==mine.level||h.works!==mine.works)){mine={level:h.level,works:h.works};drop('home')} // mökin remontti (K111)
    attach();winter(e.season==='winter');time+=e.reduceFx?dt*.3:dt;
    shared.time.value=time;shared.uv.value=.05+.6*e.night;
-   for(const m of done.values())m.tick(time,{night:e.night,beat:0});
+   for(const m of done.values())m.tick(time,{night:e.night,storm:e.storm,beat:0});
    for(const p of pools){p.o.material.opacity=.34*e.night;p.o.visible=e.night>.03}
   },
   dispose(){scene.onBeforeRender=before;for(const id of [...done.keys()])drop(id);snow.clear();pools.length=0}

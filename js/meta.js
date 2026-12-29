@@ -519,7 +519,7 @@ const ME_VIEWS={
    '<div class="me-sr">'+si(SI.vol)+'<label for="me-vol">'+LL('Äänenvoimakkuus','Volume')+' <b id="me-volv">'+Math.round(s.meVol*100)+' %</b></label><input id="me-vol" type="range" min="0" max="100" step="1" value="'+Math.round(s.meVol*100)+'" data-i="vol" aria-label="'+LL('Äänenvoimakkuus','Volume')+'"></div>'+
    cyc(LL('Äänet','Sound'),'','mute',[[false,LL('🔊 Päällä','🔊 On')],[true,LL('🔇 Mykistetty','🔇 Muted')]])+
    cyc(LL('Äänitehosteet','Sound effects'),LL('Napsahdukset, kolikot ja muut pienet äänet','Clicks, coins and other little sounds'),'sfx',[[true,LL('Päällä','On')],[false,LL('Pois','Off')]])+
-   cyc(LL('Taustaäänet kartalla','Ambient sounds on the map'),LL('Tuuli, linnut ja kaukainen jumputus','Wind, birds and distant thumping'),'ambience',[[true,LL('Päällä','On')],[false,LL('Pois','Off')]])+
+   cyc(LL('Taustaäänet kartalla','Ambient sounds on the map'),LL('Tuuli, sade, linnut ja kaukainen jumputus','Wind, rain, birds and distant thumping'),'ambience',[[true,LL('Päällä','On')],[false,LL('Pois','Off')]])+
    cyc(LL('Vähennä välkettä ja efektejä','Reduce flashing and effects'),LL('Rauhallisemmat animaatiot ja valot','Calmer animations and lights'),'reduceFx',[[false,LL('Täydet efektit','Full effects')],[true,LL('Vähennetty','Reduced')]])+
    cyc(LL('Värisokeustila','Colour-blind mode'),LL('Muodot ja merkit värien rinnalle, erottuvampi paletti','Shapes and marks alongside colours, a more distinct palette'),'cvd',[[false,LL('Pois','Off')],[true,LL('Päällä','On')]])+
    cyc(LL('Tekstikoko','Text size'),'','fontSize',[[0,LL('Normaali','Normal')],[1,LL('Suuri','Large')],[2,LL('Suurin','Largest')]])+
@@ -999,7 +999,14 @@ function meAmbStart(){
   const o=ac.createOscillator(),tg=ac.createGain(),tf=ac.createBiquadFilter(),tl=ac.createOscillator(),tlg=ac.createGain();
   o.type='triangle';o.frequency.value=55;tg.gain.value=.07;tl.type='sawtooth';tl.frequency.value=2.45;tlg.gain.value=-.07;tl.connect(tlg).connect(tg.gain);
   tf.type='lowpass';tf.frequency.value=130;o.connect(tg).connect(tf).connect(g);o.start();tl.start();
-  meAmb={g,next:0}}catch(e){meAmb=null}}
+  // K113 sade: vaalea kohina kahdessa kaistassa (humina ja ropina), voimakkuus meAmbSaa:sta. Myrskytuuli = sama tuuli voimakkaampana.
+  const wn=ac.createBuffer(1,Math.max(1,len),sr),wd=wn.getChannelData(0);for(let i=0;i<len;i++)wd[i]=(Math.random()*2-1)*(Math.random()<.0009?1:.32);
+  const rs=ac.createBufferSource(),r1=ac.createBiquadFilter(),r2=ac.createBiquadFilter(),r2g=ac.createGain(),rg=ac.createGain();rs.buffer=wn;rs.loop=true;
+  r1.type='bandpass';r1.frequency.value=950;r1.Q.value=.35;r2.type='highpass';r2.frequency.value=3800;r2g.gain.value=.35;rg.gain.value=0;rs.connect(r1).connect(rg);rs.connect(r2).connect(r2g).connect(rg);rg.connect(g);rs.start();
+  meAmb={g,wg,rg,next:0,saa:''}}catch(e){meAmb=null}}
+// Sään äänet seuraavat viikon säätä: sade ropisee, myrskyssä tuuli ulvoo, lumisateessa ja sumussa on hiljaisempaa.
+function meAmbSaa(){const w=woWeather(),st=woStormW(),k=w+(st?'!':'');if(!meAmb||!meAmb.rg||meAmb.saa===k)return;meAmb.saa=k;const t=ac.currentTime;
+ meAmb.rg.gain.setTargetAtTime(w==='rain'?st?1.15:.8:0,t,1.4);meAmb.wg.gain.setTargetAtTime(st?1:w==='snow'||w==='fog'?.32:.5,t,1.4)}
 function meBird(){try{
  const t0=ac.currentTime+.05,f0=R(2300,4300),k=2+Math.floor(R(0,4)),g=ac.createGain(),up=Math.random()<.5;g.gain.value=0;
  let dst=meAmb.g;if(ac.createStereoPanner){const p=ac.createStereoPanner();p.pan.value=R(-.8,.8);p.connect(meAmb.g);dst=p}
@@ -1014,7 +1021,9 @@ function meAmbSync(){
   const music=typeof timer!=='undefined'&&!!timer,
    tgt=SETTINGS.ambience&&!hid&&!music&&screen==='world'&&!P&&meView!=='title'?.55*meN(SETTINGS.vol,1):0;
   if(tgt!==meAmbLast){meAmbLast=tgt;meAmb.g.gain.setTargetAtTime(tgt,ac.currentTime,tgt?1.2:.25)}
-  if(tgt>0&&ac.state==='running'&&time>meAmb.next){if(meAmb.next)meBird();meAmb.next=time+R(2.5,8)}}catch(e){}}
+  if(tgt>0)meAmbSaa();
+  // sateessa linnut laulavat harvoin, myrskyssä eivät lainkaan
+  if(tgt>0&&ac.state==='running'&&time>meAmb.next){if(meAmb.next&&!woStormW()&&(woWeather()!=='rain'||Math.random()<.3))meBird();meAmb.next=time+R(2.5,8)}}catch(e){}}
 
 // ---------- Aloitusnäkymän musiikki: Suopunki, pelin tekijän oma bändi (audio/indiamix.mp3) ----------
 // Soi silmukkana päävalikossa, häivyttyy pois kun valikko suljetaan. Kunnioittaa äänenvoimakkuutta ja mykistystä.

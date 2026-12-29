@@ -3,6 +3,7 @@ import {makeHero} from './hero.js';
 import {landscape} from './land.js';
 import {village} from './village.js';
 import {cutaway,shadowFit} from './iso.js';
+import {tint} from './saa.js';
 
 // Sama kylä molemmille tietolähteille. Kutsuja omistaa kellon, ohjauksen ja kameran.
 export function villageView(d){
@@ -22,7 +23,7 @@ export function villageView(d){
  shadow.rotation.x=-Math.PI/2;scene.add(shadow);
  const night=new T.Color(0x203454),noon=new T.Color(0xc3decc),dusk=new T.Color(0xf6b078);
  const moon=new T.Color(0x9cadff),gold=new T.Color(0xffae6a),light=new T.Color(0xfff0cf);
- function update(time,hour,target,high,camera,canvas,brightness){
+ function update(time,hour,target,high,camera,canvas,brightness,mood){
   shadow.position.copy(player);shadow.position.y+=.013;
   const angle=(hour-6)*Math.PI/12,elevation=Math.sin(angle);
   const day=brightness??T.MathUtils.smoothstep(elevation,-.21,.27),warm=1-T.MathUtils.smoothstep(elevation,.05,.65);
@@ -31,11 +32,12 @@ export function villageView(d){
   sky.intensity=.48+day*1.19;sky.color.copy(moon).lerp(light,day);
   sun.color.copy(light).lerp(gold,warm).lerp(moon,1-day);
   sun.intensity=.41+day*1.77;
+  if(mood)tint(mood,{fog:scene.fog,background:scene.background,sun,sky},day);
   sun.target.position.set(Math.round(player.x*4)/4,0,Math.round(player.z*4)/4);
   sun.position.copy(sun.target.position).add(desired.set(Math.cos(angle)*22,8+Math.abs(elevation)*20,10));
   if(high)fitShadow(camera,sun);
   town.light(day);
-  land.update(time,day,target,high,camera,sun);
+  land.update(time,day,target,high,camera,sun,mood);
   reveal.update(camera,canvas);
  }
  return {scene,hero,sun,land,town,reveal,update};

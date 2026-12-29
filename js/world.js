@@ -872,11 +872,25 @@ function woTextImage(t,size,col,pill){size=Math.round((size||12)*fsK()*2)/2;col=
  return e}
 function woText(g,t,x,y,size,col,al,pill){const e=woTextImage(t,size,col,pill);
  g.drawImage(e.c,Math.round(x+(al==='center'?-e.w/2:al==='right'?-e.w:-5)),Math.round(y-e.h/2))}
-let woLtn=-1;
+let woLtn=-1,woUk=null; // woUk: ukkosen kohina (tehdään kerran)
 // K72: salaman vaihe (0–0.6 s) tai -1. Ääni soitetaan frame-tapahtumassa, jotta se kuuluu myös 3D-piirrossa ja dialogin aikana kuten ennen.
-function woLtnQ(t){if(!S||woWeather()!=='rain'||!woFx())return -1;const s=woSeason();if(s===3||s===0)return -1;
+// K113: isku tulee, vaikka tehosteet olisi vähennetty (woLtnT) – silloin ukkonen kuuluu, mutta välähdystä ei näy (woLtnQ)
+const woLtnQ=t=>woFx()?woLtnT(t):-1;
+function woLtnT(t){if(!S||woWeather()!=='rain')return -1;const s=woSeason();if(s===3||s===0)return -1;
  const per=woStormW()?7:17,q=t%per;return q<.6&&(per===7||woHash(Math.floor(t/17),3)<.5)?q:-1}
-function woLtnUpd(){if(woLtnQ(time)<0)return;const k=Math.floor(time/(woStormW()?7:17));if(woLtn!==k){woLtn=k;woSfx('zap',.22)}}
+function woLtnUpd(){if(woLtnT(time)<0)return;const k=Math.floor(time/(woStormW()?7:17));if(woLtn!==k){woLtn=k;woThunder(woStormW()?.35+.65*woHash(k,21):.15+.45*woHash(k,21))}}
+// Ukkonen: near 0–1 = kuinka lähellä isku oli. Lähellä paukahtaa heti, kaukana jyrähtää hetken päästä pehmeästi. Palauttaa true, jos ääni lähti.
+function woThunder(near){try{
+ if(!SFX_OK||!SETTINGS||SETTINGS.sfx===false||SETTINGS.mute||!(SETTINGS.vol>0))return false;const c=sfxCtx();if(!c||c.state==='suspended')return false;
+ const q=Math.max(0,Math.min(1,+near||0)),t=c.currentTime+.25+2.1*(1-q),len=5.2+1.6*(1-q);
+ if(!woUk||woUk.c!==c){const n=Math.max(1,Math.floor(c.sampleRate*6)),b=c.createBuffer(1,n,c.sampleRate),d=b.getChannelData(0);let l=0;for(let i=0;i<n;i++){l=(l+.05*(Math.random()*2-1))/1.018;d[i]=l*2.6}woUk={c,b}}
+ const out=c.createGain(),f=c.createBiquadFilter(),g=c.createGain(),s=c.createBufferSource();out.gain.value=(.46+.20*q)*SETTINGS.vol;out.connect(c.destination);
+ s.buffer=woUk.b;f.type='lowpass';f.frequency.setValueAtTime(800+900*q,t);f.frequency.exponentialRampToValueAtTime(170,t+len);
+ // jyrinä vyöryy muutamassa aallossa
+ g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.55+.45*q,t+.05+.25*(1-q));let a=.32;for(let i=0;i<5;i++){const p=1-i/5;g.gain.exponentialRampToValueAtTime(.14*p+.05,t+a);a+=R(.12,.3);g.gain.exponentialRampToValueAtTime(R(.45,.95)*p+.05,t+a);a+=R(.2,.42)}
+ g.gain.exponentialRampToValueAtTime(.0001,t+Math.max(len,a+.5));s.connect(f);f.connect(g);g.connect(out);s.start(t,R(0,.4));s.stop(t+Math.max(len,a+.5)+.05);
+ if(q>.6){const k=c.createBufferSource(),h=c.createBiquadFilter(),e=c.createGain();k.buffer=woUk.b;h.type='highpass';h.frequency.value=900;e.gain.setValueAtTime(.0001,t);e.gain.exponentialRampToValueAtTime(3.2*(q-.4),t+.012);e.gain.exponentialRampToValueAtTime(.05,t+.16);e.gain.exponentialRampToValueAtTime(.5*(q-.4),t+.2);e.gain.exponentialRampToValueAtTime(.0001,t+.55);k.connect(h);h.connect(e);e.connect(out);k.start(t,1);k.stop(t+.6)}
+ return true}catch(e){return false}}
 on('frame',()=>{if(SCREENS[screen]===SCREENS.world)woLtnUpd()});
 
 // ================= Näkymä ja kuuntelijat =================

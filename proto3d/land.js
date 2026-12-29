@@ -3,6 +3,7 @@ import {paved} from './plots.js';
 import {kit,seeded} from './shapes.js';
 import {prepareTerrain,paint,trails} from './terrain.js';
 import {waterSurface} from './water.js';
+import {RINGS} from './saa.js';
 
 let tiles=null;
 export const prepareLand=()=>prepareTerrain().then(t=>{tiles=t}).catch(e=>console.warn('Maasto',e.message));
@@ -19,17 +20,29 @@ function ground(scene,d){
  texture.wrapS=texture.wrapT=T.MirroredRepeatWrapping;const a=plane.attributes.uv;for(let i=0;i<a.count;i++)a.setXY(i,(a.getX(i)*(w+2*over)-over)/w,(a.getY(i)*(h+2*over)-over)/h);
  const land=new T.Mesh(plane,new T.MeshLambertMaterial({map:texture}));
  land.rotation.x=-Math.PI/2;land.position.set(w/2,0,h/2);land.receiveShadow=true;scene.add(land);
- const snow={value:0},autumn={value:0};
+ const snow={value:0},autumn={value:0},wet={value:0},drops={value:0},clock={value:0},shine={value:new T.Color()};
  land.material.onBeforeCompile=shader=>{
   shader.uniforms.snow=snow;
-  shader.uniforms.autumn=autumn;
-  shader.fragmentShader='uniform float autumn; uniform float snow;\n'+shader.fragmentShader.replace('#include <map_fragment>',`
+  shader.uniforms.autumn=autumn;Object.assign(shader.uniforms,{wet,drops,clock,shine});
+  shader.vertexShader='varying vec2 spot;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nspot=(modelMatrix*vec4(position,1.)).xz;');
+  shader.fragmentShader='uniform float autumn,snow,wet,drops,clock;uniform vec3 shine;varying vec2 spot;\n'+RINGS+shader.fragmentShader.replace('#include <map_fragment>',`
    #include <map_fragment>
    float grass=smoothstep(-.05,.08,diffuseColor.g-diffuseColor.r);
    diffuseColor.rgb=mix(diffuseColor.rgb,vec3(diffuseColor.g*1.16,diffuseColor.g*.65,diffuseColor.b*.72),grass*autumn*.58);
-   diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.69,.80,.91)*(.58+.62*diffuseColor.g),snow*(.38+.62*grass));`);
+   diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.69,.80,.91)*(.58+.62*diffuseColor.g),snow*(.38+.62*grass));
+   // Sade: maa tummuu, poluille kertyy lätäköitä, ja pisarat osuvat maahan
+   if(wet>.01){
+    vec2 e=spot*vec2(.62,.62);vec2 i=floor(e),f=fract(e);f=f*f*(3.-2.*f);
+    float pool=mix(mix(rh(i),rh(i+vec2(1,0)),f.x),mix(rh(i+vec2(0,1)),rh(i+vec2(1,1)),f.x),f.y);
+    pool+=.07*sin(spot.x*5.1+2.*sin(spot.y*3.3))+.05*sin(spot.y*7.7+spot.x*2.1);
+    float edge=1.06-.36*wet,rim=smoothstep(edge-.12,edge,pool)*(1.-grass);pool=smoothstep(edge,edge+.05,pool)*(1.-grass);
+    diffuseColor.rgb*=1.-wet*mix(.30,.20,grass)-.22*rim*wet;
+    diffuseColor.rgb=mix(diffuseColor.rgb,shine*(.86+.22*sin((spot.x-spot.y)*3.1+sin(spot.x*2.3))),pool*.80);
+    float hit=rings(spot,clock,.62)*drops;
+    diffuseColor.rgb+=hit*mix(.16,.42,pool);
+   }`);
  };
- return season=>{snow.value=season==='winter'?1:0;autumn.value=season==='autumn'?1:0};
+ return {season(s){snow.value=s==='winter'?1:0;autumn.value=s==='autumn'?1:0},rain(m,t,day){wet.value=m.wet;drops.value=m.rain;clock.value=t%600;shine.value.setRGB(.16+.24*day,.22+.30*day,.32+.32*day)}};
 }
 
 // Metsä jatkuu kartan reunan yli. Radan ja puron linja jätetään auki.
@@ -73,15 +86,17 @@ function forest(scene,d,chunkSize){
  blank.setAttribute('position',new T.Float32BufferAttribute([],3)); // puun malli tulee k73.js:stä (useTrees)
  const mat=new T.MeshLambertMaterial({vertexColors:true});
  // Väistä katseen peittävä puu myös tiheässä metsässä.
- const focus={value:new T.Vector3()};
+ const focus={value:new T.Vector3()},breeze={value:.2},clock={value:0},{min,max}=Math;let last=0; // vaihe kertyy, joten puuska ei hyppäytä latvoja
  mat.onBeforeCompile=shader=>{
-  shader.uniforms.focus=focus;
-  shader.vertexShader='uniform vec3 focus;\n'+shader.vertexShader.replace('#include <project_vertex>',`
+  shader.uniforms.focus=focus;shader.uniforms.breeze=breeze;shader.uniforms.clock=clock;
+  shader.vertexShader='uniform vec3 focus;uniform float breeze,clock;\n'+shader.vertexShader.replace('#include <project_vertex>',`
    vec3 base=instanceMatrix[3].xyz;
    vec3 toCam=cameraPosition-focus;
    float u=clamp(dot((base-focus).xz,toCam.xz)/max(.001,dot(toCam.xz,toCam.xz)),0.,1.);
    if(u>.015 && distance(base.xz,(focus+u*toCam).xz)<1.32 && (focus.y+u*toCam.y)<6.5)
     transformed*=.0;
+   // Latvat huojuvat tuulessa, myrskyssä kunnolla. Tuuli käy ruudun oikealta vasemmalle, puun kiertokulmasta riippumatta
+   {float h=max(0.,transformed.y-.5),g=clock+base.x*.35+base.z*.22;transformed+=normalize(vec3(-.707,0.,.707)*mat3(instanceMatrix))*breeze*.010*h*h*(.55+sin(g)+.35*sin(g*2.3+1.));}
    #include <project_vertex>`);
  };
  const all=[...d.trees,...border(d)],open=skyline(d,all,trails);
@@ -142,7 +157,7 @@ function forest(scene,d,chunkSize){
   }
   for(const g of removed)if(!groups.some(a=>a.geometry===g))g.dispose();
  }
- return {cull,useTrees};
+ return {cull,useTrees,blow(wind,t){clock.value=(clock.value+max(0,min(.1,t-last))*(1.1+.9*wind))%6283.1853;last=t;breeze.value=wind}};
 }
 // K72:n woStormSync sulkee yhden sarakkeen 26 pelipikseliä rungon molemmin puolin.
 export function stormCells(d){
@@ -155,7 +170,7 @@ export function stormCells(d){
  return cells;
 }
 export function landscape(scene,d,chunkSize=21){
- const setSeason=ground(scene,d),water=waterSurface(scene,d),{cull,useTrees}=forest(scene,d,chunkSize);
+ const soil=ground(scene,d),water=waterSurface(scene,d),{cull,useTrees,blow}=forest(scene,d,chunkSize);
  const r=seeded(229),k=kit(),p=k.part;
  // Lankut ja kaidepylväät.
  d.WO_G.forEach((t,i)=>{
@@ -228,12 +243,13 @@ export function landscape(scene,d,chunkSize=21){
  function climate(next,frozen){
   water.frozen.value=frozen?1:0;
   if(next===season)return;
-  season=next;setSeason(next);
+  season=next;soil.season(next);
  }
- function update(t,day,target,high,camera,sun){
+ function update(t,day,target,high,camera,sun,mood){
   const view=camera.isOrthographicCamera?
    frustum.setFromProjectionMatrix(projection.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse)):null;
   water.range.value.set(scene.fog.near,scene.fog.far);
+  if(mood){soil.rain(mood,t,day);blow(.25+mood.wind,t);water.rain.value=season==='winter'?0:mood.rain;water.dull.value=mood.grey}
   water.time.value=t;water.day.value=day;cull(target,high,view,sun);
   for(const m of flora){
    m.visible=season!=='winter'&&(view?view.intersectsBox(m.boundingBox):m.boundingBox.distanceToPoint(target)<(high?15:8));

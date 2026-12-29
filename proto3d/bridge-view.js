@@ -5,6 +5,7 @@ import {villageView} from './view.js';
 import {matte,kit} from './shapes.js';
 import {stormCells} from './land.js';
 import {guideArrow,guideMeters} from './opasnuoli.js';
+import {haze,weather} from './saa.js';
 
 // Näytteenotto pelin piirrosta, ei omaa ruutuajastinta. Yksi mittausikkuna kerrallaan.
 export function frameMeter(duration=5000){
@@ -28,7 +29,7 @@ export function frameMeter(duration=5000){
 // Sama näkymä hoitaa vuodenkierron. Uusi tallennus vaihtaa näkymän.
 export function bridgeView(world,renderer,residents,addModels){
  const view=villageView(world),iso=isoCamera();
- const {scene,hero,sun}=view,player=hero.actor.position,target=player.clone(),guide=guideArrow(scene,{ground:()=>player.y});
+ const {scene,hero,sun}=view,player=hero.actor.position,target=player.clone(),guide=guideArrow(scene,{ground:()=>player.y}),air=weather(scene,iso.camera);
  const initialStorm=stormCells(world);
  const borrowed=new Set();
  function borrow(model){
@@ -110,11 +111,12 @@ export function bridgeView(world,renderer,residents,addModels){
   const shot=state.frame.game?.camera;if(shot){spot.set(shot.x/20,0,shot.y/20);spotZoom=shot.z}
   focus=Math.min(1,Math.max(0,focus+(shot?dt:-dt)*1.7));
   const k=focus*focus*(3-2*focus);iso.follow(k?aim.copy(target).lerp(spot,k):target,k?zoom+(spotZoom*(phone?1.15:1)-zoom)*k:zoom);
-  iso.fog(scene.fog,high);
+  const mood=air.update(environment,time,dt,{high,height:renderer.domElement.height,day:1-environment.night});
+  iso.fog(scene.fog,high);haze(mood,scene.fog);
   view.land.climate(environment.season,next.iceWalkable);
   guide.update({x:player.x,z:player.z,guide:guideMeters(state.frame.guide),dt,zoom,fx:!environment.reduceFx,camera:iso.camera});
   residents?.update(scene,iso.camera,state,dt);
-  view.update(time,environment.dayTime*24,k?aim:target,high,iso.camera,renderer.domElement,1-environment.night);
+  view.update(time,environment.dayTime*24,k?aim:target,high,iso.camera,renderer.domElement,1-environment.night,mood);
   renderer.render(scene,iso.camera);
   return true;
  }
