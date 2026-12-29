@@ -195,7 +195,7 @@ function startParty(mode,gig,lvl){
  PW=M.w;PH=M.h;const po=M.poi;BOOTH.x=M.booth.x;BOOTH.y=M.booth.y;GATE.x=po.gate.x;GATE.y=po.gate.y;
  Object.assign(BAR,{x:po.water.x,y:po.water.y,n:po.water.n});Object.assign(CHILL,{x:po.chill.x,y:po.chill.y,n:po.chill.n});if(po.fire)Object.assign(FIRE,{x:po.fire.x,y:po.fire.y});
  SPOTS.length=0;SPOTS.push(...M.spots);
- const p=P={mode,gig,lvl,venue:v,M,time:0,t:60,x:M.start.x,y:M.start.y,tx:null,ty:null,vx:0,vy:0,fiilis:cl(30+(+S.insp||0)/5+(+S.energy||0)/5),sek:0,boost:0,cool:0,
+ const p=P={mode,gig,lvl,eka:mode==='gig'&&!lvl&&!gig?.abroad&&!gig?.kp&&!(S.me?.st?.sets>0),venue:v,M,time:0,t:60,x:M.start.x,y:M.start.y,tx:null,ty:null,vx:0,vy:0,fiilis:cl(30+(+S.insp||0)/5+(+S.energy||0)/5),sek:0,boost:0,cool:0,
   chats:0,danced:0,stick:!g,spot:null,npcs:[],trees:M.trees,mud:M.mud,toast:'',toastT:0,
   sta:100,run:false,fx:{},tol:{},took:0,refused:0,trip:0,inv:[],tasks:[],picks:[],evs:[],conf:[],met:[],quests:0,treasures:0,nTre:0,loot:0,insp:0,xfans:0,combo:0,maxCombo:0,
   night:g?.3:R(0,.12),dawn:false,needPass:M.needPass,pass:!M.needPass,phones:true,cable:true,stageKnown:true,genOff:false,genP:0,crate:null,tix:false,sold:0,pen:1,promo:false,
@@ -409,6 +409,9 @@ function paDance(){const p=P,ph=(p.time*2.45)%1,off=Math.min(ph,1-ph);p.cool=.12
   if(p.mode!=='guest')p.crowd=Math.min(100,p.crowd+.4);const f=(2+Math.min(4,p.combo/3))*(p.plugs?.5:1)*(p.peak?1.2:1);p.fiilis=cl(p.fiilis+f);
   if(p.combo%4===0){p.danced++;paConf(p.x,p.y-24,6);toast(LL('💃 Putki '+p.combo+'! Lattia vie.','💃 Streak '+p.combo+'! The floor carries you.'))}if(p.combo===8)paDone('dance',LL('🪩 8 osuman putki – koko lattia hurraa!','🪩 8-hit streak – the whole floor cheers!'))}
  else{if(p.combo>2)toast(p.genOff?LL('Ei musiikkia, ei tahtia.','No music, no beat.'):LL('Ohi tahdista – putki katkesi.','Off the beat – streak broken.'));p.combo=0}}
+// K120: uran ensimmäinen keikka ei voi mennä ohi. Kun aika loppuu, kaveri hakee koppiin ja tuo tikun, jos se on vielä hukassa.
+function paHaku(){const p=P,t=p.stick;p.eka=false;p.t=0;p.tx=null;for(const k in KEYS)KEYS[k]=0;p.stick=true;paDone('stick');
+ openDlg({title:LL('🎧 Sinun vuorosi!','🎧 You are up!'),text:LL('Kaveri nappaa sinua hihasta. ”Täällähän sinä olet! '+(t?'':'Muistitikku löytyi sohvan välistä. ')+'Kaikki odottaa, tuu soittamaan.”','A friend grabs your sleeve. “There you are! '+(t?'':'The memory stick was between the sofa cushions. ')+'Everyone is waiting, come and play.”'),opts:[{t:LL('Koppiin!','To the booth!'),fn:paStartSet}]})}
 function paStartSet(){const p=P,miss=[];if(p.phones===false)miss.push(LL('kuulokkeet','headphones'));if(p.cable===false)miss.push(LL('kaapeli','cable'));if(p.genOff)miss.push(LL('sähköt (soitat varavirralla)','power (you play on backup)'));
  const go=()=>{paReveal('');paDone('booth');paK12Go();if(p.copT>0)paCopFail(); // poliisi jäi odottamaan ovelle: setti alkaa sakon varjossa
 if(p.mode!=='guest'){const f=Math.round((p.crowd-35)/12);if(f)p.fiilis=cl(p.fiilis+f)}startSet()};
@@ -545,7 +548,7 @@ function meet(n){const p=P,g=p.mode!=='guest',a=paS();for(const k in KEYS)KEYS[k
 function updParty(dt){
  const p=P,M=p.M,g=p.mode!=='guest',fx=p.fx,ts=fx.slow>0?.55:1,dn=dt*ts;p.time+=dt;p.toastT-=dt;if(p.armT>0)p.armT-=dt;
  const km=paKpTick(p,dt);
- if(g){p.t-=dn*km;if(p.t<-30)return endParty('late')}
+ if(g){p.t-=dn*km;if(p.eka&&p.t<=0)return paHaku();if(p.t<-30)return endParty('late')}
  else{p.night+=dt*km/170;if(!p.dawn&&p.night>=1){p.dawn=true;p.fiilis=cl(p.fiilis+10);paDone('dawn',LL('🌅 Aurinko nousee. Fiilis +10 – valvoit aamuun!','🌅 The sun rises. Vibe +10 – you stayed up till morning!'))}if(p.night>1.2)return endParty('leave')}
  while(p.evs.length&&p.time>=p.evs[0].at)paEvent(p.evs.shift().k);
  // efektit, lasku ja mittarit

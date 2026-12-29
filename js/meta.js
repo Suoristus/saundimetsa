@@ -10,7 +10,7 @@ const meFi=n=>{try{return Math.round(meN(n)).toLocaleString(LL('fi','en'))}catch
 const meK=(desk,touch)=>(typeof MB!=='undefined'&&MB)?touch:desk;
 
 // ---------- Asetukset (oma localStorage-avain, ei S:ssä) ----------
-const ME_SDEF={meVol:1,mute:false,reduceFx:false,cvd:false,fontSize:0,touch:'auto',ambience:true,sfx:true,hints:true,kysy:true,nuoli:true,biisit:true,zoom:1,keikka:''};
+const ME_SDEF={meVol:1,mute:false,reduceFx:false,cvd:false,fontSize:0,touch:'auto',ambience:true,sfx:true,hints:true,kysy:true,kutsu:false,nuoli:true,biisit:true,zoom:1,keikka:''};
 function meLoadSettings(){
  const d=meJ(meLS.get(ME_SKEY))||{};let rm=false;
  try{rm=typeof matchMedia==='function'&&!!matchMedia('(prefers-reduced-motion: reduce)').matches}catch(e){}
@@ -18,7 +18,7 @@ function meLoadSettings(){
  SETTINGS.mute=!!d.mute;SETTINGS.reduceFx=d.reduceFx==null?rm:!!d.reduceFx;SETTINGS.cvd=!!d.cvd;
  SETTINGS.fontSize=Math.max(0,Math.min(2,Math.round(meN(d.fontSize))));
  SETTINGS.touch=['auto','on','off'].includes(d.touch)?d.touch:'auto';
- SETTINGS.ambience=d.ambience==null?true:!!d.ambience;SETTINGS.sfx=d.sfx==null?true:!!d.sfx;SETTINGS.hints=d.hints==null?true:!!d.hints;SETTINGS.kysy=d.kysy==null?true:!!d.kysy;SETTINGS.nuoli=d.nuoli==null?true:!!d.nuoli;SETTINGS.biisit=d.biisit==null?true:!!d.biisit; // nuoli: opasnuoli kylässä (js/opas.js) · biisit: artistien biisit taustalla (js/soitin.js)
+ SETTINGS.ambience=d.ambience==null?true:!!d.ambience;SETTINGS.sfx=d.sfx==null?true:!!d.sfx;SETTINGS.hints=d.hints==null?true:!!d.hints;SETTINGS.kysy=d.kysy==null?true:!!d.kysy;SETTINGS.kutsu=!!d.kutsu;SETTINGS.nuoli=d.nuoli==null?true:!!d.nuoli;SETTINGS.biisit=d.biisit==null?true:!!d.biisit; // kutsu: pelaaja on vastannut, haluaako palautekysymyksiä (js/palaute.js, K120) · nuoli: opasnuoli kylässä (js/opas.js) · biisit: artistien biisit taustalla (js/soitin.js)
  SETTINGS.zoom=Math.max(.5,Math.min(2,meN(d.zoom,1)||1)); // kartan zoomaus (proto3d/zoomaus.js)
  SETTINGS.keikka=d.keikka==='p'||d.keikka==='v'?d.keikka:''; // keikan asento puhelimella (js/dj.js, K94)
  meApplySettings()}
@@ -476,9 +476,9 @@ const meLangFirst=()=>{try{return localStorage.getItem('sm_lang')==null}catch(e)
 const meLangName=()=>LL('suomi','English');
 const meLangBtn=(first)=>first&&meLangFirst()?meBtn('lang','🌐 Language / Kieli',EN?'Switch to suomi':'Switch to English · Vaihda englanniksi',{cls:'main'}):meBtn('lang',LL('🌐 Kieli: suomi','🌐 Language: English'),LL('Switch to English · Vaihda englanniksi','Vaihda suomeksi · Switch to Finnish'));
 // Valikkonappien kuvakkeet (K11): vain päävalikon/taukovalikon toiminnoille
-const ME_ICO={palaute:'💬',devlog:'📰',journal:'📓',create:'🎨',continue:'▶',new:'🌱',saves:'📂',igLogin:'👤',igTili:'☁️',tulossa:'🎁',soitto:'🎵',settings:'⚙️',ach:'🏆',stats:'📊',diary:'📖',credits:'❓',authors:'✨',title:'🏠',save:'💾',full:'⛶'};
+const ME_ICO={palaute:'💬',devlog:'📰',journal:'📓',create:'🎨',continue:'▶',heti:'⚡',new:'🌱',saves:'📂',igLogin:'👤',igTili:'☁️',tulossa:'🎁',soitto:'🎵',settings:'⚙️',ach:'🏆',stats:'📊',diary:'📖',credits:'❓',authors:'✨',title:'🏠',save:'💾',full:'⛶'};
 // K14: game-icons-ikonit valikkoihin (asIcon, currentColor); ennen latausta / ilman ikonitiedostoa emoji-vara (ME_ICO). Näkymät piirretään uudelleen kun ikonit latautuvat (on('assets')).
-const ME_ICN={journal:'notebook',create:'microphone',continue:'campfire',new:'mushroom',saves:'save',igLogin:'globe',igTili:'globe',tulossa:'treasure-map',soitto:'musical-notes',settings:'settings-knobs',ach:'trophy',stats:'sound-waves',diary:'open-book',credits:'compass',authors:'rune-stone',title:'house',save:'save',full:'expand'};
+const ME_ICN={journal:'notebook',create:'microphone',continue:'campfire',new:'mushroom',heti:'lightning-helix',saves:'save',igLogin:'globe',igTili:'globe',tulossa:'treasure-map',soitto:'musical-notes',settings:'settings-knobs',ach:'trophy',stats:'sound-waves',diary:'open-book',credits:'compass',authors:'rune-stone',title:'house',save:'save',full:'expand'};
 const meIco=a=>{let s='';try{s=ME_ICN[a]?asIcon(ME_ICN[a],22):''}catch(e){}return s||ME_ICO[a]||''};
 // K93: koko näyttö heti alkuvalikossa. Vain puhelimella ja selaimessa: kotinäytöltä avattu peli on jo koko näytössä (mbFull puuttuu, js/mobile.js).
 const meFull=()=>{const w=/** @type {any} */(window);return typeof MB!=='undefined'&&MB&&typeof w.mbFull==='function'?w:null};
@@ -495,14 +495,14 @@ const meWho=()=>{if(!pcHas())return'';const lg=pcLogoHTML(44),n=pcName();return'
 const meStarted=()=>!!(S&&(S.week>1||(S.tracks||[]).length||S.fans>0));
 const ME_VIEWS={
  palaute(){return typeof pfView==='function'?pfView():''}, // K22: palaute.js
- title(){const sv=meHasSave(),started=sv||(S&&(S.week>1||(S.tracks||[]).length)),who=pcHas()?esc(pcArtist())+' · ':'';
+ title(){const sv=meHasSave(),started=sv||(S&&(S.week>1||(S.tracks||[]).length)),who=pcHas()?esc(pcArtist())+' · ':'',heti=!!S&&!pcHas()&&!meStarted()&&!meBusy(); // heti: hahmoa ei vielä ole (K120)
   // Alkuportti: selain sallii musiikin vasta kosketuksen jälkeen, joten ensimmäinen napautus käynnistää biisin ja avaa vasta sitten valikon
   const gate=meMusGate&&typeof Audio!=='undefined'&&meN(SETTINGS.vol,1)>0;
   const logo=pxUrl(10).replace('.png','_alpha.png');
   return '<div class="me-logo"><div class="me-title" role="heading" aria-level="1"><img src="'+logo+'" alt="Saundimetsä"></div><div class="me-sub">'/*nimi*/+LL('Suomisaundiartistin ura läppäristä päälavalle','A suomisaundi artist\'s career, from laptop to main stage')+'</div>'+(pcHas()?'<div class="me-pcl">'+pcLogoHTML(60)+'</div>':'')+'</div>'+
    (gate?'<div class="me-menu px-start">'+meBtn('start',LL('▶ Paina aloittaaksesi','▶ Press to start'),LL('Musiikki päälle ja valikkoon','Music on and into the menu'),{cls:'main'})+'</div>':
-   '<div class="me-menu'+(meFull()?' me-pari':'')+'">'+meBtn('continue',started?LL('Jatka','Continue'):LL('Aloita ura','Start career'),started&&S?who+LL('Viikko '+S.week+' · '+meFi(S.fans)+' fania · '+(S.tracks||[]).length+' biisiä','Week '+S.week+' · '+meFi(S.fans)+' fans · '+(S.tracks||[]).length+' tracks'):LL('Luo hahmosi, sitten läppäri, kuulokkeet ja unelma','Create your character, then a laptop, headphones and a dream'),{cls:'main'})+meFullBtn()+igBtn()+
-   meBtn('new',LL('Uusi peli','New game'),meBusy()?LL('Ei kesken bileiden','Not in the middle of a party'):started?LL('Nykyisestä otetaan varmuuskopio','Your current game is backed up first'):'',{dis:meBusy()||!started})+
+   '<div class="me-menu'+(meFull()?' me-pari':'')+'">'+meBtn('continue',started?LL('Jatka','Continue'):LL('Aloita ura','Start career'),started&&S?who+LL('Viikko '+S.week+' · '+meFi(S.fans)+' fania · '+(S.tracks||[]).length+' biisiä','Week '+S.week+' · '+meFi(S.fans)+' fans · '+(S.tracks||[]).length+' tracks'):LL('Luo hahmosi, sitten läppäri, kuulokkeet ja unelma','Create your character, then a laptop, headphones and a dream'),{cls:'main'})+(heti?meBtn('heti',LL('Pelaa heti','Play now'),LL('Valmis hahmo, suoraan kylään','A ready-made character, straight to the village')):'')+meFullBtn()+igBtn()+
+   (heti?'':meBtn('new',LL('Uusi peli','New game'),meBusy()?LL('Ei kesken bileiden','Not in the middle of a party'):started?LL('Nykyisestä otetaan varmuuskopio','Your current game is backed up first'):'',{dis:meBusy()||!started}))+
    (pcHas()||meStarted()?meBtn('create',LL('Oma hahmo ja logo','My character and logo'),pcHas()?esc(pcArtist()):LL('Luo artistinimi, ulkonäkö ja logo','Create a stage name, look and logo')):'')+
    meBtn('saves',LL('Tallennukset','Saves'),LL('Paikat, vienti ja tuonti','Slots, export and import'))+meBtn('settings',LL('Asetukset','Settings'))+meBtn('ach',LL('Saavutukset','Achievements'),meAchCount()+' / '+ME_ACH.length)+meBtn('stats',LL('Tilastot','Statistics'))+(started?meJBtn():'')+meBtn('diary',LL('Uramuistikirja','Career diary'),LL('Tärkeimmät hetket aikajanalla','Key moments on a timeline'))+meBtn('palaute',LL('Anna palautetta','Send feedback'),LL('Bugi, idea tai tarinahuomio','A bug, an idea or a story note'))+meBtn('tulossa',LL('Tulossa','Coming up'),LL('Uusia tarinoita ja paikkoja','New stories and places'))+meBtn('devlog',LL('Devlog','Devlog'),LL('Kehityspäiväkirja: mitä peliin on tulossa','Development diary: what is coming to the game'))+meBtn('credits',LL('Ohje','Help'),LL('Ohjaimet ja pelin perusteet','Controls and the basics'))+meBtn('authors',LL('Tekijät ja assetit','Credits and assets'),LL('Kiitokset, lisenssit ja musiikki','Thanks, licences and music'))+meLangBtn(true)+'</div>'+
    '<div class="me-vers">'+(started&&S?who+LL('Viikko '+S.week+' · '+meAchCount()+' / '+ME_ACH.length+' saavutusta','Week '+S.week+' · '+meAchCount()+' / '+ME_ACH.length+' achievements'):LL('Suomisaundia metsän syvyydestä','Finnish suomisaundi from deep in the forest'))+' · '+LL('versio ','version ')+PF_NIMI+'</div>')},
@@ -786,14 +786,17 @@ function crHtml(){const d=meCr;if(!d)return'';const pg=i=>'linear-gradient(90deg
   (c3?c3.dice():'')+'<div class="me-tabs cr-tabs" role="tablist">'+(c3?c3.tabs():[]).map(a=>'<button type="button" class="me-tab" data-a="cr" data-v="tab:'+a[0]+'" role="tab">'+a[1]+'</button>').join('')+'<button type="button" class="me-tab" data-a="cr" data-v="tab:logo" role="tab"><b>✨</b> '+LL('Logo','Logo')+'</button></div>'+
   (c3?c3.pages():'')+'<div class="cr-p" data-p="logo" hidden>'+logo+'</div></div></div>'+foot+'</div>'}
 ME_VIEWS.create=()=>crHtml();
-function crOpen(mode){if(!S)return false;const has=pcHas();let last=null;try{last=pcNorm(meJ(meLS.get(KEY+'_pc')))}catch(e){}
+function crOpen(mode){if(!S)return false;crLuo(mode);meShow('create');return true}
+// Pelaa heti (K120): valmis hahmo, nimi ja logo ilman hahmonluontia. Kaikkea voi muuttaa myöhemmin valikosta.
+function crHeti(){if(!S||pcHas()||meStarted())return false;emit('teko','pelaa-heti');crLuo('new');meCr.heti=1;crDice('kaikki');crDone();return true}
+function crLuo(mode){const has=pcHas();let last=null;try{last=pcNorm(meJ(meLS.get(KEY+'_pc')))}catch(e){}
  const useLast=!has&&last&&last.done,src=has?S.pc:(useLast?last:pcNorm({})),cp=o=>JSON.parse(JSON.stringify(o));
  if(mode==='old'&&S.pc&&!S.pc.ask){S.pc.ask=1;try{save()}catch(e){}}
  meCr={mode,nimet:/** @type {string[]} */([]),artist:has?S.pc.artist:(useLast?last.artist:(mode==='old'?crName(''):'')),name:has?S.pc.name:(useLast?last.name:''),look:cp(src.look),logo:cp(src.logo),sea:has?S.pc.sea:1,tab:window.CR_3D?'body':'logo',
   season:typeof caSeason==='function'?caSeason():0,orig:has?S.pc.artist:'',conf:false,ret:meView&&meView!=='create'?meView:meRoot};
  if(window.CR_3D)meCr.look=!has&&!useLast?window.CR_3D.start():window.CR_3D.fill(meCr.look);
  if(!has)meCr.nimet=niLista(5,meCr.artist,meCr.name);
- crDirty=true;meShow('create');return true}
+ crDirty=true}
 // Vanhalle tallennukselle (ei S.pc:tä) tarjotaan luontia kerran; tuoreessa pelissä aina kunnes hahmo on luotu
 function crOffer(){try{if(S&&S.pc&&!pcHas()&&(!meStarted()||(!S.pc.skip&&!S.pc.ask))){crOpen(meStarted()?'old':'new');return true}}catch(e){}return false}
 // Hahmon ja logon muutoshistoria: kaikki valinnat ja arvonnat voi kumota. Värin säätö vetämällä on yksi askel.
@@ -842,7 +845,7 @@ function crDone(){const d=meCr;if(!d)return;const a=pcClean(d.artist,PC_ARTMAX);
  if(!pcSet({artist:a,name:d.name,look:d.look,logo:d.logo,sea:d.sea})){d.touched=1;crSync();return}
  meLS.set(KEY+'_pc',JSON.stringify(S.pc));meCr=null;
  if(d.mode==='edit'){meMsg=LL('Hahmo tallennettu.','Character saved.');meShow(d.ret&&ME_VIEWS[d.ret]&&d.ret!=='create'?d.ret:meRoot)}
- else{meClose();const t=()=>meToast('<span class="me-te">🎤</span><div><b>'+esc(a)+'</b><i>'+(d.mode==='new'?LL('Uusi ura alkaa. Läppäri, kuulokkeet ja unelma.','A new career begins. A laptop, headphones and a dream.'):LL('Hahmo luotu.','Character created.'))+'</i></div>');
+ else{meClose();const t=()=>meToast('<span class="me-te">🎤</span><div><b>'+esc(a)+'</b><i>'+(d.heti?LL('Tämä on sinun hahmosi. Ulkonäön ja nimen voi vaihtaa valikosta.','This is your character. You can change the look and name in the menu.'):d.mode==='new'?LL('Uusi ura alkaa. Läppäri, kuulokkeet ja unelma.','A new career begins. A laptop, headphones and a dream.'):LL('Hahmo luotu.','Character created.'))+'</i></div>');
   if(d.mode!=='new'||!mbEhdota('kyla',a,t))t()}}
 function crLeave(skip){const d=meCr;meCr=null;if(skip&&S&&S.pc){S.pc.skip=1;try{save()}catch(e){}meClose();return}
  meShow(d&&d.ret&&ME_VIEWS[d.ret]&&d.ret!=='create'?d.ret:meRoot)}
@@ -900,6 +903,7 @@ function meAct(a,v){
  meActSnd(a);
  switch(a){
   case'continue':meWake();if(crOffer())break;meClose();break;
+  case'heti':meWake();if(!crHeti())meShow(meRoot);break;
   case'full':meWake();{const w=meFull();if(w)w.mbFull()}break;
   case'create':meWake();crOpen(pcHas()?'edit':meStarted()?'old':'new');break;
   case'cr':{const i=String(v).indexOf(':');crSet(String(v).slice(0,i),String(v).slice(i+1));

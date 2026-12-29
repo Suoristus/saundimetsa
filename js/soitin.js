@@ -8,7 +8,7 @@ const SO_NAK={world:1,inside:1,fish:1};    // näkymät, joissa biisit soivat (m
 const SO_VOIMA=.45,SO_LASKE=30;            // voimakkuus taustalla, soittokerran raja sekunteina
 const SO_TUORE=18e5,SO_UUSI=6e5;           // listan haku uudelleen: onnistuneen ja epäonnistuneen haun jälkeen (ms)
 
-let soLista=[];       // sivuston hyväksytyt biisit {id,artist,title,audio,duration,links}
+let soLista=[];       // sivuston hyväksytyt biisit {id,artist,title,credits,audio,duration,links}
 let soHaku=false,soHakuT=0; // haku käynnissä, seuraava haku aikaisintaan
 let soA=null;         // ääni: sama elementti koko ajan, koska iPhone sallii soiton elementti kerrallaan
 let soNyt=null;       // biisi, joka soi tai on tauolla
@@ -32,7 +32,7 @@ function soTarkista(o,os){
  for(const t of o.tracks){if(r.length>=SO_MAX)break;if(!t||typeof t!=='object')continue;
   const id=typeof t.id==='string'&&/^[\w-]{1,64}$/.test(t.id)?t.id:'',artist=soTeksti(t.artist,80),title=soTeksti(t.title,120);
   if(!id||on.has(id)||!artist||!title||typeof t.audio!=='string'||t.audio.length>1000||!t.audio.startsWith(os+'/')||/[\s"'<>\\]/.test(t.audio))continue;
-  on.add(id);r.push({id,artist,title,audio:t.audio,duration:Math.max(0,Math.min(3600,+t.duration||0)),links:(Array.isArray(t.links)?t.links:[]).filter(soLinkki).slice(0,5)})}
+  on.add(id);r.push({id,artist,title,credits:soTeksti(t.credits,200),audio:t.audio,duration:Math.max(0,Math.min(3600,+t.duration||0)),links:(Array.isArray(t.links)?t.links:[]).filter(soLinkki).slice(0,5)})}
  return r}
 function soHae(){const os=soOs(),n=Date.now();if(!os||soHaku||n<soHakuT||typeof fetch!=='function')return false;
  soHaku=true;soHakuT=n+SO_UUSI;let kello=0,c=null;try{c=new AbortController();kello=setTimeout(()=>c.abort(),12000)}catch(e){}
@@ -98,7 +98,7 @@ ME_VIEWS.soitto=()=>{const l=soAuki(),n=soNyt,on=soPaalla(),lisaa=soLista.length
  return'<h2 class="me-h">'+(asIcon('musical-notes',24)||'🎵')+' '+LL('Soittolista','Playlist')+'</h2><p class="me-dim">'+LL('Artistien omia biisejä. Ne soivat taustalla, kun kuljet kylässä.','Tracks by real artists. They play in the background as you walk around the village.')+'</p>'+
   '<div class="so-n"><div><small>'+(!on?LL('Biisit eivät soi','Music is off'):!p?LL('Soi taas kylässä','Plays again in the village'):n?LL('Nyt soi','Now playing'):LL('Seuraava biisi alkaa pian','The next track starts soon'))+'</small>'+(n?'<b>'+esc(n.title)+'</b><span>'+esc(n.artist)+'</span>':'')+'</div><div class="me-row">'+
   meBtn('soPaalle',on?LL('Lopeta soitto','Stop the music'):LL('Soita biisejä','Play music'))+(on?meBtn('soSeur',LL('Seuraava','Next'),null,{dis:!p||l.length<2}):'')+'</div></div>'+
-  '<div class="so-t">'+l.map(t=>'<div class="so-b'+(n&&n.id===t.id?' so-s':'')+'"><button data-a="soTama" data-v="'+t.id+'"'+(p?'':' disabled')+' aria-label="'+LL('Soita','Play')+': '+esc(t.artist)+' – '+esc(t.title)+'">▶</button><div><b>'+esc(t.title)+'</b><span>'+esc(t.artist)+(t.duration?' · '+soAika(t.duration):'')+'</span>'+soLinkit(t)+'</div></div>').join('')+'</div>'+
+  '<div class="so-t">'+l.map(t=>'<div class="so-b'+(n&&n.id===t.id?' so-s':'')+'"><button data-a="soTama" data-v="'+t.id+'"'+(p?'':' disabled')+' aria-label="'+LL('Soita','Play')+': '+esc(t.artist)+' – '+esc(t.title)+'">▶</button><div><b>'+esc(t.title)+'</b><span>'+esc(t.artist)+(t.duration?' · '+soAika(t.duration):'')+'</span>'+(t.credits?'<span class="so-c">'+LL('Tekijät','Credits')+': '+esc(t.credits)+'</span>':'')+soLinkit(t)+'</div></div>').join('')+'</div>'+
   (lisaa>0?'<p class="me-dim">'+LL('Lisää biisejä avautuu, kun urasi etenee.','More tracks open up as your career goes on.')+'</p>':'')+meBackBtn()};
 function soPiirra(){try{if(meView!=='soitto'||!meDom.ov)return;const a=/** @type {any} */(document.activeElement),k=a&&meDom.ov.contains(a)?[a.getAttribute('data-a'),a.getAttribute('data-v')]:null,y=meDom.ov.scrollTop;meShow('soitto');meDom.ov.scrollTop=y;
  if(k&&k[0])for(const b of meDom.ov.querySelectorAll('button[data-a]'))if(b.getAttribute('data-a')===k[0]&&b.getAttribute('data-v')===k[1]){b.focus({preventScroll:true});break}}catch(e){}}
@@ -115,5 +115,6 @@ addCss(`
 .so-n{background:#7dff6a14;border:1px solid #7dff6a55;border-radius:14px;padding:12px;margin-bottom:12px}.so-n b{display:block;font-size:18px;overflow-wrap:anywhere}.so-n small{color:var(--dim)}.so-n span{font-size:14px;overflow-wrap:anywhere}
 .so-t{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(280px,100%),1fr));gap:8px}.so-b{display:flex;gap:10px;align-items:flex-start;background:#ffffff0d;border:1px solid #a58cff3d;border-radius:12px;padding:8px}.so-b.so-s{border-color:var(--g)}
 .so-b>button{flex:none;width:44px;min-width:44px;height:44px;min-height:44px;padding:0;text-align:center;justify-content:center}.so-b>div{min-width:0;flex:1}.so-b b{display:block;font-size:15px;overflow-wrap:anywhere}.so-b span{font-size:13px;color:var(--dim);overflow-wrap:anywhere}
+.so-b .so-c{display:block;margin-top:2px}
 .so-l{display:flex;flex-wrap:wrap;gap:4px 14px}.so-l a{display:inline-flex;align-items:center;min-height:44px;font-size:14px;color:var(--g);overflow-wrap:anywhere}
 `);
