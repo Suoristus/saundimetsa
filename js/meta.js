@@ -583,8 +583,11 @@ const ME_VIEWS={
    '<p>'+LL('<b>Keikalla</b> pitää löytää muistitikku ja ehtiä koppiin ajoissa. DJ-setissä '+meK('painetaan D F J K (tai napautetaan kaistaa)','napautetaan kaistoja')+', kun nuotti osuu kehykseen.','<b>At a gig</b> you have to find the USB stick and reach the booth on time. In the DJ set you '+meK('press D F J K (or tap the lane)','tap the lanes')+' when a note hits the frame.')+'</p>'+
    '<p>'+LL('<b>Kosketusnäytöllä</b> pelialueen vasemmassa alakulmassa on ohjainsauva ja oikeassa toimintonappi.','<b>On a touch screen</b> there is a joystick in the bottom left of the play area and an action button in the bottom right.')+'</p>'+
    '<h3>'+LL('Puhelimella','On a phone')+'</h3><p>'+LL('Peli toimii pystyssä ja vaakana. Vaakana näet enemmän, ja biisin tekeminen on helpompaa. Zoomaa karttaa nipistämällä tai napeilla <b>−</b> ja <b>+</b>. Koko näytön saat alkuvalikosta tai ☰-valikon napista <b>⛶</b>, ja <b>📜</b> avaa lokin. Tallennus säilyy vain tässä selaimessa – siirrä peli toiseen laitteeseen Tallennukset-valikon vienti- ja tuontitoiminnolla.','The game works in portrait and landscape. In landscape you see more, and making tracks is easier. Pinch the map or use <b>−</b> and <b>+</b> to zoom. Go fullscreen from the main menu or with <b>⛶</b> in the ☰ menu, and <b>📜</b> opens the log. Your save only lives in this browser – move the game to another device with the export and import in the Saves menu.')+'</p></div>'+
-   '<h3>'+LL('Tekijät','Credits')+'</h3><p class="me-dim">'+LL('Sävellys, sanoitus ja sekoilu: sinä. Koodi: metsän tontut ja muutama ahkera tekoäly. Yhtään hirveä ei vahingoitettu, kaapeleita kyllä.','Composition, lyrics and shenanigans: you. Code: the forest gnomes and a few diligent AIs. No moose were harmed, though a few cables were.')+'</p><p class="me-dim">'+LL('Päävalikon musiikki: ','Main menu music: ')+'"indiamix"</p><div class="me-foot me-row">'+meBtn('authors',LL('Tekijät ja assetit','Credits and assets'))+meBtn('back',LL('← Takaisin','← Back'))+'</div>'}};
+   '<h3>'+LL('Tekijät','Credits')+'</h3>'+ME_CR_PELI.map(t=>'<p class="me-dim">'+t+'</p>').join('')+'<div class="me-foot me-row">'+meBtn('authors',LL('Tekijät ja assetit','Credits and assets'))+meBtn('back',LL('← Takaisin','← Back'))+'</div>'}};
 // ---------- Tekijät ja assetit (K14): assets/CREDITS.md pelissä – CC-BY-ikonien maininta on lisenssivelvoite ----------
+// ME_CR_PELI: pelin ja valikkomusiikin tekijät, sama teksti Ohjeessa ja tällä sivulla.
+const ME_CR_PELI=[LL('Sävellys, sanoitus ja sekoilu: sinä. Koodi: metsän tontut ja muutama ahkera tekoäly. Yhtään hirveä ei vahingoitettu, kaapeleita kyllä.','Composition, lyrics and shenanigans: you. Code: the forest gnomes and a few diligent AIs. No moose were harmed, though a few cables were.'),
+ LL('Päävalikon musiikki: nimetön kappale, jonka on tehnyt <b>Suopunki</b>, pelin tekijän oma bändi.','Main menu music: an untitled track by <b>Suopunki</b>, the game maker\'s own band.')];
 // ME_CR_IC: [tekijä, linkki, ikonien nimet] – sama sisältö kuin assets/CREDITS.md:ssä; ikonit näytetään pieninä (asIcon) ja nimet aina tekstinä.
 const ME_CR_IC=[
  ['Lorc','http://lorcblog.blogspot.com','wine-glass open-book compass cog trophy treasure-map mushroom beer-stein pine-tree lotus echo-ripples lightning-helix sun moon cauldron rune-stone raven campfire globe grapes divided-spiral'/*nimi*/],
@@ -592,8 +595,10 @@ const ME_CR_IC=[
  ['Skoll','','sound-waves'],
  ['Guard13007','https://guard13007.com','pause-button']];
 const ME_CR_CC0=[
- ['Kenney','https://www.kenney.nl',LL('UI Pack 2.0 (fontit Kenney Future ja Kenney Future Narrow, jakoviivat, tähdet), UI pack: RPG extension (puupaneelit ja -painikkeet) ja Interface Sounds (käyttöliittymän äänet). Jaettu OpenGameArtin kautta.','UI Pack 2.0 (the Kenney Future and Kenney Future Narrow fonts, dividers, stars), UI pack: RPG extension (wooden panels and buttons) and Interface Sounds (interface sounds). Shared through OpenGameArt.'),'pine-tree'],
- ['surt','https://opengameart.org',LL('Forest Tiles – metsätiilet (OpenGameArt).','Forest Tiles – the forest tileset (OpenGameArt).'),'forest'],
+ ['Kenney','https://www.kenney.nl',LL('UI Pack 2.0 (fontit Kenney Future ja Kenney Future Narrow, jakoviivat, tähdet), UI pack: RPG extension (puupaneelit) ja Interface Sounds (käyttöliittymän äänet). Jaettu OpenGameArtin kautta.','UI Pack 2.0 (the Kenney Future and Kenney Future Narrow fonts, dividers, stars), UI pack: RPG extension (wooden panels) and Interface Sounds (interface sounds). Shared through OpenGameArt.'),'pine-tree'],
+ ['Poly Haven','https://polyhaven.com',LL('Kylän maan, kallioiden, lautaseinien ja peltikattojen pinnat.','The surfaces of the village ground, rocks, plank walls and tin roofs.'),'forest'],
+ ['ambientCG','https://ambientcg.com',LL('Moss002 – sammal kivissä ja kannoissa.','Moss002 – the moss on rocks and stumps.'),'mushroom'],
+ ['Quaternius','https://quaternius.com',LL('Stylized Nature – rannan kaislat.','Stylized Nature – the reeds on the shore.'),'lotus'],
  ['rubberduck','https://opengameart.org',LL('100 CC0 SFX – ääniefektit: lasit, ovet, kattila, kone ym. (OpenGameArt).','100 CC0 SFX – sound effects: glasses, doors, pot, machine and more (OpenGameArt).'),'speaker']];
 ME_VIEWS.authors=function(){
  const A=(u,t)=>u?'<a href="'+u+'" target="_blank" rel="noopener noreferrer">'+t+'</a>':t,
@@ -601,16 +606,17 @@ ME_VIEWS.authors=function(){
   sec=(i,h,b,c)=>'<section class="me-cc'+(c?' '+c:'')+'"><h3>'+i+' '+h+'</h3>'+b+'</section>',
   chips=names=>'<div class="me-chips" aria-hidden="true">'+names.split(' ').map(n=>{let s='';try{s=asIcon(n,22)}catch(e){}return s?'<span class="me-chip" title="'+n+'">'+s+'</span>':''}).join('')+'</div>';
  return meWho()+'<h2 class="me-h">'+(asIcon('rune-stone',24)||'✨')+' '+LL('Tekijät ja assetit','Credits and assets')+'</h2>'+
-  '<p class="me-dim">'+LL('Saundimetsä on rakennettu pienestä määrästä vapaasti käytettäviä aineistoja ja paljosta metsän sähkötuulesta. Kiitos kaikille tekijöille!','Saundimetsä is built from a handful of freely licensed assets and a lot of forest-electric wind. Thank you to all the creators!')+'</p>'+
+  '<p class="me-dim">'+LL('Saundimetsä on rakennettu pienestä määrästä vapaasti käytettäviä aineistoja ja paljosta metsän sähkötuulesta. Kiitos kaikille tekijöille!','Saundimetsä is built from a handful of freely licensed assets and a lot of electric wind from the forest. Thank you to all the creators!')+'</p>'+
   sec(ic('compact-disc',22,'💿'),LL('Peli ja musiikki','The game and the music'),
-   '<p>'+LL('Sävellys, sanoitus ja sekoilu: sinä. Koodi: metsän tontut ja muutama ahkera tekoäly. Yhtään hirveä ei vahingoitettu, kaapeleita kyllä.','Composition, lyrics and shenanigans: you. Code: the forest gnomes and a few diligent AIs. No moose were harmed, though a few cables were.')+'</p>'+
-   '<p>'+LL('Päävalikon musiikki: <b>"indiamix"</b> – pelaajan oma kappale.','Main menu music: <b>"indiamix"</b> – the player\'s own track.')+'</p>')+
+   ME_CR_PELI.map(t=>'<p>'+t+'</p>').join(''))+
   sec(ic('musical-notes',22,'🎵'),LL('Kuvakkeet – CC BY 3.0','Icons – CC BY 3.0'),
    '<p>'+LL('Valikkojen ja tilastojen kuvakkeet ovat osoitteesta ','The icons in the menus and stats come from ')+A('https://game-icons.net','game-icons.net')+LL(', lisenssi ',', licensed under ')+A('https://creativecommons.org/licenses/by/3.0/','Creative Commons Attribution 3.0 (CC BY 3.0)')+LL('. Värit on vaihdettu pelin tyyliin sopiviksi.','. The colours have been changed to suit the game\'s style.')+'</p>'+
    ME_CR_IC.map(a=>'<div class="me-cr"><b>'+A(a[1],esc(a[0]))+'</b>'+chips(a[2])+'<small>'+a[2].split(' ').join(', ')+'</small></div>').join(''),'me-ccby')+
   sec(ic('star-formation',22,'⭐'),LL('Vapaat aineistot – CC0 (public domain)','Free assets – CC0 (public domain)'),
    ME_CR_CC0.map(a=>'<div class="me-cr"><b>'+ic(a[3],18,'')+' '+A(a[1],esc(a[0]))+'</b><small>'+a[2]+'</small></div>').join('')+
    '<p class="me-dim">'+LL('CC0-aineistojen mainitseminen ei ole pakollista, mutta kiitos kuuluu silti.','Crediting CC0 assets is not required, but the thanks are due all the same.')+'</p>')+
+  sec(ic('compass',22,'🧊'),LL('3D-maailma – MIT','The 3D world – MIT'),
+   '<p>'+LL('3D-kuvan piirtää ','The 3D picture is drawn by ')+A('https://threejs.org','Three.js')+LL(' (r170), © 2010–2024 Three.js Authors, lisenssi ',' (r170), © 2010–2024 Three.js Authors, licensed under ')+A('https://github.com/mrdoob/three.js/blob/r170/LICENSE','MIT')+'.</p>')+
   '<div class="me-foot me-row">'+meBtn('credits',LL('Ohje','Help'))+meBtn('back',LL('← Takaisin','← Back'))+'</div>'};
 // ---------- Skenevihko (K13) ----------
 // Rekisteri on core.js:ssä (jReg/jAll/jPinned). Tässä: oma tarjoaja meJournal, välimuistettu lista meJList, vihkonäkymä, kiinnitys ja vuosikortti.
@@ -1010,7 +1016,7 @@ function meAmbSync(){
   if(tgt!==meAmbLast){meAmbLast=tgt;meAmb.g.gain.setTargetAtTime(tgt,ac.currentTime,tgt?1.2:.25)}
   if(tgt>0&&ac.state==='running'&&time>meAmb.next){if(meAmb.next)meBird();meAmb.next=time+R(2.5,8)}}catch(e){}}
 
-// ---------- Aloitusnäkymän musiikki: pelaajan oma biisi (audio/indiamix.mp3) ----------
+// ---------- Aloitusnäkymän musiikki: Suopunki, pelin tekijän oma bändi (audio/indiamix.mp3) ----------
 // Soi silmukkana päävalikossa, häivyttyy pois kun valikko suljetaan. Kunnioittaa äänenvoimakkuutta ja mykistystä.
 // Selain sallii äänen vasta ensimmäisen kosketuksen/näppäimen jälkeen, joten soitto yritetään myös silloin.
 // iPhone ei anna muuttaa voimakkuutta (volume on aina 1): häivytys lasketaan omaan muuttujaan, ja soitto pysäytetään silloin heti.

@@ -1,88 +1,72 @@
-// Saundimetsä-logo 3D-kirjaimina. Kirjaimet ovat vinolla terällä vedettyjä viivoja: kentästä haetaan ääriviiva, ja ääriviiva pursotetaan.
+// Saundimetsä-logo 3D-kirjaimina. Muodot on piirretty käyttäjän alkuperäisen logon päältä (assets/pixel-proto/10_logo_saundimetsa.gif).
+// Luvut ovat x y -pareja: kuvan pisteet kuusinkertaisina. Huutomerkki = terävä kulma, muut pisteet ovat kaarella. Kirjaimen toinen ääriviiva on reikä.
 import * as T from './lib/three.module.js';
-const {min,max,abs,cos,sin,PI,floor,hypot}=Math,R=.165,NIB=.62;
-// Viivat [x,y]: x-korkeus 1, ylös 1,85. Luku viivan perässä = paksuuskerroin.
-const bowl=[[.80,.90],[.50,1.05],[.16,.84],[.06,.42],[.28,.03],[.60,.14],[.82,.52]],A=[bowl,[[.90,1.10],[.82,.55],[.86,.14],[1.10,-.02]]];
-const GLYPH={
- S:[1.42,[[1.32,1.62],[1.10,1.98],[.62,2.02],[.24,1.66],[.44,1.24],[.92,.92],[1.10,.48],[.78,.02],[.22,-.02],[-.20,.34]]],
- a:[1.08,...A],u:[1.10,[[.04,1.08],[.06,.46],[.26,.03],[.58,.10],[.82,.48]],[[.90,1.10],[.82,.50],[.88,.12],[1.10,-.02]]],
- n:[1.02,[[.02,1.08],[.10,.60],[.04,-.02]],[[.12,.62],[.40,1.02],[.72,.98],[.78,.55],[.76,.16],[.98,-.04]]],
- d:[1.10,bowl,[[1.02,1.92],[.90,1.25],[.82,.55],[.88,.12],[1.10,-.02]]],i:[.46,[[.12,1.06],[.08,.50],[.14,.10],[.38,-.03]]],
- m:[1.52,[[.02,1.08],[.10,.60],[.04,-.02]],[[.12,.62],[.36,1.02],[.62,.96],[.68,.5],[.64,-.02]],[[.70,.62],[.94,1.02],[1.22,.98],[1.28,.55],[1.26,.16],[1.48,-.04]]],
- e:[.92,[[.10,.46],[.50,.58],[.80,.78],[.60,1.06],[.28,1.00],[.05,.58],[.16,.14],[.46,-.02],[.92,.22]]],
- t:[.82,[[.42,1.66],[.30,1.05],[.26,.42],[.42,.02],[.80,.14]],[[-.10,1.02],[.34,1.12],[.80,1.22]]],
- s:[.82,[[.76,.90],[.46,1.08],[.14,.86],[.38,.58],[.70,.34],[.48,-.02],[-.02,.12]]]};GLYPH['ä']=GLYPH.a;
-const word='Saundimetsä',lift=[.02,.02,-.05,.05,.02,.0,-.04,.05,.0,.04,.10],tilt=[-.04,.05,-.05,.03,.05,-.03,.04,-.05,.04,-.04,.06];
-const smooth=(p,n=22)=>{const c=new T.CatmullRomCurve3(p.map(q=>new T.Vector3(q[0],q[1],0)),false,'centripetal');return c.getPoints((p.length-1)*n)};
-// Kaikki kirjaimet paikoillaan: [{ch, pts:[[x,y,r]…], box}]
-export function layout(){
- let x=0;const out=[];
- [...word].forEach((ch,i)=>{const [w,...lines]=GLYPH[ch],k=i?1:1.12,a=tilt[i],c=cos(a),s=sin(a),pts=[];
-  for(const l of lines){const p=smooth(l),n=p.length-1;p.forEach((q,j)=>{const u=j/n,r=R*k*(.62+.62*sin(PI*min(1,u*.86+.12)));const X=(q.x-w/2)*k,Y=(q.y-.5)*k;pts.push([x+w*k/2+X*c-Y*s+.16*Y,Y*c+X*s+.5+lift[i],r])})}
-  out.push({ch,pts,x:x+w*k/2,y:.5+lift[i],a});x+=w*k-.05;
- });
- const half=x/2;for(const l of out){l.x-=half;for(const p of l.pts){p[0]-=half;const v=p[0]/half;p[1]+=.16*(1-v*v)*1.4}l.y+=.22*(1-(l.x/half)**2)}
- // Alleviivaus: heilahtava pohjaveto
- out.swoosh=smooth([[-half*.80,-.62],[-half*.35,-.42],[.2,-.40],[half*.45,-.52],[half*.86,-.34]],60).map((q,j,a)=>[q.x,q.y,.03+.12*sin(PI*j/(a.length-1))]);
- out.half=half;return out;
+const {min,max,sin,cos,PI,floor}=Math,U=297.5,X0=1693,Y0=430,wx=x=>(x-X0)/U,wy=y=>(Y0-y)/U;
+const WORD=[ // S a u n d i m e t s ä
+ ['678 131! 649 170 604 241 590 269 580 298! 572 291 548 278! 516 288 472 295! 492 260 523 190! 488 197 450 212 404 237 366 265! 393 283 456 310 550 344 606 369 621 378 643 397 659 418 669 453 668 486 661 541 640 596 608 633 590 650 558 663 467 692 388 723 338 747 268 786 212 822! 163 761 56 646! 113 575 190 487 263 428 311 395! 341 420 366 436! 328 485 298 535! 333 526 383 508 474 470 491 461 519 442! 443 410 336 371 272 340 239 317 210 282! 244 229 265 201 304 161 338 131 365 115 428 84 477 62 528 43! 547 59 617 114 642 124'],
+ ['813 245! 821 248 860 276 877 295 889 315 897 341 907 383 918 466 930 514 950 567 976 608! 903 661 879 685! 857 654 832 597! 681 710! 659 681 641 651 635 635 635 619 671 532 676 509 679 469 683 456 698 438 740 406 772 388 799 374! 798 352 792 339 778 331 761 330 746 336 733 346 693 397! 654 361 616 338! 645 309 685 278 709 265 750 249','758 540! 788 517 807 494 811 478 806 453! 783 474 766 497 761 511'],
+ ['1007 245! 1006 323 1014 410 1023 460 1037 494! 1062 463 1069 447 1073 430 1072 401 1065 330 1062 319 1051 302! 1091 278 1152 247! 1154 294 1179 466 1195 538 1217 592! 1176 615 1127 648! 1115 615 1101 564! 1072 604 1057 616 1039 627 1024 632 1011 632 996 627 985 618 952 556 938 517 924 445 911 325 898 297! 934 277'],
+ ['1268 219! 1269 263 1266 295! 1306 260 1317 253 1330 250 1347 250 1361 254 1374 263 1385 277 1392 293 1402 341 1413 452 1424 519 1432 548 1456 613! 1353 675! 1340 646 1331 597 1324 530 1316 399 1305 354! 1281 384 1276 396 1274 409 1276 481 1280 539 1290 588! 1253 613 1219 632 1204 636 1182 635! 1198 620 1222 607! 1216 579 1199 526 1192 497 1178 321 1173 308 1160 287! 1193 262'],
+ ['1673 77! 1663 116 1658 165 1658 304 1660 338 1678 457 1692 514 1704 550 1737 624! 1678 670 1653 696! 1629 657 1602 591! 1557 633 1531 651 1509 658 1499 657 1489 652 1478 642 1470 630 1463 599 1443 556 1434 523 1427 477 1419 398 1421 371 1434 336 1466 291 1482 279 1490 278 1499 279 1524 292 1566 323! 1550 197 1543 183 1527 167! 1558 143 1646 95','1521 365! 1502 402 1499 429 1505 470 1529 522! 1552 498 1578 465 1580 453 1576 412! 1545 382'],
+ ['1792 278! 1802 521 1809 579 1818 623! 1785 641 1714 687! 1720 676 1716 671 1715 660 1706 660! 1747 631! 1738 610 1711 533 1702 480 1691 377 1686 358 1673 335! 1710 314'],
+ ['1934 241! 1923 342! 1947 309 1976 279 1992 269 2020 261! 2029 297 2035 344! 2070 293 2088 275 2103 265 2120 261 2137 263 2154 270 2168 282 2173 290 2175 301 2178 403 2183 463 2187 488 2195 515 2213 563 2231 596 2260 640 2290 667! 2201 707 2172 723! 2153 704 2135 677 2101 594 2093 554 2087 511 2080 436 2080 399! 2059 450 2049 523 2048 563 2055 615! 2014 638 1981 661! 1972 632 1965 584 1957 399! 1938 444 1929 482 1926 542 1927 629! 1898 651 1844 687! 1833 630 1829 520 1828 333 1825 321 1814 300! 1853 279'],
+ ['2290 472! 2315 501 2327 507 2340 507 2355 503 2374 493 2432 452! 2457 501 2460 512 2459 522 2453 537 2433 570 2409 600 2395 614 2353 637 2339 641 2324 641 2306 636 2285 627 2260 609 2248 597 2219 548 2202 504 2192 446 2196 392 2201 368 2208 348 2235 305 2249 289 2263 278 2283 266 2299 262 2320 261 2343 265 2368 275 2383 284 2395 299 2411 326 2424 359 2427 376 2421 391 2400 410 2344 447','2285 402! 2341 371! 2321 334! 2299 365'],
+ ['2695 147! 2637 260 2623 282 2606 296 2548 326! 2548 468 2552 510! 2583 490 2622 457! 2640 500 2622 560 2580 618 2532 663 2504 683! 2469 641 2462 626 2458 607 2456 586 2459 560 2472 512 2459 469 2456 357! 2450 350 2438 347 2432 340! 2420 311 2396 280! 2458 256! 2447 231 2427 207! 2558 153! 2546 222! 2582 200 2658 162'],
+ ['2778 238! 2829 279 2849 290 2872 298! 2836 358 2823 370 2801 376 2750 373! 2776 327! 2742 341 2710 363! 2784 395 2848 428 2871 444 2894 470 2908 501 2912 535 2907 566 2887 622! 2856 638 2736 687 2713 701 2685 724 2665 735! 2637 697 2621 667 2591 624! 2622 592 2649 542! 2645 536 2635 540 2632 532! 2626 470! 2632 474 2649 494! 2633 439! 2719 473! 2703 498 2702 510 2696 526! 2787 479! 2736 450 2689 430 2635 401 2619 390 2594 368! 2620 336 2671 295 2711 272'],
+ ['3330 637! 3286 654 3237 666 3192 682 3181 689 3171 700 3165 699! 3106 594! 2966 699 2940 715! 2891 651 2877 620! 2903 599 2911 585 2918 565 2920 549 2919 527 2911 486! 2931 457 2952 438 2997 407 3052 378! 3041 358 3034 350 3023 346 3009 347 2985 363 2933 420! 2878 365! 2903 341 2944 308 2981 286 3004 275 3026 272 3050 273 3084 284 3108 296 3124 309 3142 333 3238 509 3279 573','3008 541! 3035 521 3066 491 3071 473 3065 445! 3028 478 3013 496 3007 511']];
+const SWOOSH=['833 812! 842 770 884 734 950 700 1010 686 1120 676 1250 678 1380 694 1500 730 1584 780! 1470 744 1330 722 1190 722 1070 742 985 780 936 838! 868 846',
+ '1798 798! 1870 744 1970 700 2080 682 2160 690 2220 712 2310 764 2376 850! 2270 800 2160 758 2050 734 1950 734 1860 758',
+ '2265 742! 2340 700 2440 682 2540 690 2630 722 2710 782 2768 866! 2660 812 2560 776 2480 764 2380 772'];
+const PLATE='535 11! 568 42 632 89 649 96 722 114! 675 180 634 242 619 270 605 307! 644 273 681 248 721 229 755 221 804 217 824 220 854 237 892 267! 953 238 1033 205! 1033 280! 1095 244 1176 207! 1179 237! 1248 199 1291 177! 1297 229! 1321 223 1340 222 1360 224 1376 231 1391 243 1406 260 1414 275 1423 300! 1450 267 1473 253 1484 251 1497 251 1530 262! 1524 218 1520 203 1511 190 1486 165! 1524 133 1544 119 1619 78 1659 53 1698 37! 1698 82 1685 154! 1715 139 1741 134 1771 140 1795 154 1812 176 1821 201 1822 223 1815 266! 1900 226 1959 202! 1958 225 1962 252! 1991 240 2038 227! 2050 269! 2077 249 2095 239 2115 234 2139 235 2163 244 2184 260 2196 274 2205 297! 2224 275 2243 258 2263 245 2285 236 2306 233 2330 235 2388 250 2399 248 2420 241! 2381 196! 2550 127 2585 116! 2583 138 2587 165! 2677 124 2693 120 2729 116! 2717 162 2665 264! 2782 205! 2844 255 2883 273! 2869 241 2867 215 2870 200 2876 187 2894 166 2919 153 2947 151 2972 159 3000 180! 3023 152 3037 143 3051 138 3067 136 3082 138 3097 143 3111 151 3123 162 3132 176 3138 191 3140 206 3139 221 3134 235 3115 266! 3141 287 3156 305 3279 523 3315 575 3373 648! 3301 677 3221 700 3206 707 3183 723 3168 726 3153 721 3141 711 3097 634! 2975 726 2957 737 2930 748! 2865 663! 2745 713 2728 724 2699 748! 2726 775 2749 805 2780 854 2787 882! 2770 882 2758 879 2640 822 2588 802 2539 789 2487 782 2396 789 2352 785! 2387 838 2395 867! 2377 866 2364 862 2248 809 2166 778 2093 759 2032 750 1961 750 1927 755 1895 764 1851 782 1791 824! 1793 814 1786 810 1782 802 1771 803! 1803 771 1851 735 1906 705 1959 684! 1947 648! 1910 675 1826 730! 1809 658! 1728 708 1698 714 1681 713 1671 717! 1649 740! 1611 681 1591 638! 1567 659 1548 671 1529 680 1510 684 1494 683 1479 677 1466 668 1446 650! 1397 679! 1471 700 1527 724 1587 762 1612 789! 1600 786 1594 793 1586 797 1591 800! 1478 764 1382 745 1285 737 1228 737 1176 740 1106 751 1040 770 1012 784 991 798 976 813 952 843 943 851 905 861 873 863 855 858 838 845 820 822 816 804 820 779 829 759 845 741 872 720! 838 676 819 640! 676 747! 643 705 617 665! 577 685 470 719 385 753 296 800 205 858! 146 784 20 647! 84 566 163 476 206 437 285 378! 248 358 224 341 206 321 177 283! 214 223 239 189 280 144 315 114 350 91 426 54',
+ RIMLINE='538 -4! 580 34 638 78 656 85 743 105! 673 206 639 259! 680 233 721 215 753 208 801 204 820 206 837 211 895 251! 968 217 1045 186! 1049 254! 1118 218 1186 189! 1193 214! 1243 186 1303 156! 1307 210! 1350 209 1378 217 1404 237 1428 269! 1449 251 1469 241 1486 237 1514 238! 1510 216 1505 204 1467 165! 1513 124 1537 108 1620 63 1654 41 1712 18! 1711 82 1701 128! 1733 122 1757 122 1782 130 1803 144 1821 164 1832 187 1836 210 1834 242! 1903 210 1974 184! 1967 211 1969 222 1966 233! 2047 211! 2057 246! 2080 231 2096 225 2115 221 2137 222 2156 226 2172 234 2212 266! 2235 247 2254 235 2276 225 2297 221 2319 220 2343 224 2403 243! 2359 191! 2509 133 2544 116 2602 98! 2591 149! 2647 122 2678 110 2748 99! 2738 126 2730 163 2695 234! 2783 190! 2854 247! 2853 215 2859 190 2873 168 2893 150 2918 140 2944 137 2969 143 2997 158! 3025 135 3040 128 3056 124 3072 123 3090 126 3105 132 3119 141 3131 152 3142 166 3148 181 3152 197 3153 213 3150 229 3135 263! 3157 283 3171 302 3271 485 3296 526 3393 653! 3309 688 3226 712 3188 735 3169 740 3151 736 3134 723 3093 654! 2979 739 2927 764! 2861 679! 2755 723 2718 748! 2752 787 2789 846 2795 860 2803 898! 2756 891 2637 834 2587 815 2536 800 2507 795 2480 794 2377 802! 2401 838 2411 880! 2375 878 2362 875 2243 820 2156 787 2102 773 2036 762 1971 761 1915 770 1864 788 1810 823 1792 825 1782 820 1775 812 1771 802 1772 791 1781 775 1815 745! 1800 678! 1733 720 1719 725 1691 728 1678 733 1666 742 1648 762! 1605 696 1586 661! 1547 687 1507 700! 1553 725 1593 751 1605 762 1611 775 1611 788 1603 800 1591 806 1570 806 1499 782 1455 771 1364 754 1274 749 1226 749 1168 753 1099 765 1037 784 1016 795 997 809 961 853 950 862 932 868 881 875 858 872 839 862 814 836 805 817 806 786 814 761 826 742 853 717! 829 687 813 660! 673 767! 613 684! 576 699 470 733 391 765 299 813 202 875! 120 774 2 648! 76 555 151 469 189 434 259 380! 229 361 209 344 160 284! 202 217 230 180 276 131 307 103 347 78 426 40';
+const DOTS={i:[1742,215,57],eyes:[[2938,222],[3068,208]]};
+// Turkoosit valumat reunan alla: [x, pituus, paksuus]
+const DRIPS=[[-4.62,.30,.040],[-4.20,.16,.030],[-3.78,.46,.045],[-3.62,.20,.028],[-2.95,.24,.034],[-.42,.20,.030],[.30,.28,.036],[2.46,.22,.032],[3.42,.44,.044],[3.60,.18,.028],[4.30,.30,.038],[5.02,.18,.030]];
+const read=t=>[...t.matchAll(/(-?\d+) (-?\d+)(!?)/g)].map(m=>[wx(+m[1]),wy(+m[2]),!!m[3]]);
+// Ääriviiva: suoraa kulmien välillä, kaarta muualla
+export function outline(t,n=4){
+ const p=read(t),out=[];p.forEach((b,i)=>{const c=p[(i+1)%p.length];if(b[2]&&c[2])return out.push([b[0],b[1]]);
+  const a=b[2]?[2*b[0]-c[0],2*b[1]-c[1]]:p.at(i-1),d=c[2]?[2*c[0]-b[0],2*c[1]-b[1]]:p[(i+2)%p.length];
+  for(let j=0;j<n;j++){const u=j/n;out.push([0,1].map(k=>.5*(2*b[k]+(c[k]-a[k])*u+(2*a[k]-5*b[k]+4*c[k]-d[k])*u*u+(3*b[k]-a[k]-3*c[k]+d[k])*u*u*u)))}});return out;
 }
-// Vinon terän etäisyys: vinoneliö, jonka pitkä sivu on 40° kulmassa
-const ca=cos(.72),sa=sin(.72),nib=(dx,dy)=>{const u=abs(dx*ca+dy*sa),v=abs(-dx*sa+dy*ca)/NIB;return .55*max(u,v)+.45*hypot(u,v)};
-// Marssivat neliöt → suljetut ääriviivat
-export function trace(pts,iso,step){
- let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;for(const [x,y,r] of pts){const m=r+iso+step*3;x0=min(x0,x-m);x1=max(x1,x+m);y0=min(y0,y-m);y1=max(y1,y+m)}
- const w=floor((x1-x0)/step)+2,h=floor((y1-y0)/step)+2,f=new Float32Array(w*h).fill(step*3);
- for(const [px,py,r] of pts){const m=r+iso+step*3,a=max(0,floor((px-m-x0)/step)),b=min(w-1,floor((px+m-x0)/step)+1),d=min(h-1,floor((py+m-y0)/step)+1);for(let j=max(0,floor((py-m-y0)/step));j<=d;j++)for(let i=a;i<=b;i++){const q=nib(x0+i*step-px,y0+j*step-py)-r-iso,k=j*w+i;if(q<f[k])f[k]=q}}
- const next=new Map(),key=(i,j,v)=>(j*w+i)*2+v,pos=new Map();
- const vert=(i,j,v)=>{const k=key(i,j,v);if(!pos.has(k)){const a=f[j*w+i],b=v?f[(j+1)*w+i]:f[j*w+i+1],t=a/(a-b);pos.set(k,v?[x0+i*step,y0+(j+t)*step]:[x0+(i+t)*step,y0+j*step])}return k};
- for(let j=0;j<h-1;j++)for(let i=0;i<w-1;i++){
-  const a=f[j*w+i]<0,b=f[j*w+i+1]<0,c=f[(j+1)*w+i+1]<0,d=f[(j+1)*w+i]<0,n=a|b<<1|c<<2|d<<3;if(!n||n===15)continue;
-  const B=()=>vert(i,j,0),Rr=()=>vert(i+1,j,1),U=()=>vert(i,j+1,0),L=()=>vert(i,j,1),go=(p,q)=>next.set(p,q); // sisus vasemmalla
-  if(n===1)go(B(),L());else if(n===2)go(Rr(),B());else if(n===3)go(Rr(),L());else if(n===4)go(U(),Rr());else if(n===5){go(B(),L());go(U(),Rr())}else if(n===6)go(U(),B());else if(n===7)go(U(),L());
-  else if(n===8)go(L(),U());else if(n===9)go(B(),U());else if(n===10){go(Rr(),B());go(L(),U())}else if(n===11)go(Rr(),U());else if(n===12)go(L(),Rr());else if(n===13)go(B(),Rr());else go(L(),B());
- }
- const loops=[];while(next.size){let [s]=next.keys(),k=s;const l=[];while(next.has(k)){l.push(pos.get(k));const n=next.get(k);next.delete(k);k=n}if(l.length>8)loops.push(slim(l,step*.22))}
- return loops;
-}
-function slim(l,tol){ // karsi pisteet, jotka ovat melkein suoralla
- const keep=new Set([0,floor(l.length/2)]);const go=(a,b)=>{const A=l[a],B=l[b%l.length],dx=B[0]-A[0],dy=B[1]-A[1],n=hypot(dx,dy)||1;let w=0,k=-1;for(let i=a+1;i<b;i++){const d=abs((l[i][0]-A[0])*dy-(l[i][1]-A[1])*dx)/n;if(d>w){w=d;k=i}}if(w>tol){keep.add(k);go(a,k);go(k,b)}};
- go(0,floor(l.length/2));go(floor(l.length/2),l.length);return[...keep].sort((a,b)=>a-b).map(i=>l[i]);
-}
-const area=l=>l.reduce((s,p,i)=>{const q=l[(i+1)%l.length];return s+p[0]*q[1]-q[0]*p[1]},0)/2,within=(p,l)=>{let c=false;for(let i=0,j=l.length-1;i<l.length;j=i++)if(l[i][1]>p[1]!==l[j][1]>p[1]&&p[0]<(l[j][0]-l[i][0])*(p[1]-l[i][1])/(l[j][1]-l[i][1])+l[i][0])c=!c;return c};
-export function shapes(loops,least=.004){
- const big=[],holes=[];for(const l of loops){const a=area(l);if(abs(a)<least)continue;(a>0?big:holes).push(l)}
- return big.map(l=>{const s=new T.Shape(l.map(p=>new T.Vector2(...p)));for(const h of holes)if(within(h[0],l))s.holes.push(new T.Path(h.map(p=>new T.Vector2(...p))));return s});
-}
-const FACE=`varying vec3 p,n,vw;uniform float t,beat;uniform vec3 key;
+const vec=l=>l.map(p=>new T.Vector2(p[0],p[1])),shape=(l,holes=[])=>{const s=new T.Shape(vec(l));for(const h of holes)s.holes.push(new T.Path(vec(h)));return s};
+const VERT='varying vec3 p,n;varying float f;attribute vec3 home;attribute float foot;void main(){p=home;f=foot;n=normalize(mat3(modelMatrix)*normal);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}';
+const EDGE='vec3 edge(vec3 q){return mix(mix(vec3(.10,.95,1.),vec3(1.,.42,.95),smoothstep(3.2,5.2,abs(q.x))),vec3(1.,.97,.90),smoothstep(-.35,.25,q.y));}';
+const FACE=`varying vec3 p,n;varying float f;uniform float t,beat;
 float h1(float x){return fract(sin(x*91.7)*4373.5);}
-float pine(vec2 q,float w){float i=floor(q.x/w),f=fract(q.x/w)-.5,H=.16+.30*h1(i+3.),y=q.y/H;if(y>1.)return 0.;float tier=fract(y*4.),r=.46*(1.-y)*(.62+.38*(1.-tier));return step(abs(f),r);}
-void main(){float y=clamp((p.y+.15)/1.75,0.,1.);vec3 c=mix(vec3(.10,.78,.95),vec3(.42,.30,.98),smoothstep(.0,.26,y));c=mix(c,vec3(.86,.52,1.),smoothstep(.24,.50,y));c=mix(c,vec3(1.,.93,.72),smoothstep(.46,.72,y));c=mix(c,vec3(1.,.99,.90),smoothstep(.75,1.,y));
- float front=smoothstep(.80,.97,n.z);if(front>0.){float q=p.y+.02;c=mix(c,c*vec3(.30,.20,.62),front*max(pine(vec2(p.x+.3,q),.17),pine(vec2(p.x,q+.05),.23))*.85*smoothstep(.62,.30,y));}
- vec3 N=normalize(n);float l=.62+.55*max(0.,dot(N,normalize(vec3(-.35,.75,.55))));float edge=1.-front;c*=l;c+=edge*vec3(.55,.35,.85)*max(0.,N.y)*.7;c=mix(c,c*vec3(.55,.45,.80),edge*step(N.y,-.2)*.6);
- float shine=smoothstep(.10,.0,abs(fract((p.x*.32+p.y*.5)*.32-t*.11)-.5));c+=shine*front*.45;c+=beat*vec3(.10,.07,.16);
- gl_FragColor=vec4(c,1.);}`;
+float pine(vec2 q,float w,float H0,float H1){float i=floor(q.x/w),s=fract(q.x/w)-.5,H=H0+H1*h1(i+3.),y=q.y/H;if(y>1.)return 0.;float r=.50*(1.-y)*(.50+.50*(1.-fract(y*5.)));return smoothstep(r+.05,r-.03,abs(s));}
+`+EDGE+`
+void main(){float side=smoothstep(3.1,4.6,abs(p.x)),y=p.y+.10*(h1(floor(p.x*24.))-.5)+.05*(h1(floor(p.x*61.))-.5)-.05;
+ vec3 cream=vec3(1.,.925,.715),low=mix(vec3(.13,.42,1.),vec3(.52,.20,.93),side),c=mix(mix(vec3(.12,.72,1.),low,.55*side+.2),low,smoothstep(-1.0,-.62,p.y));
+ c=mix(c,mix(vec3(.55,.52,1.),vec3(.74,.42,1.),side),smoothstep(-.62,-.32,y));c=mix(c,vec3(.93,.80,1.),smoothstep(-.34,-.10,y));c=mix(c,cream,smoothstep(-.12,.05,y));c=mix(c,vec3(1.,.985,.90),smoothstep(.45,1.2,p.y));
+ float front=smoothstep(.80,.97,n.z);
+ if(front>0.){float g=p.y-f;c=mix(c,mix(vec3(.10,.24,.80),vec3(.30,.12,.66),side),front*.75*pine(vec2(p.x+.3,g+.02),.125,.34,.34));c=mix(c,mix(vec3(.07,.10,.50),vec3(.13,.06,.36),side),front*.95*pine(vec2(p.x,g+.10),.19,.22,.36));}
+ vec3 N=normalize(n);float up=dot(N,normalize(vec3(-.30,.80,.52)));vec3 rimc=edge(p)*(.72+.45*max(0.,up));
+ vec3 wall=mix(vec3(.16,.08,.36),rimc,smoothstep(.12,.45,n.z));c=mix(wall,c*(.90+.16*max(0.,up)),front);
+ float shine=smoothstep(.09,.0,abs(fract((p.x*.32+p.y*.5)*.32-t*.10)-.5));c+=shine*front*.32;c+=beat*vec3(.07,.05,.11);gl_FragColor=vec4(c,1.);}`;
+const VETO='varying vec3 p,n;uniform float t,beat;void main(){float k=.5+.5*sin(p.x*1.5-t*.8);vec3 c=mix(vec3(.16,.74,1.),vec3(.66,.25,1.),smoothstep(.15,.75,k));c=mix(c,vec3(1.,.62,.98),smoothstep(-.92,-.80,p.y)*.6);float f=smoothstep(.75,.95,n.z);c=mix(mix(vec3(.20,.08,.45),vec3(.92,.88,1.),smoothstep(-.1,.7,n.y+n.z*.4)),c,f);gl_FragColor=vec4(c*(.95+.3*beat),1.);}';
+const RIM='varying vec3 p;uniform float t,beat;void main(){float k=pow(.5+.5*sin(p.x*.9+p.y*1.1-t*1.2),6.);vec3 c=mix(vec3(.06,.80,.84),vec3(.55,1.,.98),k);c=mix(c,vec3(1.,.30,.86),.45*pow(.5+.5*sin(p.x*.55-t*.5+2.),8.));gl_FragColor=vec4(c*(.88+.42*beat),1.);}';
 export function logo(fine=1){
- const g=new T.Group(),all=layout(),own=[],u={t:{value:0},beat:{value:0}},letters=[];
- const face=new T.ShaderMaterial({uniforms:u,vertexShader:'varying vec3 p,n,vw;attribute vec3 home;void main(){p=home;n=normalize(mat3(modelMatrix)*normal);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:FACE});own.push(face);
- const step=.028/fine;
- for(const l of all){const geom=new T.ExtrudeGeometry(shapes(trace(l.pts,0,step)),{depth:.20,bevelEnabled:true,bevelThickness:.10,bevelSize:.055,bevelOffset:-.055,bevelSegments:3,curveSegments:1});geom.setAttribute('home',geom.attributes.position.clone());geom.translate(-l.x,-l.y,0);
-  const o=new T.Mesh(geom,face);o.position.set(l.x,l.y,.10);o.userData.home=o.position.clone();g.add(o);letters.push(o);own.push(geom)}
- // Yhteinen tausta: tumma pohja ja neonreuna
- const every=[...all.flatMap(l=>l.pts),...all.swoosh],i=all.at(-1),dot=l=>[l.x+.02,l.y+1.02],eyes=[[i.x-.26,i.y+1.0],[i.x+.28,i.y+1.04]],id=dot(all[5]);
- for(const e of eyes)every.push([e[0],e[1],.27]);every.push([id[0]+.12,id[1]+.02,.20]);
- const plate=(iso,z,depth,mat)=>{const geom=new T.ExtrudeGeometry(shapes(trace(every,iso,step*1.7),.05).map(s=>{s.holes=s.holes.filter(h=>abs(area(h.getPoints().map(p=>[p.x,p.y])))>.05);return s}),{depth,bevelEnabled:false,curveSegments:1}),o=new T.Mesh(geom,mat);o.position.z=z;g.add(o);own.push(geom,mat);return o};
- plate(.13,-.10,.22,new T.MeshBasicMaterial({color:0x0d0722}));
- const rimU={t:u.t,beat:u.beat},rim=new T.ShaderMaterial({uniforms:rimU,vertexShader:'varying vec3 p;void main(){p=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:'varying vec3 p;uniform float t,beat;void main(){float k=.5+.5*sin(p.x*.9+p.y*1.4-t*1.3);vec3 c=mix(vec3(.05,.95,.95),vec3(.95,.25,.85),k);gl_FragColor=vec4(c*(.80+.45*beat),1.);}'});plate(.185,-.16,.10,rim);
- // Alleviivaus omana kappaleenaan
- {const geom=new T.ExtrudeGeometry(shapes(trace(all.swoosh,0,step)),{depth:.10,bevelEnabled:true,bevelThickness:.05,bevelSize:.03,bevelOffset:-.03,bevelSegments:1});geom.setAttribute('home',geom.attributes.position.clone());const o=new T.Mesh(geom,face);o.position.z=.08;g.add(o);own.push(geom)}
+ const g=new T.Group(),own=[],u={t:{value:0},beat:{value:0}},letters=[],n=fine<1?3:5,keep=(...o)=>{own.push(...o);return o[0]};
+ const mat=(vertexShader,fragmentShader)=>keep(new T.ShaderMaterial({uniforms:u,vertexShader,fragmentShader})),plain='varying vec3 p;void main(){p=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}';
+ const face=mat(VERT,FACE),veto=mat(VERT,VETO),rim=mat(plain,RIM),dark=keep(new T.MeshBasicMaterial({color:0x070410}));
+ const solid=(l,holes,depth,bevel)=>{const q=keep(new T.ExtrudeGeometry(shape(l,holes),{depth,bevelEnabled:bevel>0,bevelThickness:bevel*1.5,bevelSize:bevel,bevelOffset:-bevel,bevelSegments:2,curveSegments:1})),k=q.attributes.position.count,low=min(...l.map(p=>p[1]));q.setAttribute('home',q.attributes.position.clone());q.setAttribute('foot',new T.BufferAttribute(new Float32Array(k).fill(low),1));return q};
+ for(const w of WORD){const [l,...holes]=w.map(t=>outline(t,n)),xs=l.map(p=>p[0]),ys=l.map(p=>p[1]),x=(min(...xs)+max(...xs))/2,y=(min(...ys)+max(...ys))/2,q=solid(l,holes,.22,.032);q.translate(-x,-y,0);
+  const o=new T.Mesh(q,face);o.position.set(x,y,.07);o.userData.home=o.position.clone();g.add(o);letters.push(o)}
+ for(const s of SWOOSH){const o=new T.Mesh(solid(outline(s,n),[],.08,.022),veto);o.position.z=.06;g.add(o)}
+ const edge=outline(RIMLINE,n),plate=(l,z,depth,m)=>{const o=new T.Mesh(keep(new T.ExtrudeGeometry(shape(l),{depth,bevelEnabled:false,curveSegments:1})),m);o.position.z=z;g.add(o)};
+ plate(outline(PLATE,n),-.08,.15,dark);plate(edge,-.13,.10,rim);
+ // Valumat riippuvat reunan alimmasta kohdasta
+ const drips=DRIPS.map(([x,len,r],i)=>{let y=9;edge.forEach((a,j)=>{const b=edge[(j+1)%edge.length];if((a[0]-x)*(b[0]-x)<=0&&a[0]!==b[0])y=min(y,a[1]+(b[1]-a[1])*(x-a[0])/(b[0]-a[0]))});
+  const s=new T.Shape();s.moveTo(-r*2.6,.06);s.quadraticCurveTo(-r,0,-r,-len*.45);s.lineTo(-r*1.15,-len);s.absarc(0,-len,r*1.15,PI,PI*2);s.lineTo(r,-len*.45);s.quadraticCurveTo(r,0,r*2.6,.06);const o=new T.Mesh(keep(new T.ExtrudeGeometry(s,{depth:.07,bevelEnabled:false,curveSegments:6})),rim);o.position.set(x,y,-.11);g.add(o);return{o,i}});
  // i:n piste on pallo, ä:n pisteet katsovat ympärilleen
- const ball=new T.IcosahedronGeometry(1,4),white=new T.MeshLambertMaterial({color:0xfffbef,emissive:0x8a80a0}),ink=new T.MeshBasicMaterial({color:0x140a2a}),iris=new T.MeshBasicMaterial({color:0x8a4fff}),glint=new T.MeshBasicMaterial({color:0xffffff});own.push(ball,white,ink,iris,glint);
- const pip=new T.Mesh(ball,new T.MeshLambertMaterial({color:0xfff0c0,emissive:0x9a7a50}));own.push(pip.material);pip.scale.setScalar(.15);pip.position.set(id[0]+.12,id[1]+.02,.28);g.add(pip);
- const look=eyes.map(([x,y])=>{const e=new T.Group();e.position.set(x,y,.26);const a=new T.Mesh(ball,white);a.scale.setScalar(.225);const q=new T.Group();for(const [m,s,z] of[[iris,.125,.145],[ink,.075,.215]]){const o=new T.Mesh(ball,m);o.scale.set(s,s,s*.6);o.position.z=z;q.add(o)}const o=new T.Mesh(ball,glint);o.scale.setScalar(.026);o.position.set(.045,.055,.265);q.add(o);const lid=new T.Mesh(new T.SphereGeometry(.24,18,8,0,PI*2,0,PI/2),new T.MeshLambertMaterial({color:0xb884ff,emissive:0x3a2060}));own.push(lid.geometry,lid.material);e.add(a,q,lid);g.add(e);return{e,q,lid}});
- g.userData={half:all.half,top:2.35,low:-.80};
- return{root:g,half:all.half,letters,tick(t,beat,px=0,py=0,fx=true){u.t.value=t;u.beat.value=beat;
-   letters.forEach((o,i)=>{const h=o.userData.home,k=fx?1:.25;o.position.set(h.x,h.y+k*(.035*sin(t*1.6-i*.55)+.05*beat*(i&1?1:.4)),h.z+k*.05*beat);o.rotation.set(k*.05*sin(t*.9+i),k*.10*sin(t*.8-i*.5),0)});
-   pip.position.y=id[1]+.02+(fx?.10*abs(sin(t*2.6)):0);
-   const shut=t%5.3<.13||t%5.3>.30&&t%5.3<.40&&floor(t/5.3)%3===0;for(const l of look){l.q.rotation.set(max(-.6,min(.6,-py*.7)),max(-.75,min(.75,px*.8)),0);l.lid.rotation.x=shut?1.35:-.30+.06*sin(t)}},
+ const ball=keep(new T.IcosahedronGeometry(1,4)),lamb=(color,emissive)=>keep(new T.MeshLambertMaterial({color,emissive})),flat=color=>keep(new T.MeshBasicMaterial({color})),white=lamb(0xfff0c4,0x8a7a58),ink=flat(0x0c0618),iris=flat(0x7a3cf0),glint=flat(0xffffff),lidm=lamb(0xb07cff,0x3a2060),lidg=keep(new T.SphereGeometry(1.06,18,8,0,PI*2,0,PI/2));
+ const [px0,py0,pr]=DOTS.i,pip=new T.Mesh(ball,white),py1=wy(py0);pip.scale.set(pr/U,pr/U,.12);pip.position.set(wx(px0),py1,.26);g.add(pip);
+ const look=DOTS.eyes.map(([x,y])=>{const e=new T.Group(),a=new T.Mesh(ball,white),q=new T.Group(),R=.172;e.position.set(wx(x),wy(y),.24);a.scale.setScalar(R);for(const [m,s,z] of[[iris,.088,.112],[ink,.052,.165]]){const o=new T.Mesh(ball,m);o.scale.set(s,s,s*.6);o.position.z=z;q.add(o)}const o=new T.Mesh(ball,glint);o.scale.setScalar(.020);o.position.set(.034,.040,.200);q.add(o);const lid=new T.Mesh(lidg,lidm);lid.scale.setScalar(R);e.add(a,q,lid);g.add(e);return{e,q,lid}});
+ return{root:g,half:max(...edge.map(p=>p[0])),top:max(...edge.map(p=>p[1])),low:min(...edge.map(p=>p[1])),letters,tick(t,beat,px=0,py=0,fx=true){u.t.value=t;u.beat.value=beat;const k=fx?1:.25;
+   letters.forEach((o,i)=>{const h=o.userData.home;o.position.set(h.x,h.y+k*(.018*sin(t*1.6-i*.55)+.030*beat*(i&1?1:.4)),h.z+k*.05*beat);o.rotation.set(k*.05*sin(t*.9+i),k*.08*sin(t*.8-i*.5),0)});
+   for(const {o,i} of drips)o.scale.y=1+k*(.22*sin(t*.35+i*1.9)+.12*sin(t*.9+i));
+   pip.position.y=py1+(fx?.05*Math.abs(sin(t*2.6)):0);
+   const shut=t%5.3<.13||t%5.3>.30&&t%5.3<.40&&floor(t/5.3)%3===0;for(const l of look){l.q.rotation.set(max(-.6,min(.6,-py*.7)),max(-.75,min(.75,px*.8)),0);l.lid.rotation.x=shut?1.35:-.42+.06*sin(t)}},
   dispose(){for(const o of own)o.dispose()}};
 }
