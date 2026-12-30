@@ -493,12 +493,13 @@ const meBackBtn=()=>'<div class="me-foot">'+meBtn('back',LL('← Takaisin','← 
 const meDate=t=>{try{return new Date(t).toLocaleString(LL('fi','en-GB'),{day:'numeric',month:'numeric',hour:'2-digit',minute:'2-digit'})}catch(e){return''}};
 // K12: pelaajan nimi ja logo valikoissa (nimi aina esc():n läpi)
 const meWho=()=>{if(!pcHas())return'';const lg=pcLogoHTML(44),n=pcName();return'<div class="me-who">'+lg+'<div><b>'+esc(pcArtist())+'</b>'+(n?'<small>'+esc(n)+'</small>':'')+'</div></div>'};
+const meGate=()=>meMusGate&&typeof Audio!=='undefined'&&meN(SETTINGS.vol,1)>0; // alkuportti: päävalikko odottaa ensimmäistä napautusta
 const meStarted=()=>!!(S&&(S.week>1||(S.tracks||[]).length||S.fans>0));
 const ME_VIEWS={
  palaute(){return typeof pfView==='function'?pfView():''}, // K22: palaute.js
  title(){const sv=meHasSave(),started=sv||(S&&(S.week>1||(S.tracks||[]).length)),who=pcHas()?esc(pcArtist())+' · ':'',heti=!!S&&!pcHas()&&!meStarted()&&!meBusy(); // heti: hahmoa ei vielä ole (K120)
   // Alkuportti: selain sallii musiikin vasta kosketuksen jälkeen, joten ensimmäinen napautus käynnistää biisin ja avaa vasta sitten valikon
-  const gate=meMusGate&&typeof Audio!=='undefined'&&meN(SETTINGS.vol,1)>0;
+  const gate=meGate();
   const logo=pxUrl(10).replace('.png','_alpha.png');
   return '<div class="me-logo"><div class="me-title" role="heading" aria-level="1"><img src="'+logo+'" alt="Saundimetsä"></div><div class="me-sub">'/*nimi*/+LL('Suomisaundiartistin ura läppäristä päälavalle','A suomisaundi artist\'s career, from laptop to main stage')+'</div>'+(pcHas()?'<div class="me-pcl">'+pcLogoHTML(60)+'</div>':'')+'</div>'+
    (gate?'<div class="me-menu px-start">'+meBtn('start',LL('▶ Paina aloittaaksesi','▶ Press to start'),LL('Musiikki päälle ja valikkoon','Music on and into the menu'),{cls:'main'})+'</div>':
@@ -874,7 +875,7 @@ function meShow(v){
    const last=restore&&meLastAction.get(v);
    const target=last&&Array.from(meDom.ov.querySelectorAll('button[data-a]:enabled')).find(b=>b.getAttribute('data-a')===last[0]&&b.getAttribute('data-v')===last[1]&&b.getClientRects().length);
    const b=target||meDom.ov.querySelector('button:not(:disabled):not(.me-yl)');if(b&&b.focus)b.focus({preventScroll:true})}}catch(e){}
- if(v==='stats')meDrawGraph();if(v==='wrapped')meWrapDraw();if(v==='create')crAfterShow();meBgSync();meSync()}
+ if(v==='stats')meDrawGraph();if(v==='wrapped')meWrapDraw();if(v==='create')crAfterShow();meBgSync();meSync();if(v==='title')uuAvaa()}
 function meClose(){
  meLastAction.clear();meView=null;meBack=null;meJNewSet=null;meRestore=false;meDelArm=0;meDelT=0;for(const k in meScr)delete meScr[k];if(meDom.ov)meDom.ov.style.display='none';
  try{document.body.classList.remove('me-open')}catch(e){}
@@ -962,7 +963,7 @@ function meAct(a,v){
   case'pauseBtn':meWake();mePause();break;
   case'palaute':meWake();meShow('palaute');break;
   case'devlog':meDevlog();break;
-  default:if(igAct(a)||soAct(a,v))break;try{if(typeof pfAct==='function')pfAct(a,v)}catch(e){console.error('pfAct',e)}}}
+  default:if(igAct(a)||soAct(a,v)||uuAct(a))break;try{if(typeof pfAct==='function')pfAct(a,v)}catch(e){console.error('pfAct',e)}}}
 function meDrawGraph(){try{
  const c=$('me-graph'),g=c&&c.getContext&&c.getContext('2d');if(!g||!S||!S.me)return;
  const h=S.me.hist,w=560,hh=150,L=44,B=20,T=10,max=Math.max(10,...h),n=h.length,cs=getComputedStyle(document.body),
@@ -1040,7 +1041,7 @@ function meMusSync(fromGesture){try{
  if(typeof Audio==='undefined')return;
  let hid=false;try{hid=document.hidden===true}catch(e){}
  // soi myös hahmonluonnin ajan, kun se on avattu päävalikosta (ei kesken pelin tehdyssä muokkauksessa)
- const want=(meView==='title'||(meView==='create'&&meRoot==='title'))&&!hid&&meN(SETTINGS.vol,1)>0;
+ const want=(meView==='title'||(['create','uutta','versio'].includes(String(meView))&&meRoot==='title'))&&!hid&&meN(SETTINGS.vol,1)>0;
  if(want&&!meMus){meMus=new Audio(ME_MUS_SRC);meMus.loop=true;meMus.preload='auto';meMus.volume=0}
  if(!meMus)return;
  if(hid){if(!meMus.paused)meMus.pause();return}
