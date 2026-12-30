@@ -187,7 +187,7 @@ function paSolve(o,r,M,who){for(const w of M.walls)paPush(o,r,w);for(const b of 
 
 // ================= Bileiden aloitus =================
 // K123: uran alussa keikoilla on reilusti aikaa. Kerroin soitettujen settien mukaan; 15 setin jälkeen aika on ennallaan (käyttäjän toive).
-const paRauha=n=>n<3?4:n<6?3:n<10?2:n<15?1.5:1;
+const paRauha=n=>Math.max(1,4-n/5); // K125: lyhenee tasaisesti, 15 setin jälkeen normaali
 // Aika tekstinä: kun aikaa on reilusti, pyöreät minuutit eikä juoksevia sekunteja
 const paMin=t=>Math.round(t/60),paVilja=p=>p.kr>1&&p.t>=90;
 function startParty(mode,gig,lvl){

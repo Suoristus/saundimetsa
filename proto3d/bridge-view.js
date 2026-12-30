@@ -6,6 +6,7 @@ import {matte,kit} from './shapes.js';
 import {stormCells} from './land.js';
 import {guideArrow,guideMeters} from './opasnuoli.js';
 import {haze,weather} from './saa.js';
+import {fireworks} from './ilotulitus.js';
 
 // Näytteenotto pelin piirrosta, ei omaa ruutuajastinta. Yksi mittausikkuna kerrallaan.
 export function frameMeter(duration=5000){
@@ -29,7 +30,7 @@ export function frameMeter(duration=5000){
 // Sama näkymä hoitaa vuodenkierron. Uusi tallennus vaihtaa näkymän.
 export function bridgeView(world,renderer,residents,addModels){
  const view=villageView(world),iso=isoCamera();
- const {scene,hero,sun}=view,player=hero.actor.position,target=player.clone(),guide=guideArrow(scene,{ground:()=>player.y}),air=weather(scene,iso.camera);
+ const {scene,hero,sun}=view,player=hero.actor.position,target=player.clone(),guide=guideArrow(scene,{ground:()=>player.y}),air=weather(scene,iso.camera),rockets=fireworks(scene);
  const initialStorm=stormCells(world);
  const borrowed=new Set();
  function borrow(model){
@@ -74,7 +75,7 @@ export function bridgeView(world,renderer,residents,addModels){
   if(disposed)return;
   disposed=true;
   residents?.dispose();hero.dispose?.();
-  extra?.dispose();
+  extra?.dispose();rockets.dispose();
   // Sprite-geometria ja matte ovat yhteisiä.
   const resources=new Set();
   scene.traverse(o=>{
@@ -113,6 +114,7 @@ export function bridgeView(world,renderer,residents,addModels){
   const k=focus*focus*(3-2*focus);iso.follow(k?aim.copy(target).lerp(spot,k):target,k?zoom+(spotZoom*(phone?1.15:1)-zoom)*k:zoom);
   const mood=air.update(environment,time,dt,{high,height:renderer.domElement.height,day:1-environment.night});
   iso.fog(scene.fog,high);haze(mood,scene.fog);
+  rockets.update(environment.fireworks||[],{camera:iso.camera,height:renderer.domElement.height,high,fx:!environment.reduceFx,ground:player.y});
   view.land.climate(environment.season,next.iceWalkable);
   guide.update({x:player.x,z:player.z,guide:guideMeters(state.frame.guide),dt,zoom,fx:!environment.reduceFx,camera:iso.camera});
   residents?.update(scene,iso.camera,state,dt);

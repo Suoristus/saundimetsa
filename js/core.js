@@ -162,6 +162,8 @@ const kpAuki=()=>!!(KP_DEV||/** @type {any} */(globalThis).KP_AUKI);
 // ---------- Kalenteri (K91) ----------
 // S.week = pelattu viikko (1…). S.cal = monesko viikko vuodesta oli menossa, kun peli alkoi: 0 vanhoissa tallennuksissa (kevään alku), uusi peli alkaa jouluviikosta.
 // Vuodessa on 48 viikkoa: kevät 0–11, kesä 12–23, syksy 24–35, talvi 36–47. Testit asettavat WK_KEVAT:n, jolloin peli alkaa keväästä.
+// K127: oikea vuodenvaihde (27.12.–6.1.) pelaajan kellosta. Kokeiluun ja testeihin: globalThis.SM_UV = 1 tai 0.
+function uvAika(d){const o=/** @type {any} */(globalThis).SM_UV;if(!d&&o!=null)return !!o;d=d||new Date();const m=d.getMonth(),p=d.getDate();return m===11&&p>=27||m===0&&p<=6}
 const WK_JOULU=39,WK_UUSI=40,wkAlku=()=>/** @type {any} */(globalThis).WK_KEVAT?0:WK_JOULU;
 const wkOff=()=>(S&&S.cal)|0,wkN=w=>(+(w||(S&&S.week))||1)-1+wkOff(); // viikkoja kalenterin alusta
 const wkPos=w=>wkN(w)%48,wkYr=w=>Math.floor(wkN(w)/48),wkAt=(y,p)=>y*48+p+1-wkOff(); // viikko vuodessa 0…47, vuosi 0…, ja takaisin peliviikoksi

@@ -24,20 +24,20 @@ let huSync=()=>{},huRects=()=>[];
  tick.onclick=()=>{body.classList.toggle('mb-logopen');tick.blur()};
  let home=null,rects=[],host='';
  const fits=()=>!MB&&window.innerWidth>=900&&window.innerHeight>=500;
- function build(){home=[...app.children];bar.append($('hud'),$('me-btns'));card.append($('me-goal'),$('me-tut'))}
- function unbuild(){for(const e of home)app.appendChild(e);bar.remove();card.remove();low.remove();home=null;host='';rects=[];body.classList.remove('hud3','hu-pn','hu-wide','mb-logopen')}
+ function build(){home=[...app.children];bar.append($('hud'),alB,$('me-btns'));card.append($('me-goal'),$('me-tut'))}
+ function unbuild(){for(const e of home)app.appendChild(e);alAuki(false);bar.remove();card.remove();low.remove();home=null;host='';rects=[];body.classList.remove('hud3','hu-pn','hu-wide','mb-logopen')}
  huSync=function(){
-  const on=fits();if(on!==huOn){huOn=on;if(on){build();body.classList.add('hud3')}else unbuild();if(S)try{renderHud()}catch(e){}}
+  const on=fits(),uusi=on!==huOn,piirra=()=>{if(S)try{renderHud()}catch(e){console.error('hud',e)}};if(uusi){huOn=on;if(on){build();body.classList.add('hud3')}else{unbuild();piirra()}}
   if(!on)return;const pn=!!PANELS[screen],h=pn?'p':'s';
   if(h!==host){host=h;if(pn){app.insertBefore(bar,app.firstChild);app.insertBefore(card,$('panel'))}else{stage.append(bar,card,low,help)}
    if(pn)app.insertBefore(help,logBox);low.remove();if(!pn)stage.appendChild(low)}
   body.classList.toggle('hu-pn',pn);body.classList.toggle('hu-wide',huWide());
-  body.classList.toggle('hu-party',String(screen)==='party');line();size()};
+  body.classList.toggle('hu-party',String(screen)==='party');if(uusi)piirra();line();size()}; // piirto vasta, kun palkki on sivulla: muuten #hud ei löydy ja kuvakkeet jäävät puuttumaan (K126)
  const huWide=()=>!PANELS[screen]&&['world','kaupunki','valtaus','sisatila'].includes(String(screen));
  // uusin lokirivi alareunassa
  function line(){const l=S&&S.log&&S.log[0],t=l?a11yPlain(l[1]):'';if(tick.textContent!==t)tick.textContent=t;tick.hidden=!t;tick.className=l?String(l[0]||''):'';tick.title=LL('Avaa tapahtumaloki','Open the event log')}
  // liian leveä palkki tiivistyy kahdessa vaiheessa: ensin otsikot, sitten fanit ja biisit pois
- let was='';function size(force){const h=$('hud'),k=window.innerWidth+'|'+h.textContent;if(k===was&&!force)return;was=k;bar.className='';for(const c of['tight','mini']){if(h.scrollWidth<=h.clientWidth+1)break;bar.classList.add(c)}}
+ let was='';function size(force){const h=$('hud'),k=window.innerWidth+'|'+alPiilo()+'|'+h.textContent;if(k===was&&!force)return;was=k;bar.className='';for(const c of['tight','mini','ahdas']){if(h.scrollWidth<=h.clientWidth+1)break;bar.classList.add(c)}}
  function measure(){const s=stage.getBoundingClientRect();rects=[];for(const e of[$('hud'),$('me-btns'),card,low]){if(!e||!e.offsetHeight)continue;const r=e.getBoundingClientRect();if(r.width)rects.push([(r.left+r.right)/2-s.left,r.bottom-s.top,r.width,r.height])}
   if(huWide()&&VW>0&&cv.clientWidth){const c=cv.clientWidth/VW,b=card.offsetHeight?card.getBoundingClientRect().bottom-s.top:HU_TOP;woTopL=Math.round((b+4)/c)}}
  huRects=()=>rects;
@@ -79,7 +79,7 @@ body.hud3 #hud .st-re .bar,body.hud3 #hud .st-ex .bar{width:100%;min-width:44px}
 body.hud3 #hud .stat.lv-lo b{color:#ff9aa8}body.hud3 #hud .stat.lv-mid b{color:#ffd08a}
 body.hud3 #hu-bar.tight #hud .stat{padding:0 7px 0 32px}body.hud3 #hu-bar.tight #hud .stat>span{left:7px}body.hud3 #hu-bar.tight #hud .bar{width:40px}
 body.hud3 #hu-bar.tight #hud .pc-hudl{display:none}
-body.hud3 #hu-bar.mini #hud :is(.st-fa,.st-tr){display:none}
+body.hud3 #hu-bar.mini #hud :is(.st-fa,.st-tr){display:none}body.hud3 #hu-bar.ahdas #hud :is(.st-re,.st-ex,.st-co,.st-hg):not(.lv-lo){display:none}
 body.hud3 #hu-bar #me-btns{position:static;gap:6px;flex:none}
 body.hud3 #hu-bar .me-ib{width:44px;height:44px;min-height:44px;padding:0;border-radius:14px;border-color:var(--hl);background:var(--hg)}
 body.hud3 #hu-bar #mb-logb{display:block}
@@ -91,6 +91,7 @@ body.hu-wide #hu-card:not(:has(#me-tut:not([style*="none"]))){width:290px}
 body.hud3 #hu-card:not(:has(>:not([style*="none"]))),body.hu-party #hu-card:not(:has(#me-tut:not([style*="none"]))){display:none}
 body.hu-wide #me-goal:not([style*="none"]){display:contents!important}
 body.hu-wide #me-tut,body.hu-party #me-tut{display:contents}
+#hu-card:has(#me-goal.pieni):not(:has(#me-tut:not([style*="none"]))){background:none!important;border-color:transparent!important;box-shadow:none!important;padding:0!important}#hu-card #me-goal.pieni .me-go{padding:6px 14px 7px}
 body.hu-party #me-goal,body.hu-pn #me-goal,body.hud3 #me-goal .me-jnew{display:none!important}
 #hu-card #me-goal>span{order:2;font-size:15px}#hu-card #me-goal>b{order:3;flex:1 1 82%;width:0;min-width:0;font-weight:650;color:#fff3cc;text-wrap:balance}
 body:not(.hu-pn) #hu-card .me-tn{order:1;flex-basis:100%;border:0;padding:0;background:none;color:#9dffba;font-size:11px}

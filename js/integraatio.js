@@ -93,7 +93,7 @@ function igAvaa(){
  if(!igAvoin||!igPel||meView==='uutta'||meView==='versio')return; // päivitysilmoituksen jälkeen (igTick yrittää uudelleen)
  if(meView!=='title'||meBusy()){if(!igNayt&&meView!=='igTili'){igNayt=true;meToast('<span class="me-te">☁️</span><div><b>'+LL('Tilillä on toinen tallennus','Your account has another save')+'</b><i>'+LL('Avaa päävalikko, niin voit jatkaa sitä.','Open the main menu to continue it.')+'</i></div>')}return}
  if(igAvoin==='lataa'){const a=igAlk(igData());if(igLataa(igPilvi,a))meToast('<span class="me-te">☁️</span><div><b>'+LL('Peli haettu tililtäsi','Game loaded from your account')+'</b><i>'+LL('Viikko ','Week ')+S.week+'</i></div>',null,{now:true});return}
- if(!meMusGate&&!igOhi){igOhi=true;meShow('igTili')}}
+ if(!meGate()&&!igOhi){igOhi=true;meShow('igTili')}}
 let igOhi=false; // valinta on jo näytetty: sen jälkeen siihen pääsee päävalikon omasta rivistä
 // Pilven peli käyttöön. vara = nykyisestä jää varmuuskopio
 function igLataa(c,vara){

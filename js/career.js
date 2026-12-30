@@ -65,7 +65,7 @@ const CA_OFFN={livingroom:[LL('Tupaantuliaiset kerrostalossa','Housewarming in a
 const CA_TOURN=[LL('Kolmen ladon kiertue','Three Barns Tour'),LL('Pohjoisen pikkukiertue','Little Northern Tour'),LL('Rannikon ja räntäsateen kiertue','Coast and Sleet Tour'),LL('Keski-Euroopan kellarit','Central European Basements'),LL('Järvi-Suomen laiturikiertue','Lake Finland Jetty Tour')];
 
 // ---------- Perusapurit ----------
-function fresh(){return{week:1,cal:wkAlku(),money:100,fans:0,energy:100,insp:60,gear:{synth:0,mon:0,fx:0},tracks:[],log:[['',LL('Viikko 1, joulu. Pukki toi kuulokkeet, läppäri on vanha ja unelma ihan oma. Kävele kotiin 🏠 ja tee ensimmäinen biisi!','Week 1, Christmas. Santa brought headphones, the laptop is old and the dream is all yours. Walk home 🏠 and make your first track!')]],won:false}}
+function fresh(){return{week:1,cal:wkAlku(),money:100,fans:0,energy:100,insp:60,gear:{synth:0,mon:0,fx:0},tracks:[],log:[['',LL('Viikko 1, '+(uvAika()?'uusivuosi':'joulu')+'. Pukki toi kuulokkeet, läppäri on vanha ja unelma ihan oma. Kävele kotiin 🏠 ja tee ensimmäinen biisi!','Week 1, '+(uvAika()?'New Year':'Christmas')+'. Santa brought headphones, the laptop is old and the dream is all yours. Walk home 🏠 and make your first track!')]],won:false}}
 function topAvg(){const t=S.tracks.map(x=>+x.q||0).sort((a,b)=>b-a).slice(0,3);return t.length?t.reduce((a,b)=>a+b,0)/t.length:0}
 function bestTrack(){return S.tracks.slice().sort((a,b)=>(+b.q||0)-(+a.q||0))[0]}
 function gearPrice(l){return 300*(l+1)*(l+1)}
@@ -154,7 +154,7 @@ function num_(o,k,d){const v=o[k];o[k]=(v==null||typeof v==='boolean'||!isFinite
 on('load',caInit);
 // studion kollabojulkaisu (studio.js emit('collab')) laskee yhteisbiisimilestonea; kilpailijan yhteisbiisi laskee omalla caCnt('collab')-kutsullaan (ei emit-kutsua, ei tuplalaskentaa)
 on('collab',d=>{try{if(!S||!S.cnt)return;caCnt('collab')}catch(e){console.error('collab cnt',e)}});
-HUD_STATS[0]=()=>[LL('Viikko','Week'),S.week+' · '+(wkPos()===WK_JOULU?LL('joulu','Christmas'):CA_SEAS[caSeason()])];
+HUD_STATS[0]=()=>[LL('Viikko','Week'),S.week+' · '+(wkPos()===WK_UUSI||wkPos()===WK_JOULU&&uvAika()?LL('uusivuosi','New Year'):wkPos()===WK_JOULU?LL('joulu','Christmas'):CA_SEAS[caSeason()])];
 HUD_STATS[1]=()=>[LL('Raha','Money'),S.money+' €'+((S.debt||0)+(S.shark?S.shark.amt:0)?LL(' (velkaa '+((S.debt||0)+(S.shark?S.shark.amt:0))+')',' (debt '+((S.debt||0)+(S.shark?S.shark.amt:0))+')'):'')];
 HUD_STATS.push(()=>[LL('Maine','Rep'),Math.round(S.rep||0)+' · '+caRepT(),S.rep||0],()=>[LL('Uupumus','Exhaustion'),S.stress||0,S.stress||0]);
 

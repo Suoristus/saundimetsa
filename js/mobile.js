@@ -31,7 +31,7 @@ on('screen',n=>{if(n==='studio'&&!mbEhdStu&&mbEhdota('studio'))mbEhdStu=true});
 
  // --- päällyskerros: HUD-pikkuruudut, ☰-valikko, ℹ️-laatikko, opastus ---
  const ui=el('div','mb-ui'),bd=el('div','mb-bd',null,ui),hbox=el('div','mb-hbox',null,ui),row=el('div','mb-row',null,hbox),chips=el('div','mb-chips',null,row);
- const infoB=el('button','mb-infob','📊',row);infoB.setAttribute('aria-label',LL('Tilastot','Stats'));infoB.title=LL('Tilastot','Stats');
+ const infoB=el('button','mb-infob','📊',row);infoB.setAttribute('aria-label',LL('Mittarit: mihin mikäkin vaikuttaa','Meters: what each one does'));infoB.title=LL('Mittarit','Meters');
  el('div','mb-vihje',LL('↻ Vaakana kuva on isompi','↻ The picture is bigger in landscape'),ui);
  const jB=el('button','mb-jb','📓',row);jB.setAttribute('aria-label',LL('Skenevihko','Scene Notebook'));jB.title=LL('Skenevihko','Scene Notebook');
  jB.onclick=()=>{jB.blur();try{if(typeof meAct==='function')meAct('journal')}catch(e){}};
@@ -40,9 +40,9 @@ on('screen',n=>{if(n==='studio'&&!mbEhdStu&&mbEhdota('studio'))mbEhdStu=true});
   if(nc>0)jB.setAttribute('data-c',nc>9?'9+':String(nc));else jB.removeAttribute('data-c')}catch(e){}});
  const menuW=el('div','mb-menuw',null,ui),menuB=el('button','mb-menub','☰',menuW),menu=el('div','mb-menu',null,menuW);
  menuB.setAttribute('aria-label',LL('Valikko','Menu'));menuB.title=LL('Valikko','Menu');
- const drawer=el('div','mb-drawer','<div class="mb-dh"><b>📊 '+LL('Tilastot','Stats')+'</b><button class="mb-dx" aria-label="'+LL('Sulje','Close')+'">✕</button></div>',ui),dbody=el('div','mb-db',null,drawer);
+ const drawer=el('div','mb-drawer','<div class="mb-dh"><b>📊 '+LL('Mittarit','Meters')+'</b><button class="mb-dx" aria-label="'+LL('Sulje','Close')+'">✕</button></div>',ui),dbody=el('div','mb-db',null,drawer),lista=el('div','al-mb',null,dbody);lista.addEventListener('click',alNappi); // mittarien selitykset: js/alku.js (K126)
  const openSt=(c,v)=>{body.classList.toggle(c,v)},closeAll=()=>{body.classList.remove('mb-menu','mb-info')};
- infoB.onclick=()=>{const v=!body.classList.contains('mb-info');closeAll();openSt('mb-info',v);infoB.blur()};
+ infoB.onclick=()=>{const v=!body.classList.contains('mb-info');closeAll();openSt('mb-info',v);infoB.blur();if(v){emit('teko','mittarit');alVihjePois();alPiirra()}};
  drawer.querySelector('.mb-dx').onclick=closeAll;
  menuB.onclick=()=>{const v=!body.classList.contains('mb-menu');closeAll();openSt('mb-menu',v);menuB.blur()};
  menu.addEventListener('click',()=>setTimeout(closeAll,0));
@@ -123,7 +123,7 @@ on('screen',n=>{if(n==='studio'&&!mbEhdStu&&mbEhdota('studio'))mbEhdStu=true});
   let ch='',bad=false,chg=false;
   HUD_STATS.forEach(f=>{let a=null;try{a=f()}catch(e){}if(!a)return;
    const ci=CHIP.indexOf(f),m=/class="(lo|mid)"/.exec(stat(a[0],a[1],a[2])),cls=m?m[1]:'';
-   if(ci>=0||HG.test(String(a[0]))){const b=a[2]!=null?Math.max(0,Math.min(100,+a[2]||0)):null;
+   if(ci>=0&&(ci<2||!alPiilo()||cls==='lo'||alNyt(String(a[0])))||HG.test(String(a[0]))){const b=a[2]!=null?Math.max(0,Math.min(100,+a[2]||0)):null;
     ch+='<span class="mb-chip '+cls+'" title="'+esc(String(a[0]).replace(/<[^>]*>/g,''))+'"><em>'+(ci>=0?chipIco(ci):'')+'</em><b>'+(ci>=0?'':a[0]+' ')+a[1]+'</b>'+(b!=null?'<u><i style="width:'+b+'%"></i></u>':'')+'</span>'}
    else{const k=String(a[0]),v=String(a[1]);if(prev[k]!=null&&prev[k]!==v)chg=true;prev[k]=v;if(cls==='lo')bad=true}});
   if(ch!==lastCh){lastCh=ch;chips.innerHTML=pxEmo(ch)}
@@ -341,7 +341,7 @@ body.mb-port .me-stick,body.mb-port.mb-s-party .me-stick{bottom:14px;width:118px
 body.mb-port #me-pad::before{content:'';position:absolute;left:0;right:0;bottom:0;height:150px;background:linear-gradient(rgba(10,7,22,0),rgba(10,7,22,.6) 45%)}
 body.mb-port.mb-s-dj #me-pad::before{display:none}
 body.mb-port.mb-suuri #me-pad{left:var(--mbVas,0);right:var(--mbOik,0)}body.mb-port.mb-suuri #me-toasts{top:calc(8px + env(safe-area-inset-top));max-width:calc(100vw - 72px)}
-body.mb-port #me-goal .me-jnew{display:none!important}body.mb-port #me-goal{align-items:center;padding:5px 5px 5px 9px;font-size:13px}body.mb-port #me-goal .me-go{min-height:44px;padding:4px 12px}
+body.mob #me-goal.pieni{background:none!important;box-shadow:none!important;padding:0}body.mob #me-goal.pieni .me-go{min-height:44px;padding:4px 13px;border-radius:13px}body.mob #me-goal .me-jnew{display:none!important}body.mb-port #me-goal{align-items:center;padding:5px 5px 5px 9px;font-size:13px}body.mb-port #me-goal .me-go{min-height:44px;padding:4px 12px}
 /* K109: pienenä näkyvissä paikoissa muistutus vaa'asta */
 #mb-vihje{display:none;position:absolute;left:0;right:0;top:calc(50% - 32.5vw - 46px);text-align:center;color:#cfd0ee;font-size:14px;pointer-events:none}body.mb-port:not(.mb-s-world):not(.mb-s-dj):not(.mb-pn):not(.mb-dlg):not(.mb-suuri):not(.mb-s-kaupunki):not(.mb-s-valtaus):not(.mb-s-sisatila) #mb-vihje{display:block}
 body.mb-port #mb-drawer{left:8px;right:8px;bottom:164px;max-height:50%;border-radius:12px;transform:translateY(120%)}

@@ -134,6 +134,7 @@ function talkPin({id,name,modelId}){
  let said=null;
  b.say=t=>{if(t===said)return;said=t;b.textContent=t||(poster?'ⓘ':'•••');b.classList.toggle('say',!!t)};
  b.place=(p,near)=>{
+  if(calm&&!said&&!near)return b.hidden=true;
   if(!said&&!near)return place(b,p,phone?38:32,phone?32:25);
   const w=Math.min(width-12,said?said.length*(phone?7.6:7.1)+20:phone?38:32),x=(1+p.x)*width/2,y=(1-p.y)*height/2;
   if(said&&!near&&(x<0||x>width||y<30||y>height))return b.hidden=true;
@@ -151,17 +152,6 @@ function drawBoard(game){
  if(board.width!==w||board.height!==h){board.width=w;board.height=h}
  const g=board.getContext('2d');g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,w,h);g.setTransform(w/VW,0,0,h/VH,0,0);woMgDraw(g);
 }
-const walk=document.createElement('select'),route=document.createElement('label');
-walk.setAttribute('aria-label',LL('Kävele kohteeseen','Walk to a destination'));
-route.title=walk.getAttribute('aria-label');
-route.append(walk);
-walk.onchange=()=>{
- const id=walk.value;
- walk.selectedIndex=0;walk.blur();
- if(labels.has(id))link?.interact('place',id);
- else if(link)approach(link,targets,id);
-};
-tools.append(route);
 const quality=button(tools,'',()=>{
  detail=renderer.shadowMap.enabled?'low':'high';dirty=true;
 });
@@ -171,8 +161,7 @@ if(dev)tools.append(stats);
 const action=button(layer,'',()=>link?.interact());
 action.className='action';action.hidden=true;
 const point=new T.Vector3(),ray=new T.Raycaster(),ground=new T.Plane(new T.Vector3(0,1,0),0);
-const finds=new Map(),nearGroup=document.createElement('optgroup');
-nearGroup.label=LL('Lähellä','Nearby');
+const finds=new Map();
 const items={
  woodsorrel:LL('Ketunleipä','Wood sorrel'),blueberry:LL('Mustikka','Blueberry'),
  chanterelle:LL('Suppilovahvero','Funnel chanterelle'),lingonberry:LL('Puolukka','Lingonberry'),
@@ -181,6 +170,7 @@ const items={
 let targets=new Map();
 // Pelaajan vieressä kuvake ei koskaan katoa: se nousee hahmon pään yläpuolelle ja pysyy klikattavana.
 const PIN_NEAR=110;
+let calm=false; // uran alku: kuplat ja löydöt näkyvät vasta lähellä (K126)
 function nearPin(b,p){
  const x=(1+p.x)*width/2,y=(1-p.y)*height/2,head=height*.54-60;
  const lift=Math.min(1,Math.max(0,(64-Math.abs(x-width/2))/34));
@@ -191,19 +181,17 @@ function nearPin(b,p){
 function showFinds(state){
  targets=nearby(state);
  for(const [key,f] of finds)if(!targets.has(key)){
-  f.pin.remove();f.option.remove();finds.delete(key);
+  f.pin.remove();finds.delete(key);
  }
  for(const [key,p] of targets){
   let f=finds.get(key);
   if(!f){
-   const symbol=p.kind==='bottle'?'♻':p.kind==='forage'?'♧':p.type==='post'?'✉':p.type==='rec'?'♪':'ⓘ';
    const text=p.label||items[p.modelId]||LL('Tutki','Inspect');
    // Vieressä oleva kohde toimii heti, kauempana oleva kävellään ensin luokse.
    const pin=button(layer,'',()=>pin.classList.contains('near')&&key.startsWith('poi/')?link.interact():approach(link,targets,key));
    pin.innerHTML=pinArt(p);pin.style.setProperty('--d',-(finds.size*.37%2.6)+'s');
    pin.className='find';pin.title=text;pin.setAttribute('aria-label',text);
-   const option=new Option(symbol+' '+text,key);
-   nearGroup.append(option);f={pin,option};finds.set(key,f);
+   f={pin};finds.set(key,f);
   }
   const {interaction,inputBlocked,player}=state.frame,own=interaction?.type==='poi'&&interaction.id===p.id;
   const gap=Math.hypot(p.x-player.x,p.y-player.y);
@@ -211,14 +199,14 @@ function showFinds(state){
   point.set(p.x/20,p.kind ? .13 : .68,p.y/20).project(view.camera);
   if(inputBlocked||Math.abs(point.z)>1)f.pin.hidden=true;
   else if(own||gap<PIN_NEAR)nearPin(f.pin,point);
+  else if(calm)f.pin.hidden=true;
   else place(f.pin,point,phone?40:34,phone?50:42);
  }
- nearGroup.hidden=!finds.size;
 }
 function release(){
  view?.dispose();view=world=null;
  for(const {pin} of finds.values())pin.remove();
- finds.clear();targets.clear();nearGroup.replaceChildren();
+ finds.clear();targets.clear();
  for(const b of labels.values())b.remove();
  labels.clear();
 }
@@ -231,7 +219,7 @@ function show(on){
  if(on){
   if(!base.hasAttribute('aria-hidden'))base.setAttribute('aria-hidden','true');
  }else base.removeAttribute('aria-hidden');
- stats.hidden=route.hidden=quality.hidden=!on;
+ stats.hidden=quality.hidden=!on;
  if(!on){dirty=true;resetMeter()}
 }
 function init(){
@@ -264,7 +252,7 @@ function layout(){
  const mobile=phone||matchMedia('(pointer:coarse)').matches||w<600;
  const high=detail==='high'||(detail!=='low'&&!mobile);
  renderer.shadowMap.enabled=high;
- quality.textContent=high?LL('Korkea','High'):LL('Matala','Low');
+ quality.textContent=high?LL('Grafiikka: korkea','Graphics: high'):LL('Grafiikka: matala','Graphics: low');
  quality.title=LL('Vaihda 3D-laatua','Change 3D quality');
  resetMeter();
  renderer.setPixelRatio(Math.min(devicePixelRatio,high?1.5:1,Math.sqrt((high?2200000:940000)/(w*h))));
@@ -304,14 +292,13 @@ function draw(state){
   reserve(Math.min(235,width/2),width>height?100:170,Math.min(470,width),width>height?100:170);
  }else if(typeof huOn!=='undefined'&&huOn){for(const r of huRects())reserve(...r)}
  else reserve(174,64,348,64);
+ calm=!!frame.calm;
  if(!view.draw(state,now/1000,zoomNow()))return false;
  if(tools.hidden!==frame.inputBlocked)tools.hidden=frame.inputBlocked;
  if(world!==state.world){
   world=state.world;
-  walk.replaceChildren(new Option(LL('Kävele…','Walk to…'),''),nearGroup);
   for(const p of world.PLACES){
    if(!p.discovered){labels.get(p.id)?.remove();labels.delete(p.id);continue}
-   walk.add(new Option(p.nimi,p.id));
    if(!labels.has(p.id))labels.set(p.id,button(layer,p.nimi,()=>link.interact('place',p.id)));
   }
  }

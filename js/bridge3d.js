@@ -103,9 +103,9 @@ function b3Player(bl){const vx=bl?0:wp.vx||0,vy=bl?0:wp.vy||0,sp=Math.hypot(vx,v
  return{id:'player',modelId:'player',x:b3N(wp.x),y:b3N(wp.y),dx:d[0],dy:d[1],speed:walk?Math.round(sp):0,animation:walk?'walk':'idle',
   target:e&&wp.tx!=null?{x:e[0],y:e[1],place:wp.auto||null}:null,steering:!!woMv3}}
 // v1.1: fest, storm, trip (jäljellä olevat sekunnit, 0 = ei), fullMoon, lightning (salaman vaihe 0–0,6 s tai null), reduceFx (pelaajan asetus). K111: home = mökin laajennukset (0–2) ja works = talkoot tällä viikolla
-function b3Env(){if(!S)return{dayTime:0,night:0,season:'summer',weather:'clear',week:0,fest:false,storm:false,trip:0,fullMoon:false,lightning:null,reduceFx:!woFx(),home:{level:0,works:false}};const s=woSeason(),l=woLtnQ(time);
+function b3Env(){if(!S)return{dayTime:0,night:0,season:'summer',weather:'clear',week:0,fest:false,storm:false,trip:0,fullMoon:false,lightning:null,reduceFx:!woFx(),home:{level:0,works:false},fireworks:[]};const s=woSeason(),l=woLtnQ(time);
  return{dayTime:Math.round(woDay*1e4)/1e4,night:b3N(woNight()),season:B3_SEAS[s]||'summer',seasonIndex:s,weather:woWeather(),aurora:!!woAurora(),week:S.week|0,year:woYear(),villageTier:woTier(),
-  fest:!!woFest(),storm:!!woStormW(),trip:woTrip>0?b3N(woTrip):0,fullMoon:!!woK67Moon(),lightning:l>=0?b3N(l):null,reduceFx:!woFx(),home:{level:S.homeLv|0,works:S.homeLv>0&&S.homeW===S.week}}}
+  fest:!!woFest(),storm:!!woStormW(),trip:woTrip>0?b3N(woTrip):0,fullMoon:!!woK67Moon(),lightning:l>=0?b3N(l):null,reduceFx:!woFx(),home:{level:S.homeLv|0,works:S.homeLv>0&&S.homeW===S.week},fireworks:woRkNyt()}}
 // v1.1: nuolen kohteena oleva paikka (piilossa, kun opasnuoli on pois, ja alle 70 px ovesta; kylän muut kohteet ovat vain guide-kentässä) ja Skenevihon kiinnitys (sykkivä rengas, woPinGet)
 function b3Goal(){if(!S||woMg||SETTINGS.nuoli===false)return null;const p=opTarget();if(!p||p.q||p.c||Math.hypot(p.x-wp.x,p.y-wp.y)<70)return null;
  return{placeId:p.id,name:b3Str(p.s),text:b3Str(woGoalTxt()),doorX:p.x,doorY:p.y}}
@@ -117,7 +117,7 @@ function b3Frame(){b3Sync();const bl=b3Blocked();
  return{scene:String(screen),player:S?b3Player(bl):null,npcs:b3Npcs(),animals:b3Animals(),
   vehicles:S&&WO_BIKE.on?[{id:'bike',modelId:'bike',x:b3N(WO_BIKE.x),y:b3N(WO_BIKE.y),dx:WO_BIKE.d<0?-1:1,dy:0,speed:125,animation:'ride'}]:[],
   pickups:S?woPkList().map(q=>({id:'forage_'+q.i,modelId:B3_PICK[q.k]||'berry',kind:'forage',x:q.x,y:q.y})).concat(woBotList().map(q=>({id:'bottle_'+q.i,modelId:'bottle',kind:'bottle',x:b3N(q.x),y:b3N(q.y)}))):[],
-  environment:b3Env(),interaction:bl&&!woMg?null:b3Inter(),dialogOpen:!!dlg,inputBlocked:bl,goal:b3Goal(),pinned:b3Pin(),guide:bl?null:opGuide(),game:b3Game()}}
+  environment:b3Env(),interaction:bl&&!woMg?null:b3Inter(),dialogOpen:!!dlg,inputBlocked:bl,goal:b3Goal(),pinned:b3Pin(),guide:bl?null:opGuide(),game:b3Game(),calm:alUusi()}} // calm: ura on ihan alussa, kuplat ja löydöt näkyvät vasta lähellä (K126)
 
 // ---------- Ulkonäkö ----------
 function b3LookOf(L){if(!L)return null;

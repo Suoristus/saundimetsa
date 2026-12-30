@@ -1,13 +1,16 @@
 // ================= KIERROS 124: ilmoitus päivityksestä =================
 // 1) "Mitä uutta": päävalikko kertoo kerran, mitä edellisen pelikerran jälkeen on tullut. Uusi pelaaja ei näe sitä.
 // 2) "Uusi versio on valmis": jos peli on jäänyt auki, se katsoo puolen tunnin välein omalta palvelimeltaan, onko js/palaute.js:ssä uudempi versio. Mitään ei lähetetä.
-// UU_UUTTA: uusin ensin, [julkaisun numero, enintään kolme riviä]. Lisää rivejä vain, kun pelaaja huomaa muutoksen: ilman riviä ilmoitusta ei tule.
+// UU_UUTTA: uusin ensin, [julkaisun numero, enintään kolme riviä, päivityksen nimi otsikoksi (saa puuttua)]. Lisää rivejä vain, kun pelaaja huomaa muutoksen: ilman riviä ilmoitusta ei tule.
 const UU_UUTTA=[
+ [73,[uvAika()?LL('Hyvää uutta vuotta! Kylän yössä ammutaan raketteja loppiaiseen asti.','Happy New Year! There are fireworks in the village night until 6 January.'):LL('Ensimmäisten keikkojen pitkä aika lyhenee nyt pikkuhiljaa, kun soitat lisää keikkoja.','The long time at your first gigs now gets shorter little by little as you play more gigs.'),
+  LL('Ylärivin nappi kertoo, mihin mikäkin mittari vaikuttaa. Siitä saat ne myös piiloon.','A button in the top row tells you what each meter does. You can hide them there, too.'),
+  LL('Seuraava tavoite on nyt yksi keltainen nappi. Koko tekstin näet opasnuolen valikosta.','Your next goal is now one yellow button. See the full text in the guide arrow menu.')],LL('Uudenvuoden päivitys 0.67','New Year Update 0.67')],
  [72,[LL('Ensimmäisillä keikoilla on nyt reilusti aikaa katsella ympärille ennen settiä.','Your first gigs now give you plenty of time to look around before your set.'),
   LL('Studion opastus toimii paremmin, kun pidät puhelinta pystyssä.','The studio guide works better when you hold your phone upright.'),
   LL('Kun vastaat pelin palautekysymykseen, saat 50 € pelirahaa ja vähän syntejä anteeksi.','When you answer one of the game\'s feedback questions, you get 50 € of game money and a few sins forgiven.')]]];
 const UU_KEY='sm_uutta',UU_VALI=30*6e4,UU_ODOTA=6*36e5,uuNum=v=>+(/^v(\d+)$/.exec(String(v))||[])[1]||0;
-let uuUusi=0,uuKatsottu=Date.now(),uuEi=0,uuRauha=0,uuNayta=/** @type {string[]} */([]);
+let uuUusi=0,uuKatsottu=Date.now(),uuEi=0,uuRauha=0,uuNayta=/** @type {string[]} */([]),uuOts='';
 const uuPaikka=()=>{try{return/^https?:$/.test(location.protocol)&&!pfInArtifact()}catch(e){return false}};
 // Ensimmäisellä kerralla (nahty=0) näytetään vain uusin merkintä, muuten kaikki näkemättömät
 const uuRivit=(nahty,nyt)=>{const a=UU_UUTTA.filter(u=>u[0]<=nyt&&u[0]>nahty);return(nahty?a:a.slice(0,1)).flatMap(u=>/** @type {string[]} */(u[1])).slice(0,4)};
@@ -15,8 +18,8 @@ const uuMerkitse=()=>meLS.set(UU_KEY,String(uuNum(PF_VER)));
 on('ready',()=>{if(uuPaikka()&&!pcHas()&&!meStarted())uuMerkitse()});
 // meShow('title') kutsuu tätä: ilmoitus tulee, kun musiikki on saanut luvan ja valikko on auki
 function uuAvaa(){try{if(!uuPaikka()||meGate()||meBusy()||!pcHas()&&!meStarted())return false;
- const r=uuRivit(+meLS.get(UU_KEY)||0,uuNum(PF_VER));if(!r.length)return false;uuNayta=r;uuMerkitse();meShow('uutta');return true}catch(e){return false}}
-ME_VIEWS.uutta=()=>'<h2 class="me-h">🌱 '+LL('Saundimetsä päivittyi!','Saundimetsä has been updated!')+'</h2><ul class="uu-l">'+uuNayta.map(t=>'<li>'+t+'</li>').join('')+'</ul><div class="me-menu">'+
+ const r=uuRivit(+meLS.get(UU_KEY)||0,uuNum(PF_VER));if(!r.length)return false;uuNayta=r;uuOts=String((UU_UUTTA.find(u=>u[0]<=uuNum(PF_VER))||[])[2]||'');uuMerkitse();meShow('uutta');return true}catch(e){return false}}
+ME_VIEWS.uutta=()=>'<h2 class="me-h">🌱 '+(uuOts||LL('Saundimetsä päivittyi!','Saundimetsä has been updated!'))+'</h2><ul class="uu-l">'+uuNayta.map(t=>'<li>'+t+'</li>').join('')+'</ul><div class="me-menu">'+
  meBtn('uuOk',LL('Selvä','Got it'),null,{cls:'main'})+meBtn('devlog',LL('Lue lisää','Read more'),LL('Avaa kehityspäiväkirjan','Opens the development diary'))+'</div>';
 
 const UU_T=()=>LL('Pelistä on julkaistu uusi versio. Peli tallentuu ensin ja latautuu sitten uudelleen, joten mitään ei katoa.','A new version of the game is out. The game saves first and then reloads, so nothing is lost.'),

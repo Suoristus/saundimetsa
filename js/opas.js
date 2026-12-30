@@ -79,9 +79,10 @@ function opAim(t){const F=opField(t.x,t.y),i0=((wp.y/20)|0)*WO_GW+((wp.x/20)|0),
  let i=i0,p=null;if(F.P[i]===-2)for(let r=0;r<8;r++){const j=i0+WO_NX[r]+WO_NY[r]*WO_GW;if(F.P[j]>-2){i=j;break}}
  for(let n=0;n<10&&F.P[i]>=0;n++){i=F.P[i];const x=(i%WO_GW)*20+10,y=((i/WO_GW)|0)*20+10;if(n>1&&!woLos(wp.x,wp.y,x,y))break;p=[x,y]}
  OP_A={k,p};return p}
+// Opastuksessa (meTutNyt) oven merkki pysyy ovelle asti.
 // Sillan guide-kenttä: {id, name, x, y (kohde), dx, dy (suunta), dist (px)} tai null. Suora viiva riittää lähellä ja silloin, kun reittiä ei löydy.
 function opGuide(){if(!S||SETTINGS.nuoli===false||woMg||dlg)return null;const t=opTarget();if(!t||t.id===opQuiet)return null;
- const d=Math.hypot(t.x-wp.x,t.y-wp.y);if(d<OP_NEAR)return null;let a=null;if(d>160||!woLos(wp.x,wp.y,t.x,t.y))a=opAim(t);
+ const d=Math.hypot(t.x-wp.x,t.y-wp.y);if(d<(meTutNyt()&&!opSel()?16:OP_NEAR))return null;let a=null;if(d>160||!woLos(wp.x,wp.y,t.x,t.y))a=opAim(t);
  let ux=(a?a[0]:t.x)-wp.x,uy=(a?a[1]:t.y)-wp.y,l=Math.hypot(ux,uy);if(l<8){ux=t.x-wp.x;uy=t.y-wp.y;l=d}
  return opOut(t.id,t.s,t.x,t.y,ux/l,uy/l,d)}
 const opOut=(id,n,x,y,dx,dy,d)=>({id:String(id),name:b3Str(n),x:b3N(x),y:b3N(y),dx:Math.round(dx*1e3)/1e3,dy:Math.round(dy*1e3)/1e3,dist:Math.round(d)});
@@ -104,8 +105,9 @@ let opOn=false,opI=0,opEl=null,opDotV='',opP=false; // opP: listaan on koskettu 
 // Napin kuvake (K121): sama keltainen nuoli kuin pelaajan ympärillä (muoto: proto3d/opasnuoli.js). Kompassi näytti pienenä taskukellolta.
 const opIco=px=>'<svg width="'+px+'" height="'+px+'" viewBox="-1 -1 2 2" aria-hidden="true" focusable="false"><g transform="rotate(38)"><path fill="#241438" d="M0-.95L.72.63L0 .29L-.72.63Z"/><path fill="#ffd84a" d="M0-.68L.49.37L0 .12L-.49.37Z"/></g></svg>';
 const opOk=()=>!!S&&String(screen)==='world'&&!dlg&&!woMg&&!(typeof meView!=='undefined'&&meView);
+const opTeksti=()=>a11yPlain(meGoal().replace(/\s*[\p{Extended_Pictographic}\uFE0F]+/gu,'')); // koko tavoite ilman kuvakkeita
 function opRows(){const sel=SETTINGS.nuoli===false?null:opSel(),g=opGoal();
- const L=opList().map(a=>{const p=opPl(a.id);return{id:a.id,e:p.e,t:p.n,sub:a.why,tag:a.k==='goal'?LL('Suositus','Suggested'):'',on:sel!=null&&(sel?sel===a.id:a.k==='goal')}});
+ const L=opList().map(a=>{const p=opPl(a.id);return{id:a.id,e:p.e,t:p.n,sub:a.k==='goal'&&opTeksti()||a.why,tag:a.k==='goal'?LL('Suositus','Suggested'):'',on:sel!=null&&(sel?sel===a.id:a.k==='goal')}});
  if(sel&&!L.some(r=>r.on)){const p=opPl(sel);L.push({id:sel,e:p.e,t:p.n,sub:'',tag:'',on:true})}
  return L.concat({id:'',e:'✖️',t:LL('Ei nuolta','No arrow'),sub:'',tag:'',on:SETTINGS.nuoli===false})}
 function opOpen(anchor){if(opOn){opClose();return true}if(!opOk())return false;const R=opRows();opOn=true;opP=false;opI=Math.max(0,R.findIndex(r=>r.on));if(S.me)S.me.opn=S.week;opDot();
@@ -121,7 +123,7 @@ function opPlace(anchor){try{const b=opEl.firstElementChild,a=anchor||(typeof MB
  b.style.left=Math.max(8,Math.min(W-w-8,x))+'px';b.style.top=Math.max(8,Math.min(H-h-8,y))+'px'}catch(e){}}
 function opFocus(){try{const L=opEl.querySelectorAll('.op-r');opI=(opI+L.length)%L.length;L[opI].focus()}catch(e){}}
 // pieni piste napissa: listalla on uusi paikka, joka auttaisi juuri nyt, eikä listaa ole vielä avattu tällä viikolla
-function opDot(){try{const v=opOk()&&S.me&&S.me.opn!==S.week&&SETTINGS.nuoli!==false&&opList().some(a=>a.u&&a.m)?'1':'';if(v===opDotV)return;opDotV=v;
+function opDot(){try{const v=opOk()&&!meTutNyt()&&S.me&&S.me.opn!==S.week&&SETTINGS.nuoli!==false&&opList().some(a=>a.u&&a.m)?'1':'';if(v===opDotV)return;opDotV=v;
  for(const b of[meDom.op,document.getElementById('mb-op')])if(b)b.classList.toggle('op-piste',!!v)}catch(e){}}
 // Ennen meta.js:n kuuntelijaa: Esc sulkee listan eikä avaa taukoa, ja nuolet liikkuvat listassa eivätkä kylässä
 addEventListener('keydown',e=>{if(!opOn)return;const k=e.key,w=typeof k==='string'?k.toLowerCase():'';let hit=true;

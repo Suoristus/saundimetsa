@@ -10,7 +10,7 @@ const meFi=n=>{try{return Math.round(meN(n)).toLocaleString(LL('fi','en'))}catch
 const meK=(desk,touch)=>(typeof MB!=='undefined'&&MB)?touch:desk;
 
 // ---------- Asetukset (oma localStorage-avain, ei S:ssä) ----------
-const ME_SDEF={meVol:1,mute:false,reduceFx:false,cvd:false,fontSize:0,touch:'auto',ambience:true,sfx:true,hints:true,kysy:true,kutsu:false,harv:0,nuoli:true,biisit:true,zoom:1,keikka:''};
+const ME_SDEF={meVol:1,mute:false,reduceFx:false,cvd:false,fontSize:0,touch:'auto',ambience:true,sfx:true,hints:true,kysy:true,kutsu:false,harv:0,mitt:0,nain:false,nuoli:true,biisit:true,mus:true,zoom:1,keikka:''};
 function meLoadSettings(){
  const d=meJ(meLS.get(ME_SKEY))||{};let rm=false;
  try{rm=typeof matchMedia==='function'&&!!matchMedia('(prefers-reduced-motion: reduce)').matches}catch(e){}
@@ -18,7 +18,7 @@ function meLoadSettings(){
  SETTINGS.mute=!!d.mute;SETTINGS.reduceFx=d.reduceFx==null?rm:!!d.reduceFx;SETTINGS.cvd=!!d.cvd;
  SETTINGS.fontSize=Math.max(0,Math.min(2,Math.round(meN(d.fontSize))));
  SETTINGS.touch=['auto','on','off'].includes(d.touch)?d.touch:'auto';
- SETTINGS.ambience=d.ambience==null?true:!!d.ambience;SETTINGS.sfx=d.sfx==null?true:!!d.sfx;SETTINGS.hints=d.hints==null?true:!!d.hints;SETTINGS.kysy=d.kysy==null?true:!!d.kysy;SETTINGS.kutsu=!!d.kutsu;SETTINGS.harv=Math.max(0,Math.min(3,Math.floor(+d.harv||0)));SETTINGS.nuoli=d.nuoli==null?true:!!d.nuoli;SETTINGS.biisit=d.biisit==null?true:!!d.biisit; // kutsu: pelaaja on vastannut, haluaako palautekysymyksiä (js/palaute.js, K120) · nuoli: opasnuoli kylässä (js/opas.js) · biisit: artistien biisit taustalla (js/soitin.js)
+ SETTINGS.ambience=d.ambience==null?true:!!d.ambience;SETTINGS.sfx=d.sfx==null?true:!!d.sfx;SETTINGS.hints=d.hints==null?true:!!d.hints;SETTINGS.kysy=d.kysy==null?true:!!d.kysy;SETTINGS.kutsu=!!d.kutsu;SETTINGS.harv=Math.max(0,Math.min(3,Math.floor(+d.harv||0)));SETTINGS.mitt=[1,2].includes(+d.mitt)?+d.mitt:0;SETTINGS.nain=!!d.nain;SETTINGS.nuoli=d.nuoli==null?true:!!d.nuoli;SETTINGS.biisit=d.biisit==null?true:!!d.biisit;SETTINGS.mus=d.mus==null?true:!!d.mus; // mus: valikon musiikki (K126) · kutsu: pelaaja on vastannut, haluaako palautekysymyksiä (js/palaute.js, K120) · nuoli: opasnuoli kylässä (js/opas.js) · biisit: artistien biisit taustalla (js/soitin.js)
  SETTINGS.zoom=Math.max(.5,Math.min(2,meN(d.zoom,1)||1)); // kartan zoomaus (proto3d/zoomaus.js)
  SETTINGS.keikka=d.keikka==='p'||d.keikka==='v'?d.keikka:''; // keikan asento puhelimella (js/dj.js, K94)
  meApplySettings()}
@@ -134,13 +134,14 @@ const ME_ACH=[
 // muiden moduulien saavutukset: window.ME_EXTRA=[...] (ladataan ennen meta.js:ää). kp:1 = vain kaupungeissa, piilossa kun ne ovat kiinni (K92)
 if(Array.isArray(window.ME_EXTRA))window.ME_EXTRA.forEach(a=>{if(a&&a.id&&(!a.kp||kpAuki())&&!ME_ACH.some(b=>b.id===a.id))ME_ACH.push(a)});
 const ME_ACHI={};ME_ACH.forEach(a=>ME_ACHI[a.id]=a);
+let meHilj=false; // hahmonluonnin saavutukset kirjataan ilman ilmoituksia, jotta alku on rauhallinen (K126)
 let meHall=(meJ(meLS.get(ME_HALL))||{}).ach||{};if(typeof meHall!=='object')meHall={};
 const meSt=()=>S&&S.me&&S.me.st;
 function meUnlock(id,quiet){
  const a=ME_ACHI[id];if(!a||!S||!S.me||S.me.ach[id])return false;
  S.me.ach[id]=S.week||1;
  if(!meHall[id]){meHall[id]=1;meLS.set(ME_HALL,JSON.stringify({ach:meHall}))}
- if(!quiet){try{log('good',LL('🏆 Saavutus: '+a.n+'.','🏆 Achievement: '+a.n+'.'))}catch(e){}
+ if(!quiet&&!meHilj){try{log('good',LL('🏆 Saavutus: '+a.n+'.','🏆 Achievement: '+a.n+'.'))}catch(e){}
   meToast('<span class="me-te">'+a.e+'</span><div><small>'+LL('Saavutus avattu','Achievement unlocked')+'</small><b>'+esc(a.n)+'</b><i>'+esc(a.d)+'</i></div>','ach');meChime()}
  emit('achievement',a);return true}
 function meCheck(t,x,quiet){
@@ -263,6 +264,7 @@ function meGoalO(){
   meG(LL('Tili on miinuksella – viikko varastolla 🏭 korjaa tilanteen','Your account is in the red – a week at the warehouse 🏭 will fix it'),'job',LL('Viikko töissä tuo rahaa.','A week at work brings money.'));
  try{const d=typeof caDue==='function'&&caDue();if(d&&!d.tour&&S.energy<30&&meMakOk())return meG(LL('Keikka ”'+d.n+'” on tällä viikolla, mutta tarvitset 30 energiaa. Syö ensin makkaraa Siwassa 🛒','The gig “'+d.n+'” is this week, but you need 30 energy. Eat sausages at Siwa first 🛒'),'siwa',LL('Makkara antaa energiaa eikä vie viikkoa.','A sausage gives energy and does not take a week.'));
   if(d)return meG(LL('Sovittu '+(d.tour?'kiertue':'keikka')+' tällä viikolla: ”'+d.n+'” – mene Bileaukiolle 🎪','Booked '+(d.tour?'tour':'gig')+' this week: “'+d.n+'” – head to the Party Clearing 🎪'),'party',d.tour?LL('Sovittu kiertue alkaa tällä viikolla.','Your booked tour starts this week.'):LL('Sovittu keikka on tällä viikolla.','Your booked gig is this week.'))}catch(e){}
+ if(S.me?.tut===2&&S.energy>=30)return meG(LL('Soita ensimmäinen keikkasi Bileaukiolla 🎪','Play your first gig at the Party Clearing 🎪'),'party',LL('Soita ensimmäinen keikkasi.','Play your first gig.')); // opastus, rivi ja nuoli samaan paikkaan
  try{const u=typeof hmUrgent==='function'&&hmUrgent();if(u)return meG(u.txt,u.loc,u.y)}catch(e){}
  if(S.energy<30)return meG(LL('Energia vähissä – sauna 🛖 kutsuu','Low on energy – the sauna 🛖 is calling'),'sauna',meYLepo());
  // K13: ei kiireellistä -> kiinnitetty vihkomerkintä tai tärkein (p≥4) avoin merkintä
@@ -290,25 +292,36 @@ function meGoalNextO(){
  return meG(LL('Keikka ”'+g.n+'” odottaa Bileaukiolla 🎪 (Avoimet lavat)'+(g.win&&!S.won?' – tämä on se suuri ilta!':''),'The gig “'+g.n+'” is waiting at the Party Clearing 🎪 (Open stages)'+(g.win&&!S.won?' – this is the big night!':'')),'party',LL('Seuraava keikka odottaa.','Your next gig is waiting.'))}
 
 // ---------- Opastus ----------
+const ME_ALKU=[520,440]; // uuden pelin aloituspaikka: niin kaukana kotiovesta, että opasnuoli näkyy
+function meAlkuun(){wp.x=ME_ALKU[0];wp.y=ME_ALKU[1];wp.tx=null;wp.auto=null;wp.path=null}
 let meTutFail=false,meTutHtml=null,meTutArm=0;
+// K126: opastuksen kolmessa ensimmäisessä kohdassa opasnuoli näyttää tien ja tavoiterivi on piilossa. Rivi tulee, kun opastus on käyty tai ohitettu.
+const meTutNyt=()=>!!S&&!!S.me&&S.me.tut>=0&&S.me.tut<3&&!S.won&&!(S.sick>0)&&SETTINGS.nuoli!==false;
 function meTutDone(){const m=S&&S.me;if(!m||m.tut<0)return;m.tut=-1;m.st.tutDone=1;emit('opastus','valmis');meCheck('s');meTutSync()}
 // ohitus vaatii toisen napautuksen 4 s sisällä, ettei opastus katoa vahingossa (puhelimella helppo osua)
 function meTutSkip(){if(!S||!S.me)return;
  let b=null;try{b=meDom.tut&&meDom.tut.querySelector&&meDom.tut.querySelector('button[data-a="tutSkip"]')}catch(e){}
  if(b&&!(Date.now()-meTutArm<4000)){meTutArm=Date.now();b.textContent=LL('Ohitetaanko? Napauta uudelleen','Skip? Tap again');
   setTimeout(()=>{try{if(b.isConnected&&Date.now()-meTutArm>=3900)b.textContent=LL('Ohita opastus','Skip tutorial')}catch(e){}},4000);return}
- meTutArm=0;S.me.tut=-1;emit('opastus','ohitettu');meTutSync();try{save()}catch(e){}}
+ meTutArm=0;S.me.tut=-1;emit('opastus','ohitettu');meTutSync();try{save()}catch(e){}
+ if(meTutOhi())meToast('<span class="me-te">🎓</span><div><b>'+LL('Opastus ohitettu','Tutorial skipped')+'</b><span>'+LL('Saat sen takaisin täältä: ','You can get it back here: ')+meK('⏸','☰ › '+LL('Tauko','Pause'))+' › <u>'+LL('Näytä opastus','Show the tutorial')+'</u></span></div>','',{now:true,ms:8000})}
+// K128: ohitetun opastuksen saa takaisin taukovalikosta, kunnes ensimmäinen keikka on soitettu (sen jälkeen ei ole enää opastettavaa). Se jatkuu siitä, missä pelaaja on: meTutSync hyppää tehtyjen kohtien yli.
+const meTutOhi=()=>!!S&&!!S.me&&S.me.tut<0&&!S.me.st.tutDone&&!(S.me.st.sets>0)&&!S.won;
+function meTutPal(){if(!meTutOhi())return false;const m=S.me;m.tut=0;m.op=null;meTutFail=false;meTutArm=0;
+ if(S.stOp==='ok'&&!(S.tracks||[]).length){delete S.stOp;delete S.stOp2} // myös studio tarjoaa opastustaan uudelleen, jos biisiä ei vielä ole
+ emit('teko','opastus-takaisin');meClose();meTutSync();if(String(screen)==='studio')renderStudio();try{save()}catch(e){}return true}
 function meTutText(){
  const m=S&&S.me;if(!m||m.tut<0||S.won)return'';const s=m.tut,sc=screen;
  if(sc==='dj')return'';
  if(s<2&&String(sc)!=='studio'&&S.energy<30&&!(S.tracks||[]).length)return LL('Biisin tekemiseen tarvitset 30 energiaa. Käy ensin saunassa 🛖 ja palaa sitten kotiin 🏠 studioon.','You need 30 energy to make a track. Visit the sauna 🛖 first, then return home 🏠 to the studio.');
- if(s===0)return sc==='studio'?'':(wkPos()===WK_JOULU?LL('<b>Hyvää joulua!</b> ','<b>Merry Christmas!</b> '):'')+LL('<b>Tervetuloa metsään!</b> Kävele kotiin 🏠 ('+meK('WASD / nuolet tai napauta karttaa','liiku ohjainsauvalla tai napauta karttaa')+') ja '+meK('paina <b>E</b>','paina <b>E</b>-nappia')+'. Valitse sieltä <b>Studioon</b>.','<b>Welcome to the forest!</b> Walk home 🏠 ('+meK('WASD / arrows or tap the map','move with the joystick or tap the map')+') and '+meK('press <b>E</b>','press the <b>E</b> button')+'. Pick <b>To the studio</b> there.');
+ const nu=SETTINGS.nuoli!==false;
+ if(s===0)return sc==='studio'?'':(uvAika()?LL('<b>Hyvää uutta vuotta!</b> ','<b>Happy New Year!</b> '):LL('<b>Tervetuloa metsään!</b> ','<b>Welcome to the forest!</b> '))+(nu?LL('Seuraa keltaista nuolta kotiin 🏠, ','Follow the yellow arrow home 🏠, '):LL('Kävele kotiin 🏠, ','Walk home 🏠, '))+LL('paina <b>E</b> ja valitse <b>Studioon</b>. ','press <b>E</b> and pick <b>To the studio</b>. ')+meK(LL('Liiku WASD- tai nuolinäppäimillä.','Move with WASD or the arrow keys.'),LL('Liiku ohjainsauvalla tai napauttamalla.','Move with the joystick or by tapping.'));
  if(typeof stOpAuki==='function'&&stOpAuki())return''; // K106: studiossa on oma opastus
  if(s===1)return sc==='studio'?typeof MB!=='undefined'&&MB?LL('Valitse jokaiselle soittimelle <b>valmis kuvio</b> tai napauta omat nuotit. Kuuntele ja <b>julkaise</b>.','Pick a <b>ready pattern</b> for each instrument or tap your own notes. Listen and <b>release</b>.'):LL('<b>Studio.</b> Aloita valmispaketeista tai naputtele ruudukkoon: potku joka iskulle, basso väleihin, liidi päälle. Kuuntele, lue vinkit ja <b>julkaise</b>, kun kuulostaa sopivan vinksahtaneelta.','<b>The studio.</b> Start from the ready-made packs or tap the grid: kick on every beat, bass in the gaps, lead on top. Listen, read the tips and <b>release</b> it when it sounds pleasantly warped.'):LL('Biisi jäi kesken – palaa kotiin 🏠 ja viimeistele se studiossa.','Your track is unfinished – go home 🏠 and finish it in the studio.');
  if(s===2)return sc==='party'?LL('<b>Keikkailta!</b> Etsi muistitikku 💾 ja katsele rauhassa ympärillesi. DJ-koppiin 🎧 voi mennä, kun olet valmis. Mitä selvempänä, sen parempi setti.','<b>Gig night!</b> Find the USB stick 💾 and take your time to look around. Go to the DJ booth 🎧 when you are ready. The more sober you are, the better the set.'):
-  LL((meTutFail?'Se ei mennyt ihan putkeen. Ei hätää – ':'<b>Ensimmäinen biisi on ulkona!</b> ')+(S.energy<30?'Energia ei riitä keikkaan, joten käy ensin saunassa 🛖. Sitten Bileaukiolle 🎪.':'Kävele Bileaukiolle 🎪 ja '+meK('valitse','napauta vaihtoehtoa')+' <b>Keikalle</b>.'),
-   (meTutFail?'That did not go so smoothly. No worries – ':'<b>Your first track is out!</b> ')+(S.energy<30?'You do not have the energy for a gig, so visit the sauna 🛖 first. Then the Party Clearing 🎪.':'Walk to the Party Clearing 🎪 and '+meK('choose','tap')+' <b>To the gig</b>.'));
- return ''+LL('<b>Keikka takana!</b> Kiirettä ei ole: viikko vaihtuu vain, kun teet jotain isompaa. Sauna 🛖 palauttaa energiaa, metsäpolku 🍄 inspiraatiota ja varasto 🏭 rahaa. 🎯-rivi kertoo tavoitteen.','<b>First gig done!</b> No rush: a week only passes when you do something bigger. The sauna 🛖 gives energy, the forest path 🍄 inspiration, the warehouse 🏭 money. The 🎯 row shows your goal.')}
+  (meTutFail?LL('Se ei mennyt ihan putkeen. Ei hätää! ','That did not go so smoothly. No worries! '):LL('<b>Ensimmäinen biisi on ulkona!</b> ','<b>Your first track is out!</b> '))+(S.energy>=30?(nu?LL('Seuraa nuolta Bileaukiolle 🎪 ','Follow the arrow to the Party Clearing 🎪 '):LL('Kävele Bileaukiolle 🎪 ','Walk to the Party Clearing 🎪 '))+LL('ja valitse <b>Keikalle</b>.','and pick <b>To the gig</b>.'):
+   meGoalO().loc==='siwa'?LL('Keikka on tällä viikolla, mutta energia ei riitä. Syö ensin makkaraa Siwassa 🛒.','Your gig is this week, but you are low on energy. Eat sausages at Siwa 🛒 first.'):LL('Energia ei riitä keikkaan. Käy ensin saunassa 🛖 ja sitten Bileaukiolla 🎪.','You do not have the energy for a gig. Visit the sauna 🛖 first, then the Party Clearing 🎪.'));
+ return LL('<b>Keikka takana!</b> Kiirettä ei ole: viikko vaihtuu vain, kun teet jotain isompaa. ','<b>First gig done!</b> No rush: a week only passes when you do something bigger. ')+(meDom.goal&&opTarget()?meK(LL('Keltainen nappi ehdottaa aina seuraavaa paikkaa.','The yellow button always suggests where to go next.'),LL('Keltainen nappi ylhäällä ehdottaa aina seuraavaa paikkaa.','The yellow button at the top always suggests where to go next.')):'')}
 function meTutSync(){
  const m=S&&S.me;if(!m)return;
  if(m.tut>=0&&m.tut<2&&(S.tracks||[]).length)m.tut=2;
@@ -316,7 +329,7 @@ function meTutSync(){
  if(m.tut===2&&m.st.sets>0){m.tut=3;m.tutW=S.week}
  const h=meTutText();if(h===meTutHtml||!meDom.tut)return;meTutHtml=h;
  meDom.tut.style.display=h?'':'none';
- if(h)meDom.tut.innerHTML=pxEmo('<span class="me-tn">'+LL('Opastus ','Tutorial ')+(m.tut+1)+'/4'+(m.tut<3?LL(' · etenee pelaamalla',' · advances as you play'):'')+'</span><div><i class="me-tb" aria-hidden="true"><span>'+h+'</span></i><span class="me-tx">'+h+'</span></div><button data-a="'+(m.tut===3?'tutDone':'tutSkip')+'">'+(m.tut===3?LL('Selvä!','Got it!'):LL('Ohita opastus','Skip tutorial'))+'</button>')}
+ if(h)meDom.tut.innerHTML=pxEmo('<span class="me-tn">'+LL('Opastus ','Tutorial ')+(m.tut+1)+'/4</span><div><i class="me-tb" aria-hidden="true"><span>'+h+'</span></i><span class="me-tx">'+h+'</span></div><button data-a="'+(m.tut===3?'tutDone':'tutSkip')+'">'+(m.tut===3?LL('Selvä!','Got it!'):LL('Ohita opastus','Skip tutorial'))+'</button>')}
 
 // ---------- K16: ensikertojen vihjeet ----------
 // Kun pelaaja tulee näkymään ensimmäistä kertaa, ruudulle tulee lyhyt ohjauskortti. Puhelimella näkymien
@@ -404,7 +417,7 @@ function meDoNew(){
  if(meBusy())return false;meBackup();
  try{if(typeof stop==='function')stop()}catch(e){}
  newGame();try{if(typeof newStudio==='function')ST=newStudio()}catch(e){}
- try{if(typeof wp!=='undefined'&&wp){wp.x=450;wp.y=400;wp.tx=null;wp.auto=null;wp.path=null}}catch(e){}
+ meAlkuun();
  dlg=null;renderDlg();setScreen('world');return true}
 
 // ---------- DOM-apurit ja kerrokset ----------
@@ -419,17 +432,17 @@ function meToast(html,cls,opt){
  if(!meDom.toasts)return;
  const now=!!(opt&&opt.now);
  if(!now&&meMenuOpen()){meToastQ(html,cls);return}
- meToastShow(html,cls,now)}
+ meToastShow(html,cls,now,opt&&opt.ms)}
 function meToastQ(html,cls,t){
  cls=cls||'';for(let i=0;i<meTQ.length;i++)if(meTQ[i].h===html&&meTQ[i].c===cls)return;
  meTQ.push({h:html,c:cls,t:t||Date.now()});while(meTQ.length>4)meTQ.shift()}
-function meToastShow(html,cls,now){
+function meToastShow(html,cls,now,ms){ms=ms||4200; // ms: näkyvissä oloaika
  // Puhelimessa pino peittäisi kartan ja toimintapainikkeet.
  if(!now&&typeof MB!=='undefined'&&MB&&meDom.toasts.children?.length){meToastQ(html,cls);return}
  try{const ch=meDom.toasts.children;for(let i=0;i<8&&ch&&ch.length>=4&&ch[0]&&ch[0].remove;i++)ch[0].remove()}catch(x){} // enintään neljä toastia kerrallaan
- const e=meEl('div',null,'me-toast '+(cls||'')+(now?' me-now':''),meDom.toasts);e.innerHTML=pxEmo(html);e._h=html;e._c=cls||'';try{e.setAttribute('role','status')}catch(x){}
+ const e=meEl('div',null,'me-toast '+(cls||'')+(now?' me-now':''),meDom.toasts);e.innerHTML=pxEmo(html);e._h=html;e._c=cls||'';try{e.setAttribute('role','status');if(ms!==4200)e.style.setProperty('--tt',ms+'ms')}catch(x){}
  if(cls!=='ach')sfx('pop',.7);
- setTimeout(()=>{try{e.classList.add('me-out')}catch(x){}},4200);setTimeout(()=>{try{e.remove();if(meTQ.length&&!meMenuOpen()&&!meDom.toasts.children.length)meToastFlush()}catch(x){}},4800)}
+ setTimeout(()=>{try{e.classList.add('me-out')}catch(x){}},ms);setTimeout(()=>{try{e.remove();if(meTQ.length&&!meMenuOpen()&&!meDom.toasts.children.length)meToastFlush()}catch(x){}},ms+600)}
 function meToastHold(){ // valikko aukeaa: jo näkyvät pelitoastit takaisin jonoon (ei peitä valikkoa)
  try{if(!meDom.toasts)return;const ch=Array.prototype.slice.call(meDom.toasts.children);const keep=meTQ.splice(0);
   ch.forEach(e=>{if(e._h&&!e.classList.contains('me-now')&&!e.classList.contains('me-out'))meToastQ(e._h,e._c);e.remove()});
@@ -477,9 +490,9 @@ const meLangFirst=()=>{try{return localStorage.getItem('sm_lang')==null}catch(e)
 const meLangName=()=>LL('suomi','English');
 const meLangBtn=(first)=>first&&meLangFirst()?meBtn('lang','🌐 Language / Kieli',EN?'Switch to suomi':'Switch to English · Vaihda englanniksi',{cls:'main'}):meBtn('lang',LL('🌐 Kieli: suomi','🌐 Language: English'),LL('Switch to English · Vaihda englanniksi','Vaihda suomeksi · Switch to Finnish'));
 // Valikkonappien kuvakkeet (K11): vain päävalikon/taukovalikon toiminnoille
-const ME_ICO={palaute:'💬',devlog:'📰',journal:'📓',create:'🎨',continue:'▶',heti:'⚡',new:'🌱',saves:'📂',igLogin:'👤',igTili:'☁️',tulossa:'🎁',soitto:'🎵',settings:'⚙️',ach:'🏆',stats:'📊',diary:'📖',credits:'❓',authors:'✨',title:'🏠',save:'💾',full:'⛶'};
+const ME_ICO={palaute:'💬',tutPal:'🎓',devlog:'📰',journal:'📓',create:'🎨',continue:'▶',heti:'⚡',new:'🌱',saves:'📂',igLogin:'👤',igTili:'☁️',tulossa:'🎁',soitto:'🎵',settings:'⚙️',ach:'🏆',stats:'📊',diary:'📖',credits:'❓',authors:'✨',title:'🏠',save:'💾',full:'⛶'};
 // K14: game-icons-ikonit valikkoihin (asIcon, currentColor); ennen latausta / ilman ikonitiedostoa emoji-vara (ME_ICO). Näkymät piirretään uudelleen kun ikonit latautuvat (on('assets')).
-const ME_ICN={journal:'notebook',create:'microphone',continue:'campfire',new:'mushroom',heti:'lightning-helix',saves:'save',igLogin:'globe',igTili:'globe',tulossa:'treasure-map',soitto:'musical-notes',settings:'settings-knobs',ach:'trophy',stats:'sound-waves',diary:'open-book',credits:'compass',authors:'rune-stone',title:'house',save:'save',full:'expand'};
+const ME_ICN={journal:'notebook',tutPal:'backpack',create:'microphone',continue:'campfire',new:'mushroom',heti:'lightning-helix',saves:'save',igLogin:'globe',igTili:'globe',tulossa:'treasure-map',soitto:'musical-notes',settings:'settings-knobs',ach:'trophy',stats:'sound-waves',diary:'open-book',credits:'compass',authors:'rune-stone',title:'house',save:'save',full:'expand'};
 const meIco=a=>{let s='';try{s=ME_ICN[a]?asIcon(ME_ICN[a],22):''}catch(e){}return s||ME_ICO[a]||''};
 // K93: koko näyttö heti alkuvalikossa. Vain puhelimella ja selaimessa: kotinäytöltä avattu peli on jo koko näytössä (mbFull puuttuu, js/mobile.js).
 const meFull=()=>{const w=/** @type {any} */(window);return typeof MB!=='undefined'&&MB&&typeof w.mbFull==='function'?w:null};
@@ -493,28 +506,30 @@ const meBackBtn=()=>'<div class="me-foot">'+meBtn('back',LL('← Takaisin','← 
 const meDate=t=>{try{return new Date(t).toLocaleString(LL('fi','en-GB'),{day:'numeric',month:'numeric',hour:'2-digit',minute:'2-digit'})}catch(e){return''}};
 // K12: pelaajan nimi ja logo valikoissa (nimi aina esc():n läpi)
 const meWho=()=>{if(!pcHas())return'';const lg=pcLogoHTML(44),n=pcName();return'<div class="me-who">'+lg+'<div><b>'+esc(pcArtist())+'</b>'+(n?'<small>'+esc(n)+'</small>':'')+'</div></div>'};
-const meGate=()=>meMusGate&&typeof Audio!=='undefined'&&meN(SETTINGS.vol,1)>0; // alkuportti: päävalikko odottaa ensimmäistä napautusta
+const meMusOk=()=>SETTINGS.mus!==false&&meN(SETTINGS.vol,1)>0;
+const meGate=()=>meMusGate&&typeof Audio!=='undefined'&&meMusOk(); // alkuportti: päävalikko odottaa ensimmäistä napautusta
 const meStarted=()=>!!(S&&(S.week>1||(S.tracks||[]).length||S.fans>0));
 const ME_VIEWS={
  palaute(){return typeof pfView==='function'?pfView():''}, // K22: palaute.js
- title(){const sv=meHasSave(),started=sv||(S&&(S.week>1||(S.tracks||[]).length)),who=pcHas()?esc(pcArtist())+' · ':'',heti=!!S&&!pcHas()&&!meStarted()&&!meBusy(); // heti: hahmoa ei vielä ole (K120)
+ title(){const sv=meHasSave(),started=sv||(S&&(S.week>1||(S.tracks||[]).length)),who=pcHas()?esc(pcArtist())+' · ':'',uusi=alUusi()&&!meBusy(),heti=uusi&&!pcHas(); // heti: hahmoa ei vielä ole (K120) · uusi: ura on ihan alussa, joten valikossa on vain esittely ja kaksi nappia, loput Lisää-napin takana (K126)
   // Alkuportti: selain sallii musiikin vasta kosketuksen jälkeen, joten ensimmäinen napautus käynnistää biisin ja avaa vasta sitten valikon
   const gate=meGate();
   const logo=pxUrl(10).replace('.png','_alpha.png');
-  return '<div class="me-logo"><div class="me-title" role="heading" aria-level="1"><img src="'+logo+'" alt="Saundimetsä"></div><div class="me-sub">'/*nimi*/+LL('Suomisaundiartistin ura läppäristä päälavalle','A suomisaundi artist\'s career, from laptop to main stage')+'</div>'+(pcHas()?'<div class="me-pcl">'+pcLogoHTML(60)+'</div>':'')+'</div>'+
+  return '<div class="me-logo"><div class="me-title" role="heading" aria-level="1"><img src="'+logo+'" alt="Saundimetsä"></div>'/*nimi*/+(uusi?'<p class="me-idea">'+alTeksti()+'</p>':'<div class="me-sub">'+LL('Suomisaundiartistin ura läppäristä päälavalle','A suomisaundi artist\'s career, from laptop to main stage')+'</div>')+(pcHas()?'<div class="me-pcl">'+pcLogoHTML(60)+'</div>':'')+'</div>'+
    (gate?'<div class="me-menu px-start">'+meBtn('start',LL('▶ Paina aloittaaksesi','▶ Press to start'),LL('Musiikki päälle ja valikkoon','Music on and into the menu'),{cls:'main'})+'</div>':
-   '<div class="me-menu'+(meFull()?' me-pari':'')+'">'+meBtn('continue',started?LL('Jatka','Continue'):LL('Aloita ura','Start career'),started&&S?who+LL('Viikko '+S.week+' · '+meFi(S.fans)+' fania · '+(S.tracks||[]).length+' biisiä','Week '+S.week+' · '+meFi(S.fans)+' fans · '+(S.tracks||[]).length+' tracks'):LL('Luo hahmosi, sitten läppäri, kuulokkeet ja unelma','Create your character, then a laptop, headphones and a dream'),{cls:'main'})+(heti?meBtn('heti',LL('Pelaa heti','Play now'),LL('Valmis hahmo, suoraan kylään','A ready-made character, straight to the village')):'')+meFullBtn()+igBtn()+
-   (heti?'':meBtn('new',LL('Uusi peli','New game'),meBusy()?LL('Ei kesken bileiden','Not in the middle of a party'):started?LL('Nykyisestä otetaan varmuuskopio','Your current game is backed up first'):'',{dis:meBusy()||!started}))+
-   (pcHas()||meStarted()?meBtn('create',LL('Oma hahmo ja logo','My character and logo'),pcHas()?esc(pcArtist()):LL('Luo artistinimi, ulkonäkö ja logo','Create a stage name, look and logo')):'')+
-   meBtn('saves',LL('Tallennukset','Saves'),LL('Paikat, vienti ja tuonti','Slots, export and import'))+meBtn('settings',LL('Asetukset','Settings'))+meBtn('ach',LL('Saavutukset','Achievements'),meAchCount()+' / '+ME_ACH.length)+meBtn('stats',LL('Tilastot','Statistics'))+(started?meJBtn():'')+meBtn('diary',LL('Uramuistikirja','Career diary'),LL('Tärkeimmät hetket aikajanalla','Key moments on a timeline'))+meBtn('palaute',LL('Anna palautetta','Send feedback'),LL('Bugi, idea tai tarinahuomio','A bug, an idea or a story note'))+meBtn('tulossa',LL('Tulossa','Coming up'),LL('Uusia tarinoita ja paikkoja','New stories and places'))+meBtn('devlog',LL('Devlog','Devlog'),LL('Kehityspäiväkirja: mitä peliin on tulossa','Development diary: what is coming to the game'))+meBtn('credits',LL('Ohje','Help'),LL('Ohjaimet ja pelin perusteet','Controls and the basics'))+meBtn('authors',LL('Tekijät ja assetit','Credits and assets'),LL('Kiitokset, lisenssit ja musiikki','Thanks, licences and music'))+meLangBtn(true)+'</div>'+
+   (uusi?'<div class="me-menu me-uusi">'+(heti?meBtn('heti',LL('Pelaa','Play'),LL('Valmis hahmo, suoraan kylään','A ready-made character, straight to the village'),{cls:'main'})+meBtn('continue',LL('Luo oma hahmo','Create your own character'),LL('Nimi, ulkonäkö ja logo','Name, look and logo')):meBtn('continue',LL('Jatka','Continue'),esc(pcArtist()),{cls:'main'})+meBtn('create',LL('Oma hahmo ja logo','My character and logo')))+'<button class="me-ls" data-a="lisaa" aria-expanded="'+alLis+'" aria-controls="me-lisaa">'+LL('Lisää','More')+' <i aria-hidden="true">▾</i></button></div>':'')+
+   '<div class="me-menu'+(meFull()?' me-pari':'')+'"'+(uusi?' id="me-lisaa"'+(alLis?'':' hidden'):'')+'>'+(uusi?'':meBtn('continue',started?LL('Jatka','Continue'):LL('Aloita ura','Start career'),started&&S?who+LL('Viikko '+S.week+' · '+meFi(S.fans)+' fania · '+(S.tracks||[]).length+' biisiä','Week '+S.week+' · '+meFi(S.fans)+' fans · '+(S.tracks||[]).length+' tracks'):LL('Luo hahmosi, sitten läppäri, kuulokkeet ja unelma','Create your character, then a laptop, headphones and a dream'),{cls:'main'}))+meFullBtn()+igBtn()+
+   (uusi?'':meBtn('new',LL('Uusi peli','New game'),meBusy()?LL('Ei kesken bileiden','Not in the middle of a party'):started?LL('Nykyisestä otetaan varmuuskopio','Your current game is backed up first'):'',{dis:meBusy()||!started}))+
+   (!uusi&&(pcHas()||meStarted())?meBtn('create',LL('Oma hahmo ja logo','My character and logo'),pcHas()?esc(pcArtist()):LL('Luo artistinimi, ulkonäkö ja logo','Create a stage name, look and logo')):'')+
+   meBtn('saves',LL('Tallennukset','Saves'),LL('Paikat, vienti ja tuonti','Slots, export and import'))+meBtn('settings',LL('Asetukset','Settings'))+meBtn('ach',LL('Saavutukset','Achievements'),meAchCount()+' / '+ME_ACH.length)+meBtn('stats',LL('Tilastot','Statistics'))+(started?meJBtn():'')+meBtn('diary',LL('Uramuistikirja','Career diary'),LL('Tärkeimmät hetket aikajanalla','Key moments on a timeline'))+meBtn('palaute',LL('Anna palautetta','Send feedback'),LL('Bugi, idea tai tarinahuomio','A bug, an idea or a story note'))+meBtn('tulossa',LL('Tulossa','Coming up'),LL('Uusia tarinoita ja paikkoja','New stories and places'))+meBtn('devlog',LL('Devlog','Devlog'),LL('Kehityspäiväkirja: mitä peliin on tulossa','Development diary: what is coming to the game'))+meBtn('credits',LL('Ohje','Help'),LL('Näin peli toimii ja miten ohjaat','How the game works and how to control it'))+meBtn('authors',LL('Tekijät ja assetit','Credits and assets'),LL('Kiitokset, lisenssit ja musiikki','Thanks, licences and music'))+meLangBtn(true)+'</div>'+
    '<div class="me-vers">'+(started&&S?who+LL('Viikko '+S.week+' · '+meAchCount()+' / '+ME_ACH.length+' saavutusta','Week '+S.week+' · '+meAchCount()+' / '+ME_ACH.length+' achievements'):LL('Suomisaundia metsän syvyydestä','Finnish suomisaundi from deep in the forest'))+' · '+LL('versio ','version ')+PF_NIMI+'</div>')},
- pause(){return'<h2 class="me-h">'+(asIcon('pause-button',24)||'⏸')+' '+LL('Tauko','Paused')+'</h2><div class="me-menu">'+meBtn('continue',LL('Jatka peliä','Resume game'),meK('Esc',null),{cls:'main'})+meBtn('create',LL('Oma hahmo ja logo','My character and logo'),pcHas()?esc(pcArtist()):null)+meBtn('settings',LL('Asetukset','Settings'))+meBtn('ach',LL('Saavutukset','Achievements'),meAchCount()+' / '+ME_ACH.length)+
+ pause(){return'<h2 class="me-h">'+(asIcon('pause-button',24)||'⏸')+' '+LL('Tauko','Paused')+'</h2><div class="me-menu">'+meBtn('continue',LL('Jatka peliä','Resume game'),meK('Esc',null),{cls:'main'})+(meTutOhi()?meBtn('tutPal',LL('Näytä opastus','Show the tutorial'),LL('Jatkuu siitä, missä olet nyt','Continues from where you are now')):'')+meBtn('create',LL('Oma hahmo ja logo','My character and logo'),pcHas()?esc(pcArtist()):null)+meBtn('settings',LL('Asetukset','Settings'))+meBtn('ach',LL('Saavutukset','Achievements'),meAchCount()+' / '+ME_ACH.length)+
    meJBtn()+soBtn()+meBtn('stats',LL('Tilastot','Statistics'))+meBtn('save',LL('Tallenna nyt','Save now'),LL('Peli tallentuu myös itsestään joka viikko','The game also saves itself every week'))+meBtn('saves',LL('Tallennukset','Saves'),LL('Paikat, vienti ja tuonti','Slots, export and import'))+meBtn('palaute',LL('Anna palautetta','Send feedback'),LL('Bugi, idea tai tarinahuomio','A bug, an idea or a story note'))+meBtn('credits',LL('Ohje','Help'))+meBtn('authors',LL('Tekijät ja assetit','Credits and assets'))+meLangBtn(false)+meBtn('title',LL('Päävalikkoon','Main menu'))+'</div>'},
  confirmNew(){return'<h2>'+LL('Aloitetaanko alusta?','Start over?')+'</h2><p>'+LL('Nykyinen ura (viikko '+(S?S.week:1)+', '+meFi(S&&S.fans)+' fania) korvataan uudella. Siitä jää varmuuskopio, jonka voi palauttaa Tallennukset-sivulta. Saavutusten kunniagalleria säilyy.','Your current career (week '+(S?S.week:1)+', '+meFi(S&&S.fans)+' fans) will be replaced with a new one. A backup is kept and can be restored from the Saves page. The achievement hall of fame stays.')+(igPel?' '+igVihje():'')+'</p><div class="me-menu">'+
    meBtn('newYes',LL('Kyllä, uusi ura','Yes, new career'),null,{cls:'main'})+meBtn('back',LL('Ei sittenkään','Never mind'))+'</div>'},
  // Jokainen asetus on yksi iso nappi, joka vaihtaa arvoa kierrossa (numeronäppäimet 1–5 toimivat, ja nappi on ≥44 px)
  settings(){const s=SETTINGS,si=n=>{let i='';try{i=asIcon(n[0],20)}catch(e){}return'<span class="me-si" aria-hidden="true">'+(i||n[1])+'</span>'},
-   SI={vol:['sound-waves','🔊'],mute:['sound-on','🔈'],sfx:['speaker','🔔'],ambience:['pine-tree','🌲'],reduceFx:['echo-ripples','✨'],cvd:['eye-of-horus','👁'],fontSize:['open-book','🔠'],touch:['round-knob','👆'],hints:['light-bulb','💡'],kysy:['conversation','📮'],nuoli:['pin','➤'],biisit:['musical-notes','🎵']},
+   SI={vol:['sound-waves','🔊'],mute:['sound-on','🔈'],sfx:['speaker','🔔'],ambience:['pine-tree','🌲'],reduceFx:['echo-ripples','✨'],cvd:['eye-of-horus','👁'],fontSize:['open-book','🔠'],touch:['round-knob','👆'],hints:['light-bulb','💡'],kysy:['conversation','📮'],nuoli:['pin','➤'],biisit:['musical-notes','🎵'],mus:['musical-notes','🎵']},
    cyc=(l,sub,k,opts)=>{const i=Math.max(0,opts.findIndex(o=>String(o[0])===String(s[k]))),nx=opts[(i+1)%opts.length];
    return'<div class="me-sr">'+si(SI[k])+'<label>'+l+(sub?'<small>'+sub+'</small>':'')+'</label><button data-a="set" data-v="'+k+':'+nx[0]+'" aria-label="'+l+': '+opts[i][1]+'. '+LL('Vaihda','Change')+': '+nx[1]+'">'+opts[i][1]+'</button></div>'};
   return'<h2 class="me-h">'+(asIcon('settings-knobs',24)||'⚙️')+' '+LL('Asetukset','Settings')+'</h2><div class="me-menu" style="max-width:none;margin:0 0 10px">'+meBtn('create',LL('Oma hahmo ja logo','My character and logo'),pcHas()?esc(pcArtist()):LL('Luo artistinimi, ulkonäkö ja logo','Create a stage name, look and logo'))+'</div><div class="me-set">'+
@@ -522,6 +537,7 @@ const ME_VIEWS={
    cyc(LL('Äänet','Sound'),'','mute',[[false,LL('🔊 Päällä','🔊 On')],[true,LL('🔇 Mykistetty','🔇 Muted')]])+
    cyc(LL('Äänitehosteet','Sound effects'),LL('Napsahdukset, kolikot ja muut pienet äänet','Clicks, coins and other little sounds'),'sfx',[[true,LL('Päällä','On')],[false,LL('Pois','Off')]])+
    cyc(LL('Taustaäänet kartalla','Ambient sounds on the map'),LL('Tuuli, sade, linnut ja kaukainen jumputus','Wind, rain, birds and distant thumping'),'ambience',[[true,LL('Päällä','On')],[false,LL('Pois','Off')]])+
+   cyc(LL('Valikon musiikki','Menu music'),'','mus',[[true,LL('Päällä','On')],[false,LL('Pois','Off')]])+
    (soLista.length?cyc(LL('Artistien biisit','Tracks by artists'),LL('Soivat taustalla kylässä. Kuluttaa verkkoa.','Play in the background in the village. Uses data.'),'biisit',[[true,LL('Päällä','On')],[false,LL('Pois','Off')]]):'')+
    cyc(LL('Vähennä välkettä ja efektejä','Reduce flashing and effects'),LL('Rauhallisemmat animaatiot ja valot','Calmer animations and lights'),'reduceFx',[[false,LL('Täydet efektit','Full effects')],[true,LL('Vähennetty','Reduced')]])+
    cyc(LL('Värisokeustila','Colour-blind mode'),LL('Muodot ja merkit värien rinnalle, erottuvampi paletti','Shapes and marks alongside colours, a more distinct palette'),'cvd',[[false,LL('Pois','Off')],[true,LL('Päällä','On')]])+
@@ -579,13 +595,13 @@ const ME_VIEWS={
    igTied(busy)+'<h3>'+LL('Vienti ja tuonti tekstinä','Export and import as text')+'</h3><textarea id="me-io" rows="4" spellcheck="false" placeholder="'+LL('Paina Vie ja kopioi, niin tallennus ilmestyy tähän tekstinä – tai liitä aiemmin viety teksti ja paina Tuo tekstistä.','Press Export and copy and your save appears here as text – or paste previously exported text and press Import from text.')+'"></textarea>'+
    '<div class="me-row">'+meBtn('export',LL('Vie ja kopioi','Export and copy'))+meBtn('import',LL('Tuo tekstistä','Import from text'),null,{dis:busy})+meBtn('exportLink',LL('🔗 Kopioi linkkinä','🔗 Copy as a link'))+'</div>';
   return h+meBackBtn()},
- credits(){return'<h2 class="me-h">'+(asIcon('compass',24)||'❓')+' '+LL('Ohje','Help')+'</h2><div class="me-help"><p>'+LL('<b>Tavoite:</b> tee biisejä, kerää faneja ja keikkaile, kunnes seisot Suuren Metsäfestivaalin päälavalla.','<b>Goal:</b> make tracks, gather fans and play gigs until you stand on the main stage of the Great Forest Festival.')+'</p>'+
+ credits(){return'<h2 class="me-h">'+(asIcon('compass',24)||'❓')+' '+LL('Ohje','Help')+'</h2>'+alKuvat()+'<div class="me-help"><p>'+LL('<b>Tavoite:</b> tee biisejä, kerää faneja ja keikkaile, kunnes seisot Suuren Metsäfestivaalin päälavalla.','<b>Goal:</b> make tracks, gather fans and play gigs until you stand on the main stage of the Great Forest Festival.')+'</p>'+
    '<p>'+LL('<b>Liikkuminen:</b> '+meK('WASD tai nuolet, tai napauta karttaa','liiku ohjainsauvalla tai napauta karttaa')+'. <b>Toiminto:</b> '+meK('E tai välilyönti','paina E-nappia')+'. <b>Valikot:</b> '+meK('numeronäppäimet 1–9','napauta vaihtoehtoa')+'. <b>Tauko:</b> '+meK('Esc tai ⏸-nappi','⏸-nappi')+'.',
     '<b>Moving:</b> '+meK('WASD or arrows, or tap the map','move with the joystick or tap the map')+'. <b>Action:</b> '+meK('E or space','press the E button')+'. <b>Menus:</b> '+meK('number keys 1–9','tap an option')+'. <b>Pause:</b> '+meK('Esc or the ⏸ button','the ⏸ button')+'.')+'</p>'+
    '<p>'+LL('<b>Viikko kuluu</b>, kun julkaiset biisin, käyt töissä, saunot, retkeilet tai bilettät. Kiirettä ei ole, sillä peli ei lopu mihinkään tiettyyn viikkoon. Energia kuluu tekemiseen, inspiraatio parantaa biisejä.','<b>A week passes</b> when you release a track, work, sauna, go hiking or party. There is no rush, as the game does not end in any particular week. Energy is spent on doing things, inspiration makes your tracks better.')+'</p>'+
    '<p>'+LL('<b>Keikalla</b> etsitään muistitikku ja mennään koppiin, kun olet valmis. Ensimmäisillä keikoilla aikaa on reilusti, myöhemmin vähemmän. DJ-setissä '+meK('painetaan D F J K (tai napautetaan kaistaa)','napautetaan kaistoja')+', kun nuotti osuu kehykseen.','<b>At a gig</b> you find the USB stick and go to the booth when you are ready. There is plenty of time at your first gigs, less later on. In the DJ set you '+meK('press D F J K (or tap the lane)','tap the lanes')+' when a note hits the frame.')+'</p>'+
    '<p>'+LL('<b>Kosketusnäytöllä</b> pelialueen vasemmassa alakulmassa on ohjainsauva ja oikeassa toimintonappi.','<b>On a touch screen</b> there is a joystick in the bottom left of the play area and an action button in the bottom right.')+'</p>'+
-   '<h3>'+LL('Puhelimella','On a phone')+'</h3><p>'+LL('Peli toimii pystyssä ja vaakana. Vaakana näet enemmän, ja biisin tekeminen on helpompaa. Zoomaa karttaa nipistämällä tai napeilla <b>−</b> ja <b>+</b>. Koko näytön saat alkuvalikosta tai ☰-valikon napista <b>⛶</b>, ja <b>📜</b> avaa lokin. Tallennus säilyy vain tässä selaimessa – siirrä peli toiseen laitteeseen Tallennukset-valikon vienti- ja tuontitoiminnolla.','The game works in portrait and landscape. In landscape you see more, and making tracks is easier. Pinch the map or use <b>−</b> and <b>+</b> to zoom. Go fullscreen from the main menu or with <b>⛶</b> in the ☰ menu, and <b>📜</b> opens the log. Your save only lives in this browser – move the game to another device with the export and import in the Saves menu.')+'</p></div>'+
+   '<h3>'+LL('Mihin mikäkin vaikuttaa','What each meter does')+'</h3>'+alMittarit()+'<h3>'+LL('Puhelimella','On a phone')+'</h3><p>'+LL('Peli toimii pystyssä ja vaakana. Vaakana näet enemmän, ja biisin tekeminen on helpompaa. Zoomaa karttaa nipistämällä tai napeilla <b>−</b> ja <b>+</b>. Koko näytön saat alkuvalikosta tai ☰-valikon napista <b>⛶</b>, ja <b>📜</b> avaa lokin. Tallennus säilyy vain tässä selaimessa – siirrä peli toiseen laitteeseen Tallennukset-valikon vienti- ja tuontitoiminnolla.','The game works in portrait and landscape. In landscape you see more, and making tracks is easier. Pinch the map or use <b>−</b> and <b>+</b> to zoom. Go fullscreen from the main menu or with <b>⛶</b> in the ☰ menu, and <b>📜</b> opens the log. Your save only lives in this browser – move the game to another device with the export and import in the Saves menu.')+'</p></div>'+
    '<h3>'+LL('Tekijät','Credits')+'</h3>'+ME_CR_PELI.map(t=>'<p class="me-dim">'+t+'</p>').join('')+'<div class="me-foot me-row">'+meBtn('authors',LL('Tekijät ja assetit','Credits and assets'))+meBtn('back',LL('← Takaisin','← Back'))+'</div>'}};
 // ---------- Tekijät ja assetit (K14): assets/CREDITS.md pelissä – CC-BY-ikonien maininta on lisenssivelvoite ----------
 // ME_CR_PELI: pelin ja valikkomusiikin tekijät, sama teksti Ohjeessa ja tällä sivulla.
@@ -652,7 +668,7 @@ function meJList(force){
  if(!force&&meJC&&meJC.s===S&&meJC.w===S.week&&now<meJC.u)return meJC.l;
  let l=[];try{l=typeof jAll==='function'?jAll():[]}catch(e){l=[]}
  meJC={s:S,w:S.week,u:now+3500,l};
- if(!S.me.jinit){S.me.jinit=1;if(meN(S.week)>1||(S.tracks||[]).length||meN(S.fans)>0)l.forEach(x=>{S.me.jseen[x.id]=1})}
+ if(!S.me.jinit){S.me.jinit=1;l.forEach(x=>{S.me.jseen[x.id]=1})} // myös uuden uran ensimmäiset merkinnät: merkki tulee vasta oikeasti uudesta (K126)
  return l}
 function meJNewCount(){try{if(!S||!S.me||!S.me.jseen)return 0;return meJList().filter(x=>x.s!=='done'&&(x.s!=='cal'||meJCalOk(x))&&!S.me.jseen[x.id]).length}catch(e){return 0}}
 // Tavoiterivi: kiinnitetty (📌) tai tärkein avoin (p≥4) merkintä; tyhjä = ei ohiteta perustavoitetta
@@ -844,10 +860,11 @@ function crAfterShow(){crSync();if(window.CR_3D){window.CR_3D.sync=crSync;window
 function crDone(){const d=meCr;if(!d)return;const a=pcClean(d.artist,PC_ARTMAX);
  if(Array.from(a).length<PC_ARTMIN){d.touched=1;crSync();try{$('cr-artist').focus()}catch(e){}return}
  if(d.mode==='edit'&&d.orig&&a!==d.orig&&!d.conf){d.conf=true;crSync();try{$('cr-conf').scrollIntoView({block:'nearest'})}catch(e){}return}
- if(!pcSet({artist:a,name:d.name,look:d.look,logo:d.logo,sea:d.sea})){d.touched=1;crSync();return}
+ meHilj=d.mode==='new';try{if(!pcSet({artist:a,name:d.name,look:d.look,logo:d.logo,sea:d.sea})){d.touched=1;crSync();return}}finally{meHilj=false}
+ if(d.mode==='new'&&S.me){S.me.jinit=0;meJC=null;meAlkuun()} // vihko alkaa puhtaana
  meLS.set(KEY+'_pc',JSON.stringify(S.pc));meCr=null;
  if(d.mode==='edit'){meMsg=LL('Hahmo tallennettu.','Character saved.');meShow(d.ret&&ME_VIEWS[d.ret]&&d.ret!=='create'?d.ret:meRoot)}
- else{meClose();const t=()=>meToast('<span class="me-te">🎤</span><div><b>'+esc(a)+'</b><i>'+(d.heti?LL('Tämä on sinun hahmosi. Ulkonäön ja nimen voi vaihtaa valikosta.','This is your character. You can change the look and name in the menu.'):d.mode==='new'?LL('Uusi ura alkaa. Läppäri, kuulokkeet ja unelma.','A new career begins. A laptop, headphones and a dream.'):LL('Hahmo luotu.','Character created.'))+'</i></div>');
+ else if(d.mode!=='new'||!alKortti(d.heti)){meClose();const t=()=>meToast('<span class="me-te">🎤</span><div><b>'+esc(a)+'</b><i>'+(d.heti?LL('Tämä on sinun hahmosi. Ulkonäön ja nimen voi vaihtaa valikosta.','This is your character. You can change the look and name in the menu.'):d.mode==='new'?LL('Uusi ura alkaa. Läppäri, kuulokkeet ja unelma.','A new career begins. A laptop, headphones and a dream.'):LL('Hahmo luotu.','Character created.'))+'</i></div>');
   if(d.mode!=='new'||!mbEhdota('kyla',a,t))t()}}
 function crLeave(skip){const d=meCr;meCr=null;if(skip&&S&&S.pc){S.pc.skip=1;try{save()}catch(e){}meClose();return}
  meShow(d&&d.ret&&ME_VIEWS[d.ret]&&d.ret!=='create'?d.ret:meRoot)}
@@ -868,9 +885,9 @@ function meShow(v){
  let h='';try{h=ME_VIEWS[v]()}catch(e){console.error('meta-näkymä '+v,e);h='<p>'+LL('Jokin meni vinoon.','Something went wonky.')+'</p>'+meBackBtn()}
  // K108: takaisin myös näkymän yläpäässä; nappi pysyy näkyvissä, kun näkymää rullataan
  const yl=h.includes('data-a="back"')&&v!=='confirmNew'?'back':''; // hahmonluonnissa Takaisin on aina näkyvissä alareunassa
- meDom.ov.innerHTML=pxEmo('<div class="me-box me-v-'+v+'">'+(yl?'<button class="me-yl" data-a="'+yl+'" title="'+LL('Takaisin','Back')+'" aria-label="'+LL('Takaisin','Back')+'">←</button>':'')+h+(meMsg?'<div class="me-msg">'+esc(meMsg)+'</div>':'')+'</div>');meMsg='';
+ meDom.ov.innerHTML=pxEmo('<div class="me-box me-v-'+v+'">'+(yl?'<button class="me-yl" data-a="'+yl+'" title="'+LL('Takaisin','Back')+'" aria-label="'+LL('Takaisin','Back')+'">←</button>':'')+h+(meMsg?'<div class="me-msg">'+esc(meMsg)+'</div>':'')+'</div>'+alMus());meMsg='';
  meDom.ov.style.display='block';
- try{if(v!=='create'&&v!=='saves'&&!(typeof MB!=='undefined'&&MB))meDom.ov.querySelectorAll('.me-box button:not(.me-yl)').forEach((b,i)=>{if(i<(v==='journal'?4:v==='soitto'?2:9))b.setAttribute('data-n',i+1)})}catch(e){} // numeronäppäinvihjeet (pöytä)
+ try{if(v!=='create'&&v!=='saves'&&!(typeof MB!=='undefined'&&MB))meDom.ov.querySelectorAll('.me-box button:not(.me-yl):not([hidden] *)').forEach((b,i)=>{if(i<(v==='journal'?4:v==='soitto'?2:9))b.setAttribute('data-n',i+1)})}catch(e){} // numeronäppäinvihjeet (pöytä)
  try{const wasOpen=document.body.classList.contains('me-open');document.body.classList.add('me-open');if(!wasOpen)meToastHold();if(was!==v){meDom.ov.scrollTop=restore&&meScr[v]?meScr[v]:0;
    const last=restore&&meLastAction.get(v);
    const target=last&&Array.from(meDom.ov.querySelectorAll('button[data-a]:enabled')).find(b=>b.getAttribute('data-a')===last[0]&&b.getAttribute('data-v')===last[1]&&b.getClientRects().length);
@@ -957,13 +974,14 @@ function meAct(a,v){
    else{meMsg=LL('Lataus ei onnistunut. Mitään ei muutettu.','Loading failed. Nothing was changed.');meShow(meRoot)}break}
   case'linkNo':meLink=null;meShow(meRoot);break;
   case'tutSkip':meTutSkip();break;
+  case'tutPal':meTutPal();break;
   case'hintOk':meHint=null;meHintSync();break;
   case'hintReset':if(S&&S.me){S.me.hs={};meHint=null;try{save()}catch(e){}}meMsg=LL('Vihjeet näytetään taas, kun tulet näkymiin.','Tips will show again when you enter each view.');meShow('settings');break;
   case'tutDone':meTutDone();try{save()}catch(e){}break;
   case'pauseBtn':meWake();mePause();break;
   case'palaute':meWake();meShow('palaute');break;
   case'devlog':meDevlog();break;
-  default:if(igAct(a)||soAct(a,v)||uuAct(a))break;try{if(typeof pfAct==='function')pfAct(a,v)}catch(e){console.error('pfAct',e)}}}
+  default:if(igAct(a)||soAct(a,v)||uuAct(a)||alAct(a))break;try{if(typeof pfAct==='function')pfAct(a,v)}catch(e){console.error('pfAct',e)}}}
 function meDrawGraph(){try{
  const c=$('me-graph'),g=c&&c.getContext&&c.getContext('2d');if(!g||!S||!S.me)return;
  const h=S.me.hist,w=560,hh=150,L=44,B=20,T=10,max=Math.max(10,...h),n=h.length,cs=getComputedStyle(document.body),
@@ -1041,7 +1059,7 @@ function meMusSync(fromGesture){try{
  if(typeof Audio==='undefined')return;
  let hid=false;try{hid=document.hidden===true}catch(e){}
  // soi myös hahmonluonnin ajan, kun se on avattu päävalikosta (ei kesken pelin tehdyssä muokkauksessa)
- const want=(meView==='title'||(['create','uutta','versio'].includes(String(meView))&&meRoot==='title'))&&!hid&&meN(SETTINGS.vol,1)>0;
+ const want=(meView==='title'||(['create','uutta','versio'].includes(String(meView))&&meRoot==='title'))&&!hid&&meMusOk();
  if(want&&!meMus){meMus=new Audio(ME_MUS_SRC);meMus.loop=true;meMus.preload='auto';meMus.volume=0}
  if(!meMus)return;
  if(hid){if(!meMus.paused)meMus.pause();return}
@@ -1075,16 +1093,17 @@ function meBgSync(){try{
  if(!on&&meBg.raf){try{cancelAnimationFrame(meBg.raf)}catch(e){}meBg.raf=0}}catch(e){}}
 
 // ---------- Synkronointi: nappien, ohjaimen, tavoiterivin ja äänimaiseman tila ----------
-let meGoalTxt=null,meTick=0,meJNc=-1;
+let meGoL='',meGoalTxt=null,meTick=0,meJNc=-1;
 function meSync(){
  try{
   const canvas=!PANELS[screen],pad=mePadOn()&&canvas&&!dlg&&!meView&&mePauseOk();
   if(meDom.pad){const d=pad?'block':'none';if(meDom.pad.style.display!==d){meDom.pad.style.display=d;if(!pad&&mePad.id!=null)mePadEnd()}}
   if(meDom.pbtn){const d=mePauseOk()?'':'none';if(meDom.pbtn.style.display!==d)meDom.pbtn.style.display=d}
-  if(meDom.goal){const t=meGoal();if(t!==meGoalTxt){meGoalTxt=t;meDom.goalT.textContent=t;meDom.goal.style.display=t?'flex':'none'}}
-  if(meDom.go){let pl=null;try{pl=String(screen)==='world'&&!dlg?opTarget():null}catch(e){}const d=pl?'':'none',o=String(screen)==='world'&&!dlg?'':'none';
-   if(meDom.op.style.display!==o)meDom.op.style.display=o;const ot=pl?'▾':LL('Nuoli ▾','Arrow ▾');if(meDom.op.textContent!==ot)meDom.op.textContent=ot;if(meDom.go.style.display!==d)meDom.go.style.display=d;
-   const l=pl?LL('➜ Kävele: ','➜ Walk: ')+pl.s:'';if(pl&&meDom.go.textContent!==l)meDom.go.textContent=l}
+  if(meDom.goal){const t=meTutNyt()?'':meGoal();if(t!==meGoalTxt){if(meGoalTxt===''&&t)meDom.goal.classList?.add('esiin');meGoalTxt=t;meDom.goalT.textContent=t;meDom.goal.style.display=t?'flex':'none'}}
+  // paikkaan vievä tavoite on yksi nappi (K126): paikka ja lyhyt syy. Koko teksti on opasnuolen listassa (▾ tai puhelimen nuolinappi)
+  if(meDom.go){const kyla=String(screen)==='world'&&!dlg;let pl=null,y='';try{pl=kyla&&!meTutNyt()?opTarget():null;if(pl)y=opSel()?LL('Oma valintasi','Your own pick'):opGoal()?.why||''}catch(e){}const d=pl?'':'none',o=kyla?'':'none';
+   if(meDom.op.style.display!==o)meDom.op.style.display=o;const ot=pl?'▾':LL('Nuoli ▾','Arrow ▾');if(meDom.op.textContent!==ot)meDom.op.textContent=ot;if(meDom.go.style.display!==d)meDom.go.style.display=d;meDom.goal.classList?.toggle('pieni',!!(pl&&y));
+   const l=pl?pl.s+'|'+y:'';if(pl&&meGoL!==l){meGoL=l;meDom.go.innerHTML='<b>➜ '+esc(pl.s)+'</b>'+(y?'<small>'+esc(y)+'</small>':'');meDom.go.setAttribute('aria-label',LL('Kävele: ','Walk: ')+pl.s+(y?'. '+y:''))}}
   if(!meView&&dlg===ME_HOLD){dlg=null;renderDlg()}
   const nc=meView==='journal'?0:meJNewCount();
   if(nc!==meJNc){meJNc=nc;
@@ -1167,9 +1186,9 @@ on('hud',()=>{
     else if(k==='Enter'&&inp&&tg==='INPUT'){e.preventDefault();crDone()}
     else if((k==='ArrowLeft'||k==='ArrowRight')&&!inp){const a=document.activeElement;if(a&&a.classList&&(a.classList.contains('cr-c')||a.classList.contains('cr-sw'))){const n=k==='ArrowLeft'?a.previousElementSibling:a.nextElementSibling;if(n&&n.focus){e.preventDefault();n.focus()}}}
     return}
-   if(k==='Escape'){e.preventDefault();if(meView===meRoot){if(meRoot==='pause')meAct('continue')}else meAct('back')}
+   if(k==='Escape'){e.preventDefault();if(meView==='nain')meAct('nainOk');else if(meView===meRoot){if(meRoot==='pause')meAct('continue')}else meAct('back')}
    else if(!inp&&(k==='j'||k==='J')&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&(meView==='journal'||meView==='wrapped')){e.preventDefault();if(meView==='journal'&&meBack!=='close')meAct('back');else{meBack=null;meClose()}}
-   else if(!inp&&k&&k.length===1&&k>='1'&&k<='9'){try{if(meView==='saves'||(meView==='journal'&&+k>4))return;const b=meDom.ov.querySelectorAll('.me-box button:not(.me-yl)')[+k-1];if(b&&!b.disabled){e.preventDefault();b.click()}else if(b){uiSnd('error',.5)}}catch(x){}}
+   else if(!inp&&k&&k.length===1&&k>='1'&&k<='9'){try{if(meView==='saves'||(meView==='journal'&&+k>4))return;const b=meDom.ov.querySelectorAll('.me-box button:not(.me-yl):not([hidden] *)')[+k-1];if(b&&!b.disabled){e.preventDefault();b.click()}else if(b){uiSnd('error',.5)}}catch(x){}}
    else if(!inp&&k==='0'&&meView!==meRoot){e.preventDefault();meBack=null;meShow(meRoot)}
    return}
   if((k==='j'||k==='J')&&!inp&&!dlg&&!e.repeat&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&S&&!PANELS[screen]&&mePauseOk()){if(meJournalOpen()){e.stopPropagation();e.preventDefault()}return}
@@ -1233,6 +1252,8 @@ button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-vis
 #me-goal b{font-weight:500;color:var(--txt)}
 #me-goal .me-go{flex:none;font:600 12px system-ui,sans-serif;color:#15101f;background:#ffd84a;border:0;border-radius:6px;padding:2px 8px;cursor:pointer;align-self:center}#me-goal .me-go:hover,#me-goal .me-op:hover{filter:brightness(1.1)}
 #me-goal .me-op{flex:none;font:700 14px system-ui,sans-serif;color:#15101f;background:#ffd84a;border:0;border-radius:6px;padding:2px 9px;cursor:pointer;align-self:center}body.mob #me-goal .me-op{display:none!important}
+#me-goal .me-go b{display:block;font:700 13.5px/1.2 system-ui,sans-serif;color:inherit}#me-goal .me-go small{display:block;margin-top:1px;font:500 12px/1.2 system-ui,sans-serif;color:#4a3608}#me-goal .me-go{text-align:left}
+#me-goal.pieni>span,#me-goal.pieni>b{display:none}@keyframes me-esiin{50%{box-shadow:0 0 0 5px #ffe27a66}}#me-goal.esiin .me-go{animation:me-esiin 1.1s ease-in-out 4}
 #me-tut{display:flex;gap:10px;align-items:center;background:linear-gradient(90deg,rgba(61,122,47,.35),rgba(106,47,154,.35));border:1px solid var(--g);border-radius:10px;padding:8px 10px;margin:0 0 8px;font-size:14px;animation:me-fade .3s ease-out}
 #me-tut>div{flex:1;min-width:0}.me-tb{display:none}#me-tut button{flex:none;font-size:13px;padding:6px 12px;min-height:44px}
 .me-tn{flex:none;font-size:11px;font-weight:700;color:var(--g);border:1px solid var(--g);border-radius:20px;padding:1px 7px}
@@ -1321,7 +1342,7 @@ body.me-open{overflow:hidden}
 .stat.me-up b,.stat.me-dn b{display:inline-block;animation:me-bump .45s ease-out}
 @keyframes me-bump{0%{transform:scale(1)}35%{transform:scale(1.22)}100%{transform:scale(1)}}
 .me-toast{position:relative;overflow:hidden}
-.me-toast::after{content:"";position:absolute;left:0;bottom:0;height:2px;width:100%;background:var(--o);transform-origin:left;animation:me-tbar 4.2s linear forwards}
+.me-toast::after{content:"";position:absolute;left:0;bottom:0;height:2px;width:100%;background:var(--o);transform-origin:left;animation:me-tbar var(--tt,4.2s) linear forwards}
 @keyframes me-tbar{to{transform:scaleX(0)}}
 /* K20: tekstikoko = --fk-kerroin; core.js addCss kertoo kaikki CSS:n font-size:Npx-arvot sillä (calc(Npx*var(--fk,1))) */
 body{font-size:calc(15px*var(--fk,1))}body.me-f1{--fk:1.15}body.me-f2{--fk:1.3}

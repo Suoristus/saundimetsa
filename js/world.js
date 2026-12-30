@@ -77,7 +77,9 @@ function woDens(x,y){return x<50||y<50||x>WO_OW-50||y>WO_OH-50?.62:y<170?.3:x>14
 
 // ---------- Vuodenaika, vuorokausi, sää ----------
 const WO_SEAS=[LL('Kevät','Spring'),LL('Kesä','Summer'),LL('Syksy','Autumn'),LL('Talvi','Winter')],WO_WXN={clear:LL('pouta','clear'),rain:LL('sadetta','rain'),fog:LL('sumua','fog'),snow:LL('lumisadetta','snowfall')};
-let woDay=.34,woToastT=0,woToastS='',woTrip=0,woNearC=null,woPkC=null,woBite=0,woBiteW=-1;
+// Viikko alkaa kylässä aamusta, mutta oikean vuodenvaihteen aikaan iltapäivästä, jotta raketit ehtii nähdä (K127)
+const woAamu=()=>uvAika()?.58:.34;
+let woDay=woAamu(),woToastT=0,woToastS='',woTrip=0,woNearC=null,woPkC=null,woBite=0,woBiteW=-1;
 // kosketus: woAuto = napautettu kohde ({n:hahmo}|{q:poi}), johon kävellään ja jonka kanssa toimitaan perillä; woVisC = viikon vieraiden välimuisti
 // näkymän koko maailmayksiköissä (VW×VH) ja piirtoskaala (VZ = canvas-pikseliä / yksikkö). Työpöydällä aina W×H ja 1; mobile.js asettaa mobiilissa näytön kuvasuhteen mukaan. woTopL/woTopR: HUD-peitto (yksikköjä) vasemmassa/oikeassa yläkulmassa.
 let VW=W,VH=H,VZ=1,woTopL=0,woTopR=0,woBottom=0;
@@ -141,7 +143,7 @@ const WO_TINA=[LL('Tina jähmettyi kaiuttimen muotoiseksi. Selvä enne: tänä v
  LL('Tinasta tuli hirvi. Reiskan mielestä se on vene. Kumpikin tietää matkaa.','The tin became a moose. Reiska says it is a boat. Either one means a journey.'),
  LL('Tinassa on kolme pientä kuulaa ja yksi iso. Tuija tulkitsee: ”Kolme pikku keikkaa ja yksi, jota et unohda.”','There are three small beads in the tin and one big one. Tuija reads it: “Three small gigs and one you will never forget.”'),
  LL('Tina näyttää aivan tinalta. Sirkka sanoo, että se on harvinaisin enne: kaikki on vielä auki.','The tin looks exactly like tin. Sirkka says that is the rarest omen: everything is still open.')];
-const woKuusi=()=>{const p=wkPos();return p===WK_JOULU?{ti:LL('🎁 Paketti kuusen alla','🎁 A Present Under the Tree'),tx:LL('Kuusen alla on ruskea paketti, ja kortissa lukee: <i>”Naapurille. Kuulemme sinut joka tapauksessa, joten soita hyvin. Hyvää joulua! – Kylä”</i>','Under the tree is a brown parcel with a card: <i>“To the one next door. We hear you anyway, so play well. Merry Christmas! – The village”</i>'),
+const woKuusi=()=>{const p=wkPos();return p===WK_JOULU?{ti:LL('🎁 Paketti kuusen alla','🎁 A Present Under the Tree'),tx:LL('Kuusen alla on ruskea paketti, ja kortissa lukee: <i>”Naapurille. Kuulemme sinut joka tapauksessa, joten soita hyvin. '+(uvAika()?'Hyvää uutta vuotta!':'Hyvää joulua!')+' – Kylä”</i>','Under the tree is a brown parcel with a card: <i>“To the one next door. We hear you anyway, so play well. '+(uvAika()?'Happy New Year!':'Merry Christmas!')+' – The village”</i>'),
   bt:LL('Avaa paketti','Open the present'),sub:LL('Se on pehmeä ja vähän kiliseekin','It is soft, and it jingles a little'),fn:()=>{S.money+=40;S.energy=cl(S.energy+5);S.insp=cl(S.insp+5);log('good',LL('🎁 Paketissa oli villasukat, pussillinen torttuja ja kolehdilla kerätyt 40 €. +5 energiaa, +5 inspiraatiota.','🎁 The parcel held woollen socks, a bag of Christmas pastries and 40 € from a whip-round. +5 energy, +5 inspiration.'))},
   tx2:LL('Paketti on avattu ja sukat jalassa. Kuusen valot vilkkuvat 7/8-tahdissa.','The present is open and the socks are on. The tree lights blink in 7/8 time.')}
  :p===WK_UUSI?{ti:LL('✨ Uudenvuoden tinat','✨ New Year\'s Tin'),tx:LL('Kylän väki on kerääntynyt kuuselle kattilan ja vesisaavin ympärille. Jokainen valaa oman tinansa ja lukee siitä tulevan vuoden.','The villagers have gathered by the tree around a pot and a tub of water. Everyone casts a piece of tin and reads the coming year from it.'),
@@ -891,7 +893,36 @@ function woThunder(near){try{
  g.gain.exponentialRampToValueAtTime(.0001,t+Math.max(len,a+.5));s.connect(f);f.connect(g);g.connect(out);s.start(t,R(0,.4));s.stop(t+Math.max(len,a+.5)+.05);
  if(q>.6){const k=c.createBufferSource(),h=c.createBiquadFilter(),e=c.createGain();k.buffer=woUk.b;h.type='highpass';h.frequency.value=900;e.gain.setValueAtTime(.0001,t);e.gain.exponentialRampToValueAtTime(3.2*(q-.4),t+.012);e.gain.exponentialRampToValueAtTime(.05,t+.16);e.gain.exponentialRampToValueAtTime(.5*(q-.4),t+.2);e.gain.exponentialRampToValueAtTime(.0001,t+.55);k.connect(h);h.connect(e);e.connect(out);k.start(t,1);k.stop(t+.6)}
  return true}catch(e){return false}}
-on('frame',()=>{if(SCREENS[screen]===SCREENS.world)woLtnUpd()});
+on('frame',dt=>{if(SCREENS[screen]===SCREENS.world){woLtnUpd();woRkUpd(dt)}});
+
+// ---------- K127: uudenvuoden raketit ----------
+// Yöllä uudenvuoden viikolla (WK_UUSI) ja oikean vuodenvaihteen aikaan joka viikko (uvAika). Peli ampuu ja soittaa äänet, 3D piirtää (proto3d/ilotulitus.js).
+// woRk: ilmassa olevat {id, x, y (px), h (m), t0, kind, hue}. Lähtöpaikka arvotaan pelaajan lähelle niin, että räjähdys osuu kuvaan.
+const WO_RK_T=4.6,WO_RK_K=['pallo','pallo','rengas','paju','pallo','rengas','paju','hymy'];
+let woRk=[],woRkT=1.5,woRkN=0,woRkTer=false,woRkB=null;
+const woRkOn=()=>!!S&&(uvAika()||wkPos()===WK_UUSI)&&woNight()>.45&&woWeather()!=='rain'&&woWeather()!=='fog';
+function woRkUpd(dt){woRk=woRk.filter(r=>time-r.t0<WO_RK_T&&time>=r.t0);if(!woRkOn())return;woRkT-=dt;if(woRkT>0||woRk.length>4)return;
+ const yo=woDay>.97||woDay<.03;woRkT=!woFx()?R(4,7):yo?R(.5,1.1):Math.random()<.22?.4:R(1.4,3.6);woRkAmmu()}
+// Montako metriä kuvaa on pelaajan yläpuolella (yla) ja sivulla (sivu). Sama lasku kuin proto3d/iso.js:n resize.
+function woRkKuva(){const w=window.innerWidth||800,h=window.innerHeight||520,m=document.body.classList.contains('mob'),sc=m?(w>=h?h/416:w/500):w>=1000?1.1:Math.min(w/800,h/520),H=h/(28.28*sc*((SETTINGS&&SETTINGS.zoom)||1));
+ return{yla:Math.max(6,Math.min(18,.54*H)),sivu:Math.max(3,Math.min(16,H*w/h/2-3.5))}}
+function woRkAmmu(){const {yla,sivu}=woRkKuva(),h=Math.max(5,Math.min(9.5,yla*.65))+R(-.7,.9);
+ for(let i=0;i<8;i++){const o=R(-sivu,sivu),u=R(yla*.12,Math.max(yla*.3,yla-4.8)),y=(u-.866*h)*2,x0=wp.x+(o-y)*14.14,y0=wp.y+(-o-y)*14.14;if(!woFree(x0,y0,8))continue; // o oikealle, y ylös kuvassa (m)
+  const r={id:'r'+(++woRkN),x:x0,y:y0,h,t0:time,kind:WO_RK_K[Math.random()*WO_RK_K.length|0],hue:Math.random()*6|0};if(woRkN===3)r.kind='hymy';woRk.push(r);woRkAani(r);
+  if(!woRkTer){woRkTer=true;setTimeout(()=>{if(String(screen)==='world'&&!dlg)woToast(LL('🎆 Hyvää uutta vuotta!','🎆 Happy New Year!'))},1200)}return r}
+ return null}
+const woRkNyt=()=>woRk.map(r=>({id:r.id,x:b3N(r.x),y:b3N(r.y),h:Math.round(r.h*100)/100,q:Math.round((time-r.t0)*1e3)/1e3,kind:r.kind,hue:r.hue}));
+// Suhahdus, pehmeä pamaus ja lopuksi ritinä. Kaukana hiljempaa. Palauttaa true, jos ääni lähti.
+function woRkAani(r){try{
+ if(!SFX_OK||!SETTINGS||SETTINGS.sfx===false||SETTINGS.mute||!(SETTINGS.vol>0))return false;const c=sfxCtx();if(!c||c.state==='suspended')return false;
+ if(!woRkB||woRkB.c!==c){const n=c.sampleRate|0,b=c.createBuffer(1,n,c.sampleRate),d=b.getChannelData(0);for(let i=0;i<n;i++)d[i]=Math.random()*2-1;woRkB={c,b}}
+ const t=c.currentTime+.02,p=t+1.05,near=1/(1+Math.hypot(r.x-wp.x,r.y-wp.y)/160),out=c.createGain();out.gain.value=(.10+.20*near)*SETTINGS.vol;out.connect(c.destination);
+ const kohina=(ty,f0,f1,a,len,v,at=.01,Q=1)=>{const s=c.createBufferSource(),f=c.createBiquadFilter(),g=c.createGain();s.buffer=woRkB.b;s.loop=true;f.type=ty;f.Q.value=Q;f.frequency.setValueAtTime(f0,a);f.frequency.exponentialRampToValueAtTime(f1,a+len);
+  g.gain.setValueAtTime(.0001,a);g.gain.exponentialRampToValueAtTime(v,a+at);g.gain.exponentialRampToValueAtTime(.0001,a+len);s.connect(f);f.connect(g);g.connect(out);s.start(a,Math.random()*.5);s.stop(a+len+.02)};
+ kohina('bandpass',700,2300,t,1,.16,.25,5);kohina('lowpass',1100,130,p,.85,.9);
+ const o=c.createOscillator(),g=c.createGain();o.frequency.setValueAtTime(120,p);o.frequency.exponentialRampToValueAtTime(42,p+.3);g.gain.setValueAtTime(.0001,p);g.gain.exponentialRampToValueAtTime(.8,p+.012);g.gain.exponentialRampToValueAtTime(.0001,p+.42);o.connect(g);g.connect(out);o.start(p);o.stop(p+.45);
+ const n=r.kind==='paju'?16:r.kind==='hymy'?0:8;for(let i=0;i<n;i++)kohina('highpass',2600,3400,p+.5+Math.random()*1.3,.035+Math.random()*.03,.10+Math.random()*.16,.004);
+ return true}catch(e){return false}}
 
 // ================= Näkymä ja kuuntelijat =================
 SCREENS.world={upd:dt=>updWorld(dt),draw:()=>b3Ei(),
@@ -900,8 +931,8 @@ SCREENS.world={upd:dt=>updWorld(dt),draw:()=>b3Ei(),
  key(k){if(woMg){if(k==='Escape'){woMgEnd(true);return true}return false}if(k==='m'){woMap();return true}if(k==='n'){opOpen();return true}return false},
  pointer(){if(woMg)woMgHit()}}; // napautukset kylässä: proto3d/trial.js
 on('load',s=>{if(!s)return;const o=woS();o.seen.p_home=1;if(o.ss==null)o.ss=woSeason();woAuto=null;woVisC=null;
- woWalking=false;wp.x=450;wp.y=400;wp.tx=null;wp.ty=null;wp.auto=null;wp.path=null;woDay=.34;woPkC=null;woNearC=null;woTrip=0});
-on('week',()=>{if(!S)return;const o=woS(),s=woSeason();woDay=.34;woPkC=null;woAuto=null;woVisC=null;
+ woWalking=false;wp.x=450;wp.y=400;wp.tx=null;wp.ty=null;wp.auto=null;wp.path=null;woDay=woAamu();woPkC=null;woNearC=null;woTrip=0});
+on('week',()=>{if(!S)return;const o=woS(),s=woSeason();woDay=woAamu();woPkC=null;woAuto=null;woVisC=null;
  {const p=woS().hp;if(p&&typeof p==='object'&&p.id==='kissa'&&p.st>=1&&!p.done&&p.w!==S.week)log('',LL('Helmi löysi Mirrin itse: kissa oli nukkunut naapurin liiterissä. Omistaja kiittää silti, että lupasit etsiä.','Helmi found Mirri herself: the cat had been napping in the neighbour\'s shed. Helmi thanks you anyway for promising to look.'))}
  {const h=woHp(),d=WO_HAP.find(q=>q.id===h.id);if(d)log('',d.obj?LL('Kylälle ilmestyi: '+d.n+'.','Something appeared in the village: '+d.n+'.'):LL('Kylällä on tänä viikkona: '+d.n+' '+d.e+'.','In the village this week: '+d.n+' '+d.e+'.'))}
  if(o.ss!==s){o.ss=s;log('',[LL('Kevät saapui Saundimetsään. Puro solisee taas ja käki virittelee.','Spring has arrived in Saundimetsä. The brook babbles again and the cuckoo tunes up.'),LL('Kesä saapui Saundimetsään. Yö ei pimene, mustikat kypsyvät ja hyttyset heräävät.','Summer has arrived in Saundimetsä. The night does not get dark, the blueberries ripen and the mosquitoes wake up.'),LL('Syksy saapui Saundimetsään. Ruska hehkuu ja metsä on täynnä sieniä.','Autumn has arrived in Saundimetsä. The fall colors glow and the forest is full of mushrooms.'),LL('Talvi saapui Saundimetsään. Järvi jäätyi – jäätä pitkin pääsee nyt saareen asti.','Winter has arrived in Saundimetsä. The lake froze – you can now walk on the ice all the way to the island.')][s])}});

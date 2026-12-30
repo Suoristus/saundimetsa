@@ -9,7 +9,7 @@ export const KINDS=['rain','snow','fog','cloud','aurora','storm'];
 const mild=week=>{const q=Math.abs(Math.sin((week|0)*12.9898+4.1)*43758.5453)%1;return q<.35?0:.35+.65*(q-.35)/.65};
 export function wanted(env){
  const w=env.weather,storm=env.storm?1:0;
- return{rain:w==='rain'?storm?1:.72:0,snow:w==='snow'?1:0,fog:w==='fog'?1:0,cloud:w==='clear'?mild(env.week):0,aurora:env.aurora?1:0,storm};
+ return{rain:w==='rain'?storm?1:.72:0,snow:w==='snow'?1:0,fog:w==='fog'?1:0,cloud:w==='clear'?mild(env.week):0,aurora:env.aurora?env.fireworks?.length?.22:1:0,storm};
 }
 // Salaman kirkkaus: yksi kirkas isku ja himmeä jälkivalo, ei räpsyntää.
 export const flash=q=>q==null||q<0||q>.6?0:q<.05?q/.05:q<.16?1-.65*(q-.05)/.11:q<.22?.35+.25*(q-.16)/.06:.60*(1-(q-.22)/.38);
