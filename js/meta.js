@@ -1136,7 +1136,7 @@ on('hud',()=>{
    if(p!=null&&n!=null&&n!==p)meFl[k]={d:n-p,u:now+900};
    if(n!=null)mePrev[k]=n;
    const f=meFl[k],e=els[i];
-   if(f&&f.u>now&&e&&e.classList){e.classList.add(f.d>0?'me-up':'me-dn');e.setAttribute('data-d',(f.d>0?'+':'−')+meFi(Math.abs(f.d)))}});
+   if(f&&f.u>now&&e&&e.classList){e.classList.add(f.d>0!==HUD_INV.includes(k)?'me-up':'me-dn');e.setAttribute('data-d',(f.d>0?'+':'−')+meFi(Math.abs(f.d)))}});
  }catch(e){}
  meTutSync();meSync()});
 

@@ -14,8 +14,9 @@ const HU_I={
  re:'<path d="m12 2.200 2.900 6 6.600.9-4.800 4.600 1.200 6.500-5.900-3.200-5.900 3.200 1.200-6.500L2.500 9.100l6.600-.9z" fill="#ffc23d" stroke="#d07d10" stroke-width="1" stroke-linejoin="round"/><path d="m12 5.600 1.700 3.700 3.900.5-2.800 2.600-2.800-.4z" fill="#fff0a8"/>',
  ex:'<path d="M12.600 1.800c.7 3.600 6.400 6.100 6.400 12a7 7 0 0 1-14 .2c0-3.100 1.800-4.700 2.700-6.800.9 1 1.300 1.800 1.500 2.900 2.100-1.900 3.500-4.800 3.400-8.300z" fill="#ff6a4a"/><path d="M12.200 10.600c.4 2.200 3 3.100 3 5.900a3.200 3.200 0 0 1-6.400.1c0-2.300 2.800-3 3.400-6z" fill="#ffd84a"/>',
  hg:'<path d="M16 9h2.500a3 3 0 0 1 0 7H16" fill="none" stroke="#e9e4ff" stroke-width="2"/><path d="M4 7h13v11a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3z" fill="#f0a63a"/><path d="M3.500 8.500a2.500 2.500 0 0 1 2.300-3.400 3.300 3.300 0 0 1 6-.8 3 3 0 0 1 5.500 2.700c0 1.400-1.300 2-2.600 1.600-1 1.200-2.600 1.200-3.400.2-1 .9-2.700.9-3.400 0-1.500 1-3.700.9-4.400-.3z" fill="#fff"/>',
- co:'<path d="M12 21C5 16.500 2.500 13 2.500 9.200A5 5 0 0 1 12 7a5 5 0 0 1 9.500 2.200C21.500 13 19 16.500 12 21z" fill="#8fd8ff"/><path d="m12.500 7-2.500 4 3.500 2-2 4" fill="none" stroke="#2a4a80" stroke-width="1.700" stroke-linecap="round" stroke-linejoin="round"/>'};
-const huIco=k=>HU_I[k]?'<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">'+HU_I[k]+'</svg>':'';
+ co:'<path d="M12 21C5 16.500 2.500 13 2.500 9.200A5 5 0 0 1 12 7a5 5 0 0 1 9.500 2.200C21.500 13 19 16.500 12 21z" fill="#8fd8ff"/><path d="m12.500 7-2.500 4 3.500 2-2 4" fill="none" stroke="#2a4a80" stroke-width="1.700" stroke-linecap="round" stroke-linejoin="round"/>',
+ co0:'<path d="M12 21C5 16.500 2.500 13 2.500 9.200A5 5 0 0 1 12 7a5 5 0 0 1 9.500 2.200C21.500 13 19 16.500 12 21z" fill="#8fd8ff"/><path d="M6 9.500a2.500 2.500 0 0 1 2-2.300" fill="none" stroke="#fff" stroke-width="1.700" stroke-linecap="round"/>'}; // omatunto on ehjä, kunnes syntiä on 30 (K129)
+const huIco=k=>{if(k==='co'&&S&&hkSyn()<30)k='co0';return HU_I[k]?'<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">'+HU_I[k]+'</svg>':''};
 let huSync=()=>{},huRects=()=>[];
 (function(){
  const app=$('app'),stage=$('stage'),body=document.body,help=$('help'),logBox=$('log').parentNode;
@@ -78,7 +79,7 @@ body.hud3 #hud .stat .bar i{border-radius:4px;background-image:linear-gradient(#
 body.hud3 #hud .st-re .bar,body.hud3 #hud .st-ex .bar{width:100%;min-width:44px}
 body.hud3 #hud .stat.lv-lo b{color:#ff9aa8}body.hud3 #hud .stat.lv-mid b{color:#ffd08a}
 body.hud3 #hu-bar.tight #hud .stat{padding:0 7px 0 32px}body.hud3 #hu-bar.tight #hud .stat>span{left:7px}body.hud3 #hu-bar.tight #hud .bar{width:40px}
-body.hud3 #hu-bar.tight #hud .pc-hudl{display:none}
+.hk-la{font-style:normal}body.hud3 #hu-bar.tight #hud :is(.pc-hudl,.hk-la){display:none}
 body.hud3 #hu-bar.mini #hud :is(.st-fa,.st-tr){display:none}body.hud3 #hu-bar.ahdas #hud :is(.st-re,.st-ex,.st-co,.st-hg):not(.lv-lo){display:none}
 body.hud3 #hu-bar #me-btns{position:static;gap:6px;flex:none}
 body.hud3 #hu-bar .me-ib{width:44px;height:44px;min-height:44px;padding:0;border-radius:14px;border-color:var(--hl);background:var(--hg)}

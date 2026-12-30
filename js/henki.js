@@ -55,7 +55,7 @@ function hkTake(it){if(!S||!it)return;const h=hkS(),tol=(typeof P!=='undefined'&
 // inspiraatiokatto korkealla synnillä
 const hkCap=()=>{const h=S&&S.hk;return h&&h.syn>50?100-Math.floor((h.syn-50)*.4):100};
 {const _rh=window.renderHud;if(typeof _rh==='function')window.renderHud=function(){try{if(S&&S.hk){const c=hkCap();if(S.insp>c)S.insp=c}}catch(e){}return _rh.apply(this,arguments)}}
-HUD_STATS.push(()=>S&&S.hk&&S.hk.syn>=30?[LL('Omatunto','Conscience'),hkLabel(),S.hk.syn]:null);
+HUD_STATS.push(()=>S?[LL('Omatunto','Conscience'),hkSyn()+'<i class="hk-la"> · '+hkLabel()+'</i>',hkSyn()]:null); // K129: aina muiden mittarien rinnalla, ennen vasta kun syntiä oli 30
 const HK_BAD=[
  ()=>{hkEn(-8);return''+LL('😣 Näit painajaisunta, jossa kompressori vaati anteeksipyyntöä. Heräsit väsyneenä (−8 energiaa).','😣 You had a nightmare where a compressor demanded an apology. You woke up tired (−8 energy).')},
  ()=>{S.insp=cl(S.insp-8);return''+LL('🌫️ Huono omatunto jyskyttää päässä, eikä yksikään biisi-idea pääse läpi (−8 inspiraatiota).','🌫️ Your guilty conscience pounds in your head and not a single track idea gets through (−8 inspiration).')},

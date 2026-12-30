@@ -3,6 +3,7 @@
 // 2) "Uusi versio on valmis": jos peli on jäänyt auki, se katsoo puolen tunnin välein omalta palvelimeltaan, onko js/palaute.js:ssä uudempi versio. Mitään ei lähetetä.
 // UU_UUTTA: uusin ensin, [julkaisun numero, enintään kolme riviä, päivityksen nimi otsikoksi (saa puuttua)]. Lisää rivejä vain, kun pelaaja huomaa muutoksen: ilman riviä ilmoitusta ei tule.
 const UU_UUTTA=[
+ [74,[LL('Omatunto näkyy nyt aina muiden mittarien rinnalla. Siitä näet, paljonko syntiä on kertynyt.','Your conscience now always shows next to the other meters. It tells you how much sin you have gathered.')]],
  [73,[uvAika()?LL('Hyvää uutta vuotta! Kylän yössä ammutaan raketteja loppiaiseen asti.','Happy New Year! There are fireworks in the village night until 6 January.'):LL('Ensimmäisten keikkojen pitkä aika lyhenee nyt pikkuhiljaa, kun soitat lisää keikkoja.','The long time at your first gigs now gets shorter little by little as you play more gigs.'),
   LL('Ylärivin nappi kertoo, mihin mikäkin mittari vaikuttaa. Siitä saat ne myös piiloon.','A button in the top row tells you what each meter does. You can hide them there, too.'),
   LL('Seuraava tavoite on nyt yksi keltainen nappi. Koko tekstin näet opasnuolen valikosta.','Your next goal is now one yellow button. See the full text in the guide arrow menu.')],LL('Uudenvuoden päivitys 0.67','New Year Update 0.67')],

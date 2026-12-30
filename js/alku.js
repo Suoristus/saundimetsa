@@ -15,7 +15,7 @@ const AL_MIT={
  re:LL('Kasvaa keikoista ja haastatteluista. Avaa isompia keikkoja.','Grows from gigs and interviews. Opens bigger gigs.'),
  ex:LL('Kasvaa, jos paiskit töitä liikaa. Täytenä sairastut. Sauna ja metsä helpottavat.','Grows if you work too much. When it is full, you fall ill. The sauna and the forest help.'),
  hg:LL('Vie energiaa ja inspiraatiota, kunnes menee ohi.','Takes energy and inspiration until it passes.'),
- co:LL('Kasvaa, kun teet tyhmyyksiä. Kirkko ja jooga keventävät.','Grows when you do foolish things. The church and yoga ease it.')};
+ co:LL('Kasvaa, kun teet syntiä. Vie energiaa ja inspiraatiota. Kirkko ja jooga keventävät.','Grows when you sin. Drains energy and inspiration. The church and yoga ease it.')};
 function alMittarit(){let h='';HUD_STATS.forEach(f=>{let a=null;try{a=f()}catch(e){}if(!a)return;
   const l=String(a[0]).replace(/^☕ /,''),i=hudIco(l),k=i?i[1]:'',b=a[2]!=null?Math.max(0,Math.min(100,+a[2]||0)):null,lv=(/ lv-(lo|mid)/.exec(stat(a[0],a[1],a[2]))||[])[1]||'';
   h+='<li class="'+lv+'"><span class="al-i" aria-hidden="true">'+(huIco(k)||i&&i[3]||'')+'</span><div><b>'+l+'</b> <strong>'+a[1]+'</strong>'+(b!=null?'<u aria-hidden="true"><i style="width:'+b+'%"></i></u>':'')+(AL_MIT[k]?'<p>'+AL_MIT[k]+'</p>':'')+'</div></li>'});
@@ -50,7 +50,7 @@ function alSync(){try{document.body.classList.toggle('al-mit',alPiilo());alB.inn
  const t=LL('Mittarit: mihin mikäkin vaikuttaa','Meters: what each one does');alB.title=t;alB.setAttribute('aria-label',t);alB.setAttribute('aria-expanded',String(alAuk))}
 const alSisus=()=>pxEmo(alMittarit()+'<div class="al-n"><button type="button" data-al="pida" aria-pressed="'+!alPiilo()+'">'+(alPiilo()?LL('Pidä mittarit näkyvissä','Keep the meters on screen'):LL('Näytä vain viikko ja raha','Show only the week and money'))+'</button><button type="button" data-al="ohje">'+LL('Näin peli toimii','How the game works')+'</button></div>');
 function alPiirra(){const e=MB?$('al-mb'):alAuk?alD:null;if(e&&(!MB||document.body.classList.contains('mb-info')))e.innerHTML=alSisus()}
-function alAuki(v){if(v===alAuk)return;alAuk=v;if(v)emit('teko','mittarit');alD.hidden=!v;alSync();if(v){if(alD.parentNode!==document.body)document.body.appendChild(alD);alPiirra();const r=alB.getBoundingClientRect();alD.style.left=Math.max(12,Math.min(innerWidth-392,r.left-20))+'px';alD.style.top=Math.round(r.bottom+8)+'px';alVihjePois()}}
+function alAuki(v){if(v===alAuk)return;alAuk=v;if(v)emit('teko','mittarit');alD.hidden=!v;alSync();if(v){if(alD.parentNode!==document.body)document.body.appendChild(alD);alPiirra();const r=alB.getBoundingClientRect();alD.style.left=Math.max(12,Math.min(innerWidth-12-alD.offsetWidth,r.left-20))+'px';alD.style.top=Math.round(r.bottom+8)+'px';alVihjePois()}}
 function alPida(v){SETTINGS.mitt=v?1:2;try{meSaveSettings()}catch(e){}alSync();const u=()=>{try{renderHud()}catch(e){}};if(MB)u();else setTimeout(u,600)} // koneella mittarit liukuvat ensin paikoilleen
 function alNappi(e){const b=/** @type {any} */(e.target).closest?.('[data-al]');if(!b)return;const a=b.getAttribute('data-al');uiSnd('select',.4);
  if(a==='pida'){alPida(alPiilo());alPiirra()}else{alAuki(false);document.body.classList.remove('mb-info');if(!meView&&mePauseOk()){if(!dlg&&!PANELS[screen])openDlg(ME_HOLD);meBack='close';meShow('credits')}}}
@@ -101,7 +101,9 @@ addCss(`
 .al-n{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}.al-n button{flex:1 1 150px;min-height:44px;padding:6px 12px;border-radius:12px;border:1px solid #a58cff66;background:linear-gradient(180deg,#4a3a8ac7,#2a1f5ccc);color:#fff8ea;font-size:13.5px;font-weight:650}
 #al-b{display:none}body.hud3 #hu-bar #al-b{display:flex;align-items:center;justify-content:center;gap:4px;flex:none;width:58px;height:44px;margin-right:auto;padding:0;border:1px solid var(--hl);border-radius:14px;background:var(--hg);color:#efe8ff}
 #al-b i{font-style:normal;font-size:12px;opacity:.85}#al-b[aria-expanded=true]{border-color:#ffd98a}
-#al-dr{position:fixed;z-index:45;width:380px;max-width:calc(100vw - 24px);max-height:calc(100vh - 84px);overflow:auto;padding:8px 14px 12px;border:1px solid var(--hl,#b7a0ff57);border-radius:16px;background:linear-gradient(180deg,#2b1f58f7,#150f33fa);box-shadow:0 14px 50px #04020fd0}#al-dr[hidden]{display:none}
+#al-dr{position:fixed;z-index:45;width:600px;max-width:calc(100vw - 24px);max-height:calc(100vh - 84px);overflow:auto;padding:8px 14px 12px;border:1px solid var(--hl,#b7a0ff57);border-radius:16px;background:linear-gradient(180deg,#2b1f58f7,#150f33fa);box-shadow:0 14px 50px #04020fd0}#al-dr[hidden]{display:none}
+/* napit pysyvät näkyvissä laatikon alareunassa, vaikka mittareita on monta */
+#al-dr .al-n,body.mb-port #mb-drawer .al-n{position:sticky;bottom:-12px;margin:0 -14px -12px;padding:9px 14px 12px;background:#170f36;border-top:1px solid #ffffff24}body.mb-port #mb-drawer .al-n{bottom:-8px;margin:0 -8px -8px;padding:8px}
 body.hud3 #hud .stat{max-width:260px;transition:max-width .5s,padding .5s,opacity .35s}
 body.hud3.al-mit #hud .stat:not(.st-wk,.st-mo,.lv-lo,.al-nyt){max-width:0!important;padding:0!important;opacity:0;overflow:hidden;visibility:hidden;transition:max-width .5s,padding .5s,opacity .35s,visibility 0s .5s}
 #mb-drawer #hud{display:none}
