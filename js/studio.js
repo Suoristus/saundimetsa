@@ -1996,7 +1996,7 @@ function stOpPaiv(){if(!stOpAuki()||dlg){stOpKiinni();return}
   if(stOpMi!==n){stOpMi=n;emit('opasAskel',stOpId(n))}
   const A=ST_OPA[n-1],mob=stMob();let t=A.t(),nn=A.n?A.n():'',c=A.c?A.c():null;
   if(mob&&A.m&&stMTab!==A.m){nn=LL('Avaa','Open');c=null;K=['.st-mt[data-m="'+A.m+'"]'];t=A.m==='r'?LL('Palaa <b>Rakenne</b>-välilehdelle.','Go back to the <b>Structure</b> tab.'):A.m==='b'?LL('Avaa <b>Biisi</b>-välilehti.','Open the <b>Track</b> tab.'):LL('Avaa <b>Nuotit</b>-välilehti.','Open the <b>Notes</b> tab.')}
-  else if(mob&&A.g&&stMGrp!==A.g){nn=LL('Valitse','Pick');c=null;K=['.st-rail .g-'+A.g];t=LL('Valitse vasemmalta <b>'+ST_KANN[A.g]+'</b>.','Pick <b>'+ST_KANN[A.g]+'</b> on the left.')}
+  else if(mob&&A.g&&stMGrp!==A.g){nn=LL('Valitse','Pick');c=null;K=['.st-rail .g-'+A.g];t=mbPort()?LL('Valitse ylhäältä <b>'+ST_KANN[A.g]+'</b>.','Pick <b>'+ST_KANN[A.g]+'</b> at the top.'):LL('Valitse vasemmalta <b>'+ST_KANN[A.g]+'</b>.','Pick <b>'+ST_KANN[A.g]+'</b> on the left.')}
   else if(!mob&&A.m==='r'&&stNAuki!=='osa'){nn=LL('Avaa','Open');c=null;K=['.st-nauha .sel .st-os'];t=LL('Avaa osan <b>Kanavat</b> uudelleen.','Open the <b>Channels</b> of the section again.')}
   else{K=A.k();y=A.y||0}
   h='<b class="st-oh">'+(stOpUusi?'✔ ':opIco(20)+' ')+n+'/'+ST_OPA.length+'</b><p>'+t+'</p><div>'+(A.j&&!(mob&&stMTab!==A.m)?'<button class="main" onclick="stOpJat()">'+A.j()+'</button>':nn?'<button class="main" onclick="stOpTee()">'+nn+'</button>':c?stOpC(c):'')+(A.b?'<button class="main" onclick="stOpNap(1)">'+LL('Selvä','Got it')+'</button>':'<button class="st-oo" onclick="stOpNap(0)" aria-label="'+LL('Ohita opastus','Skip the guide')+'">'+LL('Ohita','Skip')+'</button>')+'</div>'}

@@ -186,6 +186,10 @@ function paSolve(o,r,M,who){for(const w of M.walls)paPush(o,r,w);for(const b of 
  o.x=Math.max(15,Math.min(M.w-15,o.x));o.y=Math.max(15,Math.min(M.h-15,o.y))}
 
 // ================= Bileiden aloitus =================
+// K123: uran alussa keikoilla on reilusti aikaa. Kerroin soitettujen settien mukaan; 15 setin jälkeen aika on ennallaan (käyttäjän toive).
+const paRauha=n=>n<3?4:n<6?3:n<10?2:n<15?1.5:1;
+// Aika tekstinä: kun aikaa on reilusti, pyöreät minuutit eikä juoksevia sekunteja
+const paMin=t=>Math.round(t/60),paVilja=p=>p.kr>1&&p.t>=90;
 function startParty(mode,gig,lvl){
  for(const k in KEYS)KEYS[k]=0;
  if(typeof DJ!=='undefined'&&DJ){DJ=null;try{cv.style.touchAction=''}catch(e){}} // vanhan DJ-setin jäänteet pois (esim. kesken jäänyt setti)
@@ -207,8 +211,8 @@ function startParty(mode,gig,lvl){
  if(g&&gig&&+gig.hype>0){p.hype=Math.min(100,+gig.hype);p.fiilis=cl(p.fiilis+p.hype*.6);p.crowd=cl(p.crowd+p.hype)} // pieni mutta tulinen yleisö (esim. Japanin metsäbileet)
  paIntro({title:mode==='guest'?LL('Bileet!','Party!'):mode==='own'?LL('Omat bileet!','Your own party!'):LL('Keikka: ','Gig: ')+esc(gig?.n||LL('Keikka','Gig'))+(gig?.loc?' – '+esc(gig.loc):''),text:(mode==='guest'
   ?where+LL(' Kiertele, juttele tutuille, etsi aarteita ✨ ja tanssi lattialla: paina E tahdissa, kun rengas osuu hahmoosi. Yö etenee auringonnousuun – ovesta 🚪 pääsee kotiin aiemminkin. Varo liikaa sekavuutta!',' Wander around, chat with familiar faces, find treasures ✨ and dance on the floor: press E on the beat when the ring hits your character. The night rolls on toward sunrise, and the door 🚪 lets you head home earlier. Watch out for too much confusion!')
-  :mode==='own'?where+LL(' Olet isäntä: hoida tehtävälistan hommat (oikea yläkulma) ja ehdi koppiin – settisi alkaa <b>',' You\'re the host: handle the chores on the task list (top right) and make it to the booth – your set starts in <b>')+Math.round(p.t)+LL(' s</b> päästä. Bileiden onnistuminen ratkaisee lipputulot.',' s</b>. How the party goes decides your ticket income.')
-  :where+LL(' Settisi alkaa <b>',' Your set starts in <b>')+Math.round(p.t)+LL(' sekunnin</b> päästä. Tehtävät näkyvät oikeassa yläkulmassa ja nuoli näyttää seuraavan kohteen. Kopissa 🎧 soitat setin itse '+meK('näppäimillä D F J K','napauttamalla neljää kaistaa')+'. Hyvä fiilis parantaa settiä, liika sekavuus pilaa sen – selvin päin soitto on tarkinta.',' seconds</b>. Tasks are shown in the top right and an arrow points to the next target. In the booth 🎧 you play the set yourself '+meK('with the keys D F J K','by tapping the four lanes')+'. A good vibe improves the set, too much confusion ruins it – playing sober is the most accurate.'))+keys+(g&&paPcOn()?LL('<br><small>📣 Julisteessa lukee: ”Lavalla tänään: <b>'+esc(paArt())+'</b>”</small>','<br><small>📣 The poster says: “On stage tonight: <b>'+esc(paArt())+'</b>”</small>'):''),opts:[{t:LL('Menoksi!','Let\'s go!')}]})}
+  :mode==='own'?where+LL(' Olet isäntä: hoida tehtävälistan hommat (oikea yläkulma) ja ehdi koppiin – settisi alkaa <b>',' You\'re the host: handle the chores on the task list (top right) and make it to the booth – your set starts in <b>')+(paVilja(p)?LL('noin '+paMin(p.t)+' minuutin','about '+paMin(p.t)+' minutes'):Math.round(p.t)+' s')+LL('</b> päästä. Bileiden onnistuminen ratkaisee lipputulot.','</b>. How the party goes decides your ticket income.')
+  :where+(paVilja(p)?LL(' Settisi alkaa vasta <b>noin '+paMin(p.t)+' minuutin</b> päästä, joten ehdit rauhassa katsella ympärillesi, jutella ja tanssia. Koppiin voi mennä heti, kun olet valmis.',' Your set starts in <b>about '+paMin(p.t)+' minutes</b>, so there is time to look around, chat and dance. You can go to the booth as soon as you are ready.'):LL(' Settisi alkaa <b>'+Math.round(p.t)+' sekunnin</b> päästä.',' Your set starts in <b>'+Math.round(p.t)+' seconds</b>.'))+LL(' Tehtävät näkyvät oikeassa yläkulmassa ja nuoli näyttää seuraavan kohteen. Kopissa 🎧 soitat setin itse '+meK('näppäimillä D F J K','napauttamalla neljää kaistaa')+'. Hyvä fiilis parantaa settiä, liika sekavuus pilaa sen – selvin päin soitto on tarkinta.',' Tasks are shown in the top right and an arrow points to the next target. In the booth 🎧 you play the set yourself '+meK('with the keys D F J K','by tapping the four lanes')+'. A good vibe improves the set, too much confusion ruins it – playing sober is the most accurate.'))+keys+(g&&paPcOn()?LL('<br><small>📣 Julisteessa lukee: ”Lavalla tänään: <b>'+esc(paArt())+'</b>”</small>','<br><small>📣 The poster says: “On stage tonight: <b>'+esc(paArt())+'</b>”</small>'):''),opts:[{t:LL('Menoksi!','Let\'s go!')}]})}
 function paPopulate(p){const M=p.M,lvl=p.lvl,v=M.v,g=p.mode!=='guest',b=M.booth;
  const far=()=>{let f;for(let i=0;i<30;i++){f=M.free();if(Math.hypot(f.x-M.start.x,f.y-M.start.y)>200)break}return f};
  const nd=({forest:45+lvl*6,festival:85+lvl*6,club:55+lvl*5,livingroom:12+lvl*2}[v]??(PA_TH[v]?PA_TH[v].nd+lvl*4:45))*Math.max(.2,Math.min(2,+p.gig?.crowdMul||1)),area=M.floors.reduce((a,z)=>a+z.w*z.h,0)||1;
@@ -247,7 +251,7 @@ function paTasks(p){const M=p.M,m=p.mode,lvl=p.lvl,sp=M.spots.slice().sort(()=>M
  const rest=p.tasks.splice(0),ord=[];let c=M.start,len=0;
  while(rest.length){let bi=0,bd=1e9;rest.forEach((k,i)=>{const d=Math.hypot(k.tg.x-c.x,k.tg.y-c.y);if(d<bd){bd=d;bi=i}});const k=rest.splice(bi,1)[0];len+=bd;c=k.tg;if(k.alt){len+=Math.hypot(k.alt.x-c.x,k.alt.y-c.y);c=k.alt}ord.push(k)}
  len+=Math.hypot(BOOTH.x-c.x,BOOTH.y-c.y);p.tasks=ord;T('booth',LL('Mene DJ-koppiin 🎧 ja aloita setti','Head to the DJ booth 🎧 and start your set'),()=>p.stageKnown?BOOTH:null);
- p.t=Math.round(Math.max(30,len/130*1.45+5*ord.length+18-lvl*2+(m==='own'?10:0)));paLan(p)}
+ const pt=Math.max(30,len/130*1.45+5*ord.length+18-lvl*2+(m==='own'?10:0));p.kr=paRauha(+S.me?.st?.sets||0);p.t=Math.round(pt*p.kr);p.Tt=pt*Math.min(1.6,p.kr);paLan(p)} // p.Tt: tapahtumien ja väen saapumisen tahti, ettei pitkä alkuaika ole tyhjä
 // Minitehtävä: sytytä bilealueen lyhdyt (ulkokentät; ei vaikuta aikarajaan). Sytytetyt lyhdyt jäävät hehkumaan (p.lit).
 function paLan(p,force){const M=p.M;if(M.indoor||(!force&&Math.random()<.2)||!M.free)return;p.nLan=3;p.lit=p.lit||[];
  for(let i=0;i<p.nLan;i++){let f=M.free();for(let k=0;k<30&&(Math.hypot(f.x-M.start.x,f.y-M.start.y)<160||p.picks.some(q=>q.lan&&Math.hypot(q.x-f.x,q.y-f.y)<160));k++)f=M.free();
@@ -255,7 +259,7 @@ function paLan(p,force){const M=p.M;if(M.indoor||(!force&&Math.random()<.2)||!M.
    if(left>0){if(k)k.t=LL('Sytytä lyhdyt 🏮 ('+(p.nLan-left)+'/'+p.nLan+')','Light the lanterns 🏮 ('+(p.nLan-left)+'/'+p.nLan+')');toast(LL('🏮 Lyhty syttyi! Vielä '+left+'.','🏮 Lantern lit! '+left+' to go.'))}
    else{p.crowd=cl((+p.crowd||0)+5);p.fiilis=cl(p.fiilis+5);paS().lanterns++;paHl(LL('lyhdyt sytytetty','lanterns lit'));paDone('lan',LL('🏮 Kaikki lyhdyt palavat – bilealue hohtaa! Fiilis +5, yleisö +5','🏮 All the lanterns are burning – the grounds glow! Vibe +5, crowd +5'))}}})}
  p.tasks.push({id:'lan',t:LL('Sytytä lyhdyt 🏮 (0/'+p.nLan+')','Light the lanterns 🏮 (0/'+p.nLan+')'),tg:()=>p.picks.find(q=>q.lan)||null,done:false,opt:1})}
-function paEvents(p){const M=p.M,l=p.lvl,m=p.mode,E=(at,k)=>p.evs.push({at,k}),T=m==='guest'?120:Math.max(20,p.t); // vierailla yö kestää ~170 s: tapahtumat levitetään koko illalle
+function paEvents(p){const M=p.M,l=p.lvl,m=p.mode,E=(at,k)=>p.evs.push({at,k}),T=m==='guest'?120:Math.max(20,p.Tt||p.t); // vierailla yö kestää ~170 s: tapahtumat levitetään koko illalle
  if(!M.indoor&&(m==='guest'?Math.random()<.6:l>=1&&Math.random()<.3+l*.12))E(R(.15,.5)*T,'rain');
  if(m==='gig'&&l>=2&&Math.random()<.25+l*.15)E(R(.3,.6)*T,'gen');
  if(m==='guest'&&Math.random()<.4)E(R(35,90),'gen');
@@ -561,7 +565,7 @@ function updParty(dt){
  if(p.nbT>0){p.nbT-=dn;if(p.nbT<=0)paNbFail()}
  if(p.copT>0){p.copT-=dn;if(p.copT<=0)paCopFail()}
  paWishTick(p,dn);paK11Tick(p,dt);paK12Tick(p,dt);
- if(p.tix)p.sold+=dt*(.5+p.fiilis/100)*(p.tixM||1);
+ if(p.tix){const k=Math.min(1.6,p.kr||1);if(k===1||(p.tixT=(p.tixT||0)+dt)<p.Tt)p.sold+=dt*(.5+p.fiilis/100)*(p.tixM||1)/k} // K123: pidempi aika ei tuo lisää lipputuloja
  if(p.genOff)p.genP=Math.max(0,p.genP-dt*14);
  const sa=(fx.spin>0?Math.PI:0)-p.spinA,ma=(fx.mir>0?-1:1)-p.mirA;p.spinA+=Math.sign(sa)*Math.min(Math.abs(sa),dt*2.5);p.mirA+=Math.sign(ma)*Math.min(Math.abs(ma),dt*3);
  for(const b of M.bars)b.open=p.pass;
@@ -782,14 +786,14 @@ function paHud(g,p,sx,sy,dawn){const fx=p.fx,guest=p.mode==='guest',nx=paNext();
  if(p.hid)paT(g,paTx(LL('piilossa väkijoukossa','hidden in the crowd')),sx0,py,11*Math.min(hk,1.2),'#7dff6a');else if(p.dark)paT(g,paTx(p.lamp?LL('pimeässä – lamppu näyttää tien','in the dark – the lamp shows the way'):LL('pimeässä – kukaan ei löydä sinua','in the dark – nobody can find you')),sx0,py,11*Math.min(hk,1.2),'#9a8fc4');
  if(p.plugs)paT(g,'🔇',sx0,py+22*Math.min(hk,1.2),12*hk);
  if(guest){const hh=23+Math.min(1.2,p.night)*6.2,H2=Math.floor(hh)%24,mm=Math.floor(hh%1*60);label(paTx(LL('Vieraana bileissä','Party guest'))+' · '+String(H2).padStart(2,'0')+':'+String(mm).padStart(2,'0'),kx,18,14,dawn>.5?'#ffd84a':'#fff')}
- else{const s=Math.ceil(Math.abs(p.t)),tt=Math.floor(s/60)+':'+String(s%60).padStart(2,'0');label(p.t>=0?paTx(LL('Setti alkaa','Set starts'))+': '+tt:paTx(LL('MYÖHÄSSÄ','LATE'))+' '+tt,kx,18,hk>1&&!ps?22:18,p.t<10?'#ff5f7a':fx.slow>0?'#7fb8ff':'#fff');
+ else{const s=Math.ceil(Math.abs(p.t)),tt=Math.floor(s/60)+':'+String(s%60).padStart(2,'0');label(p.t>=0?paTx(LL('Setti alkaa','Set starts'))+': '+(paVilja(p)?paTx(LL('n. '+paMin(p.t)+' min','~'+paMin(p.t)+' min')):tt):paTx(LL('MYÖHÄSSÄ','LATE'))+' '+tt,kx,18,hk>1&&!ps?22:18,p.t<10?'#ff5f7a':fx.slow>0?'#7fb8ff':'#fff');
   if(p.nbT>0)label('😠 '+Math.ceil(p.nbT)+' s',ps?kx-40:W/2,40,12,'#ff5f7a');if(p.copT>0)label('🚓 '+Math.ceil(p.copT)+' s',p.nbT>0?kx+(ps?40:80):kx,40,12,'#ff5f7a')}
  if(!guest&&p.gig&&p.gig.loc)paT(g,'📍 '+paTx(String(p.gig.loc)),kx,76,12,'#9fe8ff','center');
  paArcHud(g,p,kx);
  if(p.kpT>0)label('☕ '+paTx(LL('aika kiitää','time flies'))+' '+Math.ceil(p.kpT)+' s',kx,guest?36:58,12,'#ffb347');
  const tkf=hk>1&&!ps?1.3:1,tl0=p.tasks.filter(k=>!k.done),tl=hk>1?tl0.sort((a,b)=>(b===nx)-(a===nx)).slice(0,5):tl0.slice(0,9); // puhelimella vain tärkein viisi, isommalla fontilla
- if(hk>1&&tl.length){g.fillStyle='rgba(0,0,0,.4)';if(ps)g.fillRect(x1-236,104,232,tl.length*16+8);else g.fillRect(W-330,4,326,tl.length*16*tkf+8)}
- let ty=ps?116:14*tkf;for(const k of tl){paT(g,paTx(k.t)+(k.opt?' ◇':' ▢'),(ps?x1:W)-10,ty,11.5*tkf,k===nx?'#ffb347':k.opt?'#9fd8ff':'#ddd','right');ty+=16*tkf}
+ if(hk>1&&tl.length){g.fillStyle='rgba(0,0,0,.4)';if(ps)g.fillRect(x1-236,104,232,tl.length*16+8);else g.fillRect(W-330,34,326,tl.length*16*tkf+8)}
+ let ty=ps?116:hk>1?48:14; /* puhelimella kellon alapuolella */ for(const k of tl){paT(g,paTx(k.t)+(k.opt?' ◇':' ▢'),(ps?x1:W)-10,ty,11.5*tkf,k===nx?'#ffb347':k.opt?'#9fd8ff':'#ddd','right');ty+=16*tkf}
  const bg=paBag(),mb=bg.mb;
  p.inv.forEach((it,i)=>{const r=bg.slot(i),x=r.x,y=r.y;g.fillStyle=mb&&p.armed===i&&p.armT>0?'rgba(70,110,40,.85)':'rgba(0,0,0,.6)';g.fillRect(x,y,r.w,r.h);if((it.id==='tulpat'&&p.plugs)||(it.id==='lamppu'&&p.lamp)){g.strokeStyle='#7dff6a';g.lineWidth=2;g.strokeRect(x+1,y+1,r.w-2,r.h-2)}
   if(mb){const big=r.w>80;paEmo(g,it.e,x+r.w/2,y+r.h/2+2,r.w*.55);paT(g,i+1,x+4,y+(big?14:9),big?20:12,'#ffd84a');if(it.id==='vesi'||it.id==='kp')paT(g,'×'+it.q,x+r.w-4,y+r.h-(big?14:9),big?20:12,'#fff','right')}
@@ -857,14 +861,14 @@ function paK12Init(p){p.T0=Math.max(1,p.t);p.arc=-1;p.wave=p.mode==='guest'?2:0;
   p.npcs.forEach((n,i)=>{if(n.type==='fan'){n.sgT=i%4;n.sg=1}})}}
 function paK12Go(){const p=P;if(!p)return;p.wave=2;if(p.mode!=='guest'&&paPcOn())toast(LL('📣 Kuuluttaja: ”Seuraavana lavalla: ','📣 Announcer: “Up next on stage: ')+paArt()+LL('!”','!”'))}
 // Illan kaari: vaihe vaihtuu ajan mukaan, väki saapuu aalloittain, huippuyö antaa tanssille lisäpotkua
-function paArcIdx(p){const tb=p.mode==='guest'?PA_ARC_G:PA_ARC_H,f=p.mode==='guest'?p.night:1-Math.max(0,p.t)/(p.T0||1);let i=0;tb.forEach((q,k)=>{if(f>=q[0])i=k});return i}
+function paArcIdx(p){const tb=p.mode==='guest'?PA_ARC_G:PA_ARC_H,f=p.mode==='guest'?p.night:((p.T0||1)-Math.max(0,p.t))/(p.kr>1&&p.Tt||p.T0||1);let i=0;tb.forEach((q,k)=>{if(f>=q[0])i=k});return i}
 function paK12Tick(p,dt){if(!p.M)return;const i=paArcIdx(p);if(i===p.arc)return;const first=p.arc<0;p.arc=i;if(first)return;const g=p.mode==='guest';
  if(g){if(i===1)toast(LL('🔥 Ilta lämpiää: tutut kasvot ilmestyvät lattialle.','🔥 The night warms up: familiar faces appear on the floor.'));
   else if(i===2){p.peak=true;p.fiilis=cl(p.fiilis+5);toast(LL('🪩 Huippuyö! Lattia täyttyy – tanssi antaa nyt +20 % enemmän fiilistä.','🪩 Peak of the night! The floor fills – dancing now gives +20 % more vibe.'));paHl(LL('huippuyö','peak of the night'));
    if(!p.peakPk&&p.M.free){p.peakPk=1;const f=p.M.free();p.picks.push({x:f.x,y:f.y,e:'🪩',fn(){p.insp+=4;p.fiilis=cl(p.fiilis+4);toast(LL('🪩 Löysit kadonneen peilipallon palasen! Inspiraatio +4','🪩 You found a lost piece of a mirror ball! Inspiration +4'))}})}}}
  else{p.wave=Math.max(p.wave||0,i);const tp=p.tixP==='low'?3:p.tixP==='high'?-1:p.tix?1:0,gain=4+tp;p.crowd=cl(p.crowd+gain);
   if(i===1)toast(LL('🚪 Väkeä alkaa virrata sisään. Yleisö +'+gain+'.','🚪 People start streaming in. Crowd +'+gain+'.'));
-  else if(i===2){const fan=paPcOn()&&p.crowd>=55&&(+S.fans||0)>=100;toast(fan?LL('🗣️ Yleisö huutaa nimeäsi: ”'+paArt()+'! '+paArt()+'!” Yleisö +'+gain+'.','🗣️ The crowd chants your name: “'+paArt()+'! '+paArt()+'!” Crowd +'+gain+'.'):LL('🎧 Lattia täyttyy – kohta sinun vuorosi! Yleisö +'+gain+'.','🎧 The floor fills – your turn soon! Crowd +'+gain+'.'));if(fan)p.fiilis=cl(p.fiilis+2)}}}
+  else if(i===2){const fan=paPcOn()&&p.crowd>=55&&(+S.fans||0)>=100;toast(fan?LL('🗣️ Yleisö huutaa nimeäsi: ”'+paArt()+'! '+paArt()+'!” Yleisö +'+gain+'.','🗣️ The crowd chants your name: “'+paArt()+'! '+paArt()+'!” Crowd +'+gain+'.'):paVilja(p)?LL('🎧 Lattia täyttyy! Aloita setti, kun olet valmis. Yleisö +'+gain+'.','🎧 The floor fills! Start your set when you are ready. Crowd +'+gain+'.'):LL('🎧 Lattia täyttyy – kohta sinun vuorosi! Yleisö +'+gain+'.','🎧 The floor fills – your turn soon! Crowd +'+gain+'.'));if(fan)p.fiilis=cl(p.fiilis+2)}}}
 function paArcHud(g,p,kx=W/2){const tb=p.mode==='guest'?PA_ARC_G:PA_ARC_H;if(!(p.arc>=0)||!tb[p.arc])return;const q=tb[p.arc],y=p.mode==='guest'?(p.kpT>0?54:36):94;
  paT(g,paTx(q[2]+' '+q[1])+'  '+tb.map((x,i)=>i<=p.arc?'●':'○').join(' '),kx,y,11,'#cfc8ee','center')}
 // Emoji-varalla: jos järjestelmän fontti ei piirrä emojia (laatikko tai tyhjä), piirretään yksinkertainen symboli
