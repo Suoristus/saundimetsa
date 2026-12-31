@@ -3,6 +3,7 @@
 // 2) "Uusi versio on valmis": jos peli on jäänyt auki, se katsoo puolen tunnin välein omalta palvelimeltaan, onko js/palaute.js:ssä uudempi versio. Mitään ei lähetetä.
 // UU_UUTTA: uusin ensin, [julkaisun numero, enintään kolme riviä, päivityksen nimi otsikoksi (saa puuttua)]. Lisää rivejä vain, kun pelaaja huomaa muutoksen: ilman riviä ilmoitusta ei tule.
 const UU_UUTTA=[
+ [78,[LL('Varjot eivät enää värise tietokoneella.','Shadows no longer shimmer on computers.')]],
  [77,[LL('Musiikkinappi avaa soittimen: biisin tiedot, kelaus, tauko ja seuraava biisi.','The music button opens a player with track info, seeking, pause and next track.'),
   LL('Artistien biisit alkavat soida vasta, kun annat luvan.','The artists\' tracks only start playing once you say yes.'),
   LL('Kalja, töykeys ja unohdetut lupaukset lisäävät syntiä. Juttelu ja pidetyt lupaukset keventävät.','Beer, rudeness and forgotten promises add sin. Chats and kept promises ease your conscience.')]],

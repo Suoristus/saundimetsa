@@ -43,40 +43,49 @@ export function isoCamera(){
 }
 
 // Sovita valon kuva-ala ruudun kulmiin maassa ja latvojen tasolla.
-// Valon suunnassa tarvitaan tilaa myös kuvan ulkopuolelta tuleville varjoille.
+// Varjokartan ruudukko on kiinni maassa: piste siirretään auringon suuntaa pitkin maanpinnalle ja luetaan siitä.
+// Näin ruudukko ei liiku auringon kääntyessä eikä pelaajan kävellessä, ja vain varjot liikkuvat (K133).
 export function shadowFit(){
- const bounds=new T.Box3(),point=new T.Vector3(),back=new T.Vector3();
- const basis=new T.Matrix4(),inverse=new T.Matrix4(),zero=new T.Vector3();
- const center=new T.Vector3(),dir=new T.Vector3();
+ const point=new T.Vector3(),back=new T.Vector3(),right=new T.Vector3(),ahead=new T.Vector3(),dir=new T.Vector3();
+ const basis=new T.Matrix4(),zero=new T.Vector3(),min=new T.Vector2(),max=new T.Vector2(),half=new T.Vector2();
+ // Koko muuttuu harvoin: jokainen muutos siirtää varjojen reunoja kerran.
+ const size=(now,need)=>need>now||need<.62*now?Math.ceil(need*1.2):now;
  return (camera,sun)=>{
   const shadow=sun.shadow,c=shadow.camera;
   if(!camera.isOrthographicCamera){
    Object.assign(c,{left:-13,right:13,top:13,bottom:-13,near:.1,far:65});
    shadow.bias=-.00035;
-  }else{
-   dir.subVectors(sun.position,sun.target.position).normalize();
-   basis.lookAt(dir,zero,c.up);
-   inverse.copy(basis).transpose();
-   back.setFromMatrixColumn(camera.matrixWorld,2);
-   bounds.makeEmpty();
-   for(const x of [-1,1])for(const y of [-1,1])for(const h of [0,canopy]){
-    point.set(x,y,0).unproject(camera);
-    point.addScaledVector(back,(h-point.y)/back.y).applyMatrix4(inverse);
-    bounds.expandByPoint(point);
-   }
-   bounds.getCenter(center);
-   const w=Math.ceil(bounds.max.x-center.x)+1,h=Math.ceil(bounds.max.y-center.y)+1;
-   // Kohdista ruudukko maailman koordinaatteihin, jotta kävely ei värisytä varjoja.
-   const dx=2*w/shadow.mapSize.x,dy=2*h/shadow.mapSize.y;
-   center.x=Math.round(center.x/dx)*dx;
-   center.y=Math.round(center.y/dy)*dy;
-   sun.target.position.copy(center).applyMatrix4(basis);
-   const reach=bounds.max.z-center.z+canopy/dir.y+2;
-   sun.position.copy(sun.target.position).addScaledVector(dir,reach);
-   Object.assign(c,{left:-w,right:w,top:h,bottom:-h,near:.1,far:reach+center.z-bounds.min.z+2});
-   shadow.bias=-.022/(c.far-c.near);
+   c.updateProjectionMatrix();
+   return;
   }
-  c.updateProjectionMatrix();
+  dir.subVectors(sun.position,sun.target.position).normalize();
+  back.setFromMatrixColumn(camera.matrixWorld,2);
+  right.setFromMatrixColumn(camera.matrixWorld,0).setY(0).normalize();ahead.set(right.z,0,-right.x);
+  const sx=-right.dot(dir)/dir.y,sy=-ahead.dot(dir)/dir.y;
+  min.setScalar(Infinity);max.setScalar(-Infinity);
+  for(const x of [-1,1])for(const y of [-1,1])for(const h of [0,canopy]){
+   point.set(x,y,0).unproject(camera);
+   point.addScaledVector(back,(h-point.y)/back.y);
+   half.set(right.dot(point)+sx*h,ahead.dot(point)+sy*h);min.min(half);max.max(half);
+  }
+  const w=size(c.right,(max.x-min.x)/2+1),h=size(c.top,(max.y-min.y)/2+1);
+  const dx=2*w/shadow.mapSize.x,dy=2*h/shadow.mapSize.y;
+  const u=Math.round((min.x+max.x)/2/dx)*dx,v=Math.round((min.y+max.y)/2/dy)*dy;
+  // Syvyys mitataan auringon suunnassa kuten ennenkin, joten varjon poikkeama ei muutu.
+  const slope=Math.abs(right.dot(dir))*w+Math.abs(ahead.dot(dir))*h,reach=slope+canopy/dir.y+2;
+  sun.target.position.copy(right).multiplyScalar(u).addScaledVector(ahead,v);
+  sun.position.copy(sun.target.position).addScaledVector(dir,reach);
+  Object.assign(c,{left:-w,right:w,top:h,bottom:-h,near:.1,far:reach+slope+4/dir.y+2});
+  const deep=2/(c.far-c.near);
+  shadow.bias=-.022/(c.far-c.near);
+  // Maailmasta varjokarttaan, ja siitä pois valon oma kierto ja paikka, jotka Three lisää piirtäessään.
+  c.projectionMatrix.set(
+   right.x/w,sx/w,right.z/w,-u/w,
+   ahead.x/h,sy/h,ahead.z/h,-v/h,
+   -deep*dir.x,-deep*dir.y,-deep*dir.z,deep*dir.dot(sun.position)-(c.far+c.near)/(c.far-c.near),
+   0,0,0,1);
+  c.projectionMatrix.multiply(basis.lookAt(dir,zero,c.up).setPosition(sun.position));
+  c.projectionMatrixInverse.copy(c.projectionMatrix).invert();
  };
 }
 
