@@ -37,8 +37,8 @@ let huSync=()=>{},huRects=()=>[];
  const huWide=()=>!PANELS[screen]&&['world','kaupunki','valtaus','sisatila'].includes(String(screen));
  // uusin lokirivi alareunassa
  function line(){const l=S&&S.log&&S.log[0],t=l?a11yPlain(l[1]):'';if(tick.textContent!==t)tick.textContent=t;tick.hidden=!t;tick.className=l?String(l[0]||''):'';tick.title=LL('Avaa tapahtumaloki','Open the event log')}
- // liian leveä palkki tiivistyy kahdessa vaiheessa: ensin otsikot, sitten fanit ja biisit pois
- let was='';function size(force){const h=$('hud'),k=window.innerWidth+'|'+alPiilo()+'|'+h.textContent;if(k===was&&!force)return;was=k;bar.className='';for(const c of['tight','mini','ahdas']){if(h.scrollWidth<=h.clientWidth+1)break;bar.classList.add(c)}}
+ // liian leveä palkki tiivistyy vaiheittain: ensin välit ja omatunnon sana, sitten maineen sana (K129), sitten fanit ja biisit pois
+ let was='';function size(force){const h=$('hud'),k=window.innerWidth+'|'+alPiilo()+'|'+h.textContent;if(k===was&&!force)return;was=k;bar.className='';for(const c of['tight','sana','mini','ahdas']){if(h.scrollWidth<=h.clientWidth+1)break;bar.classList.add(c)}}
  function measure(){const s=stage.getBoundingClientRect();rects=[];for(const e of[$('hud'),$('me-btns'),card,low]){if(!e||!e.offsetHeight)continue;const r=e.getBoundingClientRect();if(r.width)rects.push([(r.left+r.right)/2-s.left,r.bottom-s.top,r.width,r.height])}
   if(huWide()&&VW>0&&cv.clientWidth){const c=cv.clientWidth/VW,b=card.offsetHeight?card.getBoundingClientRect().bottom-s.top:HU_TOP;woTopL=Math.round((b+4)/c)}}
  huRects=()=>rects;
@@ -79,7 +79,7 @@ body.hud3 #hud .stat .bar i{border-radius:4px;background-image:linear-gradient(#
 body.hud3 #hud .st-re .bar,body.hud3 #hud .st-ex .bar{width:100%;min-width:44px}
 body.hud3 #hud .stat.lv-lo b{color:#ff9aa8}body.hud3 #hud .stat.lv-mid b{color:#ffd08a}
 body.hud3 #hu-bar.tight #hud .stat{padding:0 7px 0 32px}body.hud3 #hu-bar.tight #hud .stat>span{left:7px}body.hud3 #hu-bar.tight #hud .bar{width:40px}
-.hk-la{font-style:normal}body.hud3 #hu-bar.tight #hud :is(.pc-hudl,.hk-la){display:none}
+.hk-la,.re-la{font-style:normal}body.hud3 #hu-bar.sana #hud .re-la{display:none}body.hud3 #hu-bar.tight #hud :is(.pc-hudl,.hk-la){display:none}
 body.hud3 #hu-bar.mini #hud :is(.st-fa,.st-tr){display:none}body.hud3 #hu-bar.ahdas #hud :is(.st-re,.st-ex,.st-co,.st-hg):not(.lv-lo){display:none}
 body.hud3 #hu-bar #me-btns{position:static;gap:6px;flex:none}
 body.hud3 #hu-bar .me-ib{width:44px;height:44px;min-height:44px;padding:0;border-radius:14px;border-color:var(--hl);background:var(--hg)}

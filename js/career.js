@@ -156,7 +156,7 @@ on('load',caInit);
 on('collab',d=>{try{if(!S||!S.cnt)return;caCnt('collab')}catch(e){console.error('collab cnt',e)}});
 HUD_STATS[0]=()=>[LL('Viikko','Week'),S.week+' · '+(wkPos()===WK_UUSI||wkPos()===WK_JOULU&&uvAika()?LL('uusivuosi','New Year'):wkPos()===WK_JOULU?LL('joulu','Christmas'):CA_SEAS[caSeason()])];
 HUD_STATS[1]=()=>[LL('Raha','Money'),S.money+' €'+((S.debt||0)+(S.shark?S.shark.amt:0)?LL(' (velkaa '+((S.debt||0)+(S.shark?S.shark.amt:0))+')',' (debt '+((S.debt||0)+(S.shark?S.shark.amt:0))+')'):'')];
-HUD_STATS.push(()=>[LL('Maine','Rep'),Math.round(S.rep||0)+' · '+caRepT(),S.rep||0],()=>[LL('Uupumus','Exhaustion'),S.stress||0,S.stress||0]);
+HUD_STATS.push(()=>[LL('Maine','Rep'),Math.round(S.rep||0)+'<i class="re-la"> · '+caRepT()+'</i>',S.rep||0],()=>[LL('Uupumus','Exhaustion'),S.stress||0,S.stress||0]);
 
 // ---------- Kilpailijat ja skenen lista ----------
 const caScore=(q,f,age)=>q+12*Math.log10(Math.max(0,f)+10)-Math.max(0,age)*2.2;
