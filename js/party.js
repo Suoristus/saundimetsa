@@ -477,7 +477,7 @@ function paTalk(n){const p=P,M=p.M,g=p.mode!=='guest',cost=s=>{if(g)p.t-=s},sub=
    {t:LL('Kumarra ja jatka matkaa','Bow and move along'),sub:sub(1,'')}].filter(Boolean)})}
  else if(n.type==='client'){const d=n.qd;
   if(n.q&&!n.q.done){toast(LL('"Löysitkö jo? Mäkin etsin vielä täällä…"','"Found it yet? I\'m still looking around here too…"'));return}
-  paDlg({title:ttl,text:d.ask(n),opts:[{t:LL('Lupaa auttaa','Promise to help'),sub:sub(3,d.sub+LL(' → palkkio',' → reward')),fn:()=>{cost(3);n.talk=false;paQStart(n)}},{t:LL('Sori, kiire!','Sorry, in a hurry!'),sub:sub(1,LL('vähän töykeää','a bit rude')),fn:()=>{cost(1);p.fiilis=cl(p.fiilis-3)}}]})}
+  paDlg({title:ttl,text:d.ask(n),opts:[{t:LL('Lupaa auttaa','Promise to help'),sub:sub(3,d.sub+LL(' → palkkio',' → reward')),fn:()=>{cost(3);n.talk=false;paQStart(n)}},{t:LL('Sori, kiire!','Sorry, in a hurry!'),sub:sub(1,LL('töykeää, painaa omaatuntoa','rude, weighs on your conscience')),fn:()=>{cost(1);paKiire(3)}}]})}
  else if(n.type==='tale'){const done=m=>{n.talk=false;paS().tales++;paHl(LL('iltasatu chill-teltassa','a bedtime story in the chill tent'));paDone('tale',m)};
   paDlg({title:ttl,text:rnd(PA_TALES)+LL('<br><small>Kynttilä lepattaa, ja joku kuorsaa tyytyväisenä säkkituolissa.</small>','<br><small>A candle flickers and someone snores contentedly in a beanbag.</small>'),opts:[
    {t:LL('Kuuntele loppuun asti','Listen to the end'),sub:sub(10,LL('fiilis +10, sekavuus −8, inspiraatiota','vibe +10, confusion −8, inspiration')),fn:()=>{cost(10);p.fiilis=cl(p.fiilis+10);p.sek=Math.max(0,p.sek-8);p.insp+=4;done(LL('📖 Tarina päättyi hiljaisuuteen ja yhteen hyvin pitkään "hmm". Fiilis +10, sekavuus −8','📖 The tale ended in silence and one very long "hmm". Vibe +10, confusion −8'))}},
@@ -511,34 +511,36 @@ function paK11Tick(p,dt){const s=p.shel;
   if(p.shel&&s.left<=0){p.shel=null;paDone('shelter',LL('🌤️ Sade loppui ennen kuin ehdit suojaan. Kastuit, mutta elät.','🌤️ The rain ended before you got under cover. You got wet, but you live.'))}}
  if(p.mode==='guest'&&!p.birds&&p.night>=.85){p.birds=1;toast(LL('🐦 Ensimmäiset linnut aloittavat aamukuoron. Taivas vaalenee.','🐦 The first birds start the morning chorus. The sky is paling.'))}}
 function paNbFail(){const p=P;p.nbOk=false;p.pen*=.85;p.fiilis=cl(p.fiilis-10);if(p.nbN)p.nbN.talk=false;const k=p.tasks.find(k=>k.id==='nb'&&!k.done);if(k)k.done=true;toast(LL('🚨 Naapuri kutsui virkavallan paikalle. Äänet pienemmälle – palkkio kärsii.','🚨 The neighbor called the authorities. Sound turned down – pay suffers.'))}
-function paQStart(n){const p=P,M=p.M,d=n.qd;n.q={d,done:false};
+function paQStart(n){const p=P,M=p.M,d=n.qd;n.q={d,done:false};p.lup=(p.lup||0)+1; // K131: annetut lupaukset, verrataan lopuksi autettuihin (p.quests)
  if(d.id==='viesti'){n.to.msg=n;n.to.cd=Math.min(n.to.cd,2);p.tasks.push({id:'q_'+n.name,t:d.tt(n),tg:()=>n.to,done:false,opt:1})}
  else{n.stay=true;n.cd=1;let pk=null;if(d.spawn){let f=M.free();for(let i=0;i<20&&Math.hypot(f.x-n.x,f.y-n.y)<250;i++)f=M.free();pk={x:f.x,y:f.y,e:d.spawn,fn(){paGive(d.need,1)}};p.picks.push(pk)}
   p.tasks.push({id:'q_'+n.name,t:d.tt(n),tg:()=>paHas(d.need)?n:pk&&p.picks.includes(pk)?pk:d.id==='vesi'?M.poi.water:n,done:false,opt:1})}
  toast(LL('📝 Lupasit auttaa: '+n.name,'📝 You promised to help: '+n.name))}
 function paQDone(n){const p=P,g=p.mode==='gig',q=n.q;q.done=true;if(q.d.need)paDrop(q.d.need);n.stay=false;n.cd=1e9;p.quests++;paDone('q_'+n.name);if(n.type==='client'){paS().lost++;paHl(q.d.id==='pentu'?LL('koira löysi kotiin','a dog found its way home'):LL('kenkä löysi jalkansa','a shoe found its foot'));if(q.d.id==='pentu'){p.insp+=3;p.xfans+=1}}
- const f=3+Math.round(S.fans*.01);p.xfans+=f;p.fiilis=cl(p.fiilis+12);let r=LL('Fiilis +12, +'+f+' fania.','Vibe +12, +'+f+' fans.');
+ const f=3+Math.round(S.fans*.01);p.xfans+=f;p.fiilis=cl(p.fiilis+12);let r=LL('Fiilis +12, +'+f+' fania.','Vibe +12, +'+f+' fans.')+hkLup(true);
  const opt=[];if(g&&!p.pass)opt.push('pass');if(p.mode!=='guest'&&(p.tbn||0)<2)opt.push('time');const it=['lamppu','tulpat','evas'].filter(i=>!paHas(i));if(it.length)opt.push('item');
  const o=opt.length?rnd(opt):'';
  if(o==='pass'){p.pass=true;paDone('pass');r+=LL(' Hän soitti portille: <b>pääset backstagelle ilman ranneketta</b>.',' They called the gate: <b>you can go backstage without a wristband</b>.')}
  if(o==='time'){p.t+=10;p.tbn=(p.tbn||0)+1;r+=LL(' "Järkkäri on mun serkku" – <b>+10 s lisäaikaa</b>.',' "The steward is my cousin" – <b>+10 s extra time</b>.')}
  if(o==='item'){const id=rnd(it);paGive(id,1,1);r+=LL(' Sait: ',' You got: ')+PA_INV[id].e+' '+PA_INV[id].n+'.'}
  paDlg({title:'🙋 '+esc(n.name),text:LL('"Sä oot kultaa! Tätä ei unohdeta." ','"You\'re a gem! We won\'t forget this." ')+r,opts:[{t:LL('Ei kestä!','You\'re welcome!')}]})}
+// K131: kiireinen torjunta latistaa fiiliksen ja jää kaivelemaan
+function paKiire(f){P.fiilis=cl(P.fiilis-f);toast(LL('😔 Töykeys jäi kaivelemaan. Fiilis −'+f,'😔 Being rude keeps nagging at you. Vibe −'+f)+hkBile(1))}
 function meet(n){const p=P,g=p.mode!=='guest',a=paS();for(const k in KEYS)KEYS[k]=0;p.tx=null;p.vx=p.vy=0;
  const cost=s=>{if(g)p.t-=s},sub=(s,t)=>(g?'−'+s+' s'+(t?' · ':''):'')+t,ttl=(PA_HEAD[n.type]||'')+' '+esc(n.name);
  if(!p.met.includes(n.name)&&n.type!=='fan')p.met.push(n.name);
  if(n.msg){const from=n.msg;n.msg=null;n.cd=1e9;if(from.q)from.q.done=true;p.quests++;paDone('q_'+from.name);const f=3+Math.round(S.fans*.01);p.xfans+=f;p.fiilis=cl(p.fiilis+10);
-  paDlg({title:ttl,text:LL('"Sauna neljältä? No NYT tuli illan paras uutinen!" Fiilis +10, +'+f+' fania.','"Sauna at four? Now THAT is the best news of the night!" Vibe +10, +'+f+' fans.'),opts:[{t:LL('Löylyä!','See you in the sauna!')}]});return}
+  paDlg({title:ttl,text:LL('"Sauna neljältä? No NYT tuli illan paras uutinen!" Fiilis +10, +'+f+' fania.','"Sauna at four? Now THAT is the best news of the night!" Vibe +10, +'+f+' fans.')+hkLup(true),opts:[{t:LL('Löylyä!','See you in the sauna!')}]});return}
  if(n.type==='f'){const kn=+a.known[n.name]||0,q=n.qd&&!n.q,bon=kn>1?3:0;n.cd=1e9;
   paDlg({title:ttl,text:(kn>1?LL('<i>Vanha tuttu aiemmista bileistä.</i> ','<i>An old acquaintance from earlier parties.</i> '):'')+rnd(PA_PERS[n.name]||FLINES)+(q?'<br><br>'+n.qd.ask(n):''),opts:[
-   {t:LL('Jää juttelemaan','Stay and chat'),sub:sub(8,LL('fiilistä ja ehkä uusi fani','vibe and maybe a new fan')),fn:()=>{cost(8);p.fiilis=cl(p.fiilis+10+bon);p.chats++;a.known[n.name]=kn+1;toast(LL('Hyvät jutut! Fiilis +'+(10+bon),'Good stuff! Vibe +'+(10+bon)))}},
+   {t:LL('Jää juttelemaan','Stay and chat'),sub:sub(8,LL('keventää omaatuntoa eniten, ehkä uusi fani','eases your conscience the most, maybe a new fan')),fn:()=>{cost(8);p.fiilis=cl(p.fiilis+10+bon);p.chats++;a.known[n.name]=kn+1;toast(LL('Hyvät jutut! Fiilis +'+(10+bon),'Good stuff! Vibe +'+(10+bon))+hkBile(-2))}},
    q&&{t:LL('Lupaa auttaa','Promise to help'),sub:sub(3,n.qd.sub+LL(' → palkkio',' → reward')),fn:()=>{cost(3);a.known[n.name]=kn+1;paQStart(n)}},
-   {t:LL('Halaa ja jatka matkaa','Hug and move along'),sub:sub(3,''),fn:()=>{cost(3);p.fiilis=cl(p.fiilis+3)}},
-   {t:LL('Sori, kiire!','Sorry, in a hurry!'),sub:sub(1,LL('vähän töykeää','a bit rude')),fn:()=>{cost(1);p.fiilis=cl(p.fiilis-4)}}].filter(Boolean)})}
+   {t:LL('Halaa ja jatka matkaa','Hug and move along'),sub:sub(3,LL('keventää omaatuntoa','eases your conscience')),fn:()=>{cost(3);p.fiilis=cl(p.fiilis+3);toast(LL('🤗 Halaus lämmittää. Fiilis +3','🤗 The hug warms you both. Vibe +3')+hkBile(-1))}},
+   {t:LL('Sori, kiire!','Sorry, in a hurry!'),sub:sub(1,LL('töykeää, painaa omaatuntoa','rude, weighs on your conscience')),fn:()=>{cost(1);paKiire(4)}}].filter(Boolean)})}
  else if(n.type==='fan'){n.cd=1e9;paDlg({title:ttl,text:rnd(PA_FANL),opts:[
    {t:LL('Kirjoita nimmari','Sign an autograph'),sub:sub(3,LL('uusi vannoutunut fani','a new devoted fan')),fn:()=>{cost(3);p.xfans+=2+Math.round(S.fans*.004);p.fiilis=cl(p.fiilis+4);toast(LL('✍️ Nimmari annettu!','✍️ Autograph given!'))}},
    {t:LL('Yhteiskuva','Group photo'),sub:sub(5,LL('kuva leviää – enemmän faneja','the photo spreads – more fans')),fn:()=>{cost(5);p.xfans+=4+Math.round(S.fans*.01);p.fiilis=cl(p.fiilis+6);toast(LL('📸 Räps! Kuva lähti kiertämään.','📸 Click! The photo is making the rounds.'))}},
-   {t:LL('Ei nyt, sori','Not now, sorry'),sub:LL('fiilis −2','vibe −2'),fn:()=>{p.fiilis=cl(p.fiilis-2)}}]})}
+   {t:LL('Ei nyt, sori','Not now, sorry'),sub:LL('fiilis −2, painaa omaatuntoa','vibe −2, weighs on your conscience'),fn:()=>paKiire(2)}]})}
  else if(n.type==='guard'){n.cd=18;paDlg({title:ttl,text:LL('"Iltaa. Mites täällä jaksellaan? Näytät vähän… monivärisemmältä kuin muut."','"Evening. How\'s everyone holding up here? You look a bit… more colorful than the others."'),opts:[
    {t:LL('Kävele viivaa pitkin','Walk a straight line'),sub:sub(6,LL('jos sekavuus on yli 70, joudut lepäämään','if confusion is over 70, you have to rest')),fn:()=>{cost(6);if(p.sek>70){const c=p.M.poi.chill;p.x=c.x;p.y=c.y+30;paSolve(p,10,p.M,1);p.sek=Math.max(0,p.sek-15);cost(8);toast(LL('🦺 Järkkäri talutti sinut lepäämään. Sekavuus −15.','🦺 The steward led you off to rest. Confusion −15.'))}else toast(LL('🦺 "Suora kuin mänty. Jatka."','🦺 "Straight as a pine. Carry on."'))}},
    {t:LL('Juo vettä hänen nähtensä','Drink water in front of them'),sub:sub(2,LL('vie kulauksen pullosta','takes a gulp from your bottle')),dis:!paHas('vesi'),fn:()=>{cost(2);paDrop('vesi');p.sek=Math.max(0,p.sek-15);toast(LL('🦺 "Hyvä. Nesteytys on puoli ruokaa."','🦺 "Good. Hydration is half a meal."'))}},
@@ -648,6 +650,7 @@ function endPartyMain(kind){
  if(own&&p.host)txt+=paHostSum(p);
  if(p.loot){S.money+=p.loot;txt+=LL('Löytörahaa +'+p.loot+' €. ','Found money +'+p.loot+' €. ')}
  if(p.quests)txt+=LL('Autoit '+p.quests+' tuttua. ','You helped '+p.quests+' acquaintances. ');
+ {const u=(p.lup||0)-(p.quests||0);if(u>0)txt+=(u===1?LL('Yksi lupaus jäi pitämättä.','One promise was left unkept.'):LL(u+' lupausta jäi pitämättä.',u+' promises were left unkept.'))+hkOma(HK_LUP*u)+' '}
  if(p.wishOk||p.wishFail)txt+=LL('Yleisön toiveista täytit '+(p.wishOk||0)+'/'+((p.wishOk||0)+(p.wishFail||0))+'. ','You fulfilled '+(p.wishOk||0)+'/'+((p.wishOk||0)+(p.wishFail||0))+' of the crowd\'s wishes. ');
  if(p.hl&&p.hl.length)txt+=LL('Illan kohokohdat: '+p.hl.join(', ')+'. ','Highlights of the night: '+p.hl.join(', ')+'. ');
  if(p.promo){a.promo++;a.boost=1;txt+=LL('Promoottori muistaa sinut: seuraava keikka +15 %. ','The promoter remembers you: next gig +15 %. ')}

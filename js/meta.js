@@ -10,7 +10,7 @@ const meFi=n=>{try{return Math.round(meN(n)).toLocaleString(LL('fi','en'))}catch
 const meK=(desk,touch)=>(typeof MB!=='undefined'&&MB)?touch:desk;
 
 // ---------- Asetukset (oma localStorage-avain, ei S:ssä) ----------
-const ME_SDEF={meVol:1,mute:false,reduceFx:false,cvd:false,fontSize:0,touch:'auto',ambience:true,sfx:true,hints:true,kysy:true,kutsu:false,harv:0,mitt:0,nain:false,nuoli:true,biisit:true,mus:true,zoom:1,keikka:''};
+const ME_SDEF={meVol:1,mute:false,reduceFx:false,cvd:false,fontSize:0,touch:'auto',ambience:true,sfx:true,hints:true,kysy:true,kutsu:false,harv:0,mitt:0,nain:false,nuoli:true,biisit:true,soky:false,mus:true,zoom:1,keikka:''};
 function meLoadSettings(){
  const d=meJ(meLS.get(ME_SKEY))||{};let rm=false;
  try{rm=typeof matchMedia==='function'&&!!matchMedia('(prefers-reduced-motion: reduce)').matches}catch(e){}
@@ -18,7 +18,8 @@ function meLoadSettings(){
  SETTINGS.mute=!!d.mute;SETTINGS.reduceFx=d.reduceFx==null?rm:!!d.reduceFx;SETTINGS.cvd=!!d.cvd;
  SETTINGS.fontSize=Math.max(0,Math.min(2,Math.round(meN(d.fontSize))));
  SETTINGS.touch=['auto','on','off'].includes(d.touch)?d.touch:'auto';
- SETTINGS.ambience=d.ambience==null?true:!!d.ambience;SETTINGS.sfx=d.sfx==null?true:!!d.sfx;SETTINGS.hints=d.hints==null?true:!!d.hints;SETTINGS.kysy=d.kysy==null?true:!!d.kysy;SETTINGS.kutsu=!!d.kutsu;SETTINGS.harv=Math.max(0,Math.min(3,Math.floor(+d.harv||0)));SETTINGS.mitt=[1,2].includes(+d.mitt)?+d.mitt:0;SETTINGS.nain=!!d.nain;SETTINGS.nuoli=d.nuoli==null?true:!!d.nuoli;SETTINGS.biisit=d.biisit==null?true:!!d.biisit;SETTINGS.mus=d.mus==null?true:!!d.mus; // mus: valikon musiikki (K126) · kutsu: pelaaja on vastannut, haluaako palautekysymyksiä (js/palaute.js, K120) · nuoli: opasnuoli kylässä (js/opas.js) · biisit: artistien biisit taustalla (js/soitin.js)
+ SETTINGS.ambience=d.ambience==null?true:!!d.ambience;SETTINGS.sfx=d.sfx==null?true:!!d.sfx;SETTINGS.hints=d.hints==null?true:!!d.hints;SETTINGS.kysy=d.kysy==null?true:!!d.kysy;SETTINGS.kutsu=!!d.kutsu;SETTINGS.harv=Math.max(0,Math.min(3,Math.floor(+d.harv||0)));SETTINGS.mitt=[1,2].includes(+d.mitt)?+d.mitt:0;SETTINGS.nain=!!d.nain;SETTINGS.nuoli=d.nuoli==null?true:!!d.nuoli;SETTINGS.soky=!!d.soky;SETTINGS.biisit=SETTINGS.soky&&d.biisit!==false; // K130: artistien biisit soivat vasta, kun pelaaja on itse valinnut (soky = kysytty)
+ SETTINGS.mus=d.mus==null?true:!!d.mus; // mus: valikon musiikki (K126) · kutsu: pelaaja on vastannut, haluaako palautekysymyksiä (js/palaute.js, K120) · nuoli: opasnuoli kylässä (js/opas.js) · biisit: artistien biisit taustalla (js/soitin.js)
  SETTINGS.zoom=Math.max(.5,Math.min(2,meN(d.zoom,1)||1)); // kartan zoomaus (proto3d/zoomaus.js)
  SETTINGS.keikka=d.keikka==='p'||d.keikka==='v'?d.keikka:''; // keikan asento puhelimella (js/dj.js, K94)
  meApplySettings()}
@@ -39,6 +40,7 @@ function meSet(k,v){
  else if(k==='keikka')SETTINGS.keikka=v==='p'||v==='v'?v:''; // K94: keikan asento puhelimella
  else if(k==='touch')SETTINGS.touch=['auto','on','off'].includes(v)?v:'auto';
  else if(k in ME_SDEF)SETTINGS[k]=v===true||v==='true'||v===1||v==='1';
+ if(k==='biisit')SETTINGS.soky=true; // K130: pelaaja on valinnut itse
  if(k==='kysy'&&SETTINGS.kysy)SETTINGS.harv=0; // kysymykset uudelleen päälle: tavallinen väli
  meApplySettings();meSaveSettings();meSync()}
 
